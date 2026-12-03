@@ -3,7 +3,7 @@
     <!-- Sky decorations -->
     <div class="sky" aria-hidden="true">
       @for (c of clouds; track $index) {
-      <span class="cloud" [style.left.cqw]="c.x" [style.top.cqw]="c.y" [style.font-size.cqw]="c.size"></span>
+      <span class="app-cloud" [style.left.cqw]="c.x" [style.top.cqw]="c.y" [style.font-size.cqw]="c.size"></span>
       } @for (s of stars; track $index) {
       <span class="star" [style.left.cqw]="s.x" [style.top.cqw]="s.y" [style.font-size.cqw]="s.size">★</span>
       } @for (s of sparkles; track $index) {

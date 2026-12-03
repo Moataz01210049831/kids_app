@@ -1,0 +1,86 @@
+<ion-content [fullscreen]="true" class="login">
+  <div class="page">
+    <div class="sky" aria-hidden="true">
+      <span class="app-cloud" style="left: 5cqw; top: 8cqw; font-size: 7cqw; opacity: 0.55"></span>
+      <span class="app-cloud" style="left: 82cqw; top: 9cqw; font-size: 6cqw; opacity: 0.55"></span>
+      <span class="app-cloud" style="left: -4cqw; top: 26cqw; font-size: 6cqw; opacity: 0.5"></span>
+      <span class="app-cloud" style="left: 85cqw; top: 27cqw; font-size: 6cqw; opacity: 0.5"></span>
+    </div>
+
+    <header class="top">
+      <app-rays class="top__rays top__rays--left" side="left" />
+      <app-logo class="top__logo" layout="inline" [showTagline]="true" />
+      <app-rays class="top__rays top__rays--right" side="right" />
+    </header>
+
+    <img class="art" src="assets/images/login/kids.jpg" alt="" aria-hidden="true" />
+
+    <app-auth-card class="card" heading="تسجيل الدخول" subtitle="مرحبًا بعودتك إلى عالم الإبداع">
+      <form class="fields" novalidate (submit)="onSubmit($event)">
+        <div>
+          <mat-form-field
+            appearance="outline"
+            class="app-field"
+            subscriptSizing="dynamic"
+            [class.app-field--invalid]="form.email().touched() && form.email().invalid()"
+          >
+            <ion-icon matPrefix name="mail-outline" aria-hidden="true" />
+            <input
+              matInput
+              type="email"
+              inputmode="email"
+              [formField]="form.email"
+              placeholder="البريد الإلكتروني"
+              aria-label="البريد الإلكتروني"
+              autocomplete="email"
+            />
+          </mat-form-field>
+          <app-field-error [state]="form.email()" />
+        </div>
+
+        <div>
+          <mat-form-field
+            appearance="outline"
+            class="app-field"
+            subscriptSizing="dynamic"
+            [class.app-field--invalid]="form.password().touched() && form.password().invalid()"
+          >
+            <ion-icon matPrefix name="lock-closed-outline" aria-hidden="true" />
+            <input
+              matInput
+              [type]="showPassword() ? 'text' : 'password'"
+              [formField]="form.password"
+              placeholder="كلمة المرور"
+              aria-label="كلمة المرور"
+              autocomplete="current-password"
+            />
+            <button
+              matSuffix
+              type="button"
+              class="app-field__icon-btn"
+              [attr.aria-label]="showPassword() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
+              [attr.aria-pressed]="showPassword()"
+              (click)="showPassword.set(!showPassword())"
+            >
+              <ion-icon [name]="showPassword() ? 'eye-outline' : 'eye-off-outline'" aria-hidden="true" />
+            </button>
+          </mat-form-field>
+          <app-field-error [state]="form.password()" />
+        </div>
+
+        <button type="button" class="forgot" (click)="forgotPassword()">نسيت كلمة المرور؟</button>
+
+        <div class="actions">
+          <app-button type="submit" size="lg" icon="log-in-outline" [loading]="form().submitting()">
+            تسجيل الدخول
+          </app-button>
+          <app-button variant="outline" size="lg" icon="person-add-outline" (pressed)="goToRegister()">
+            إنشاء حساب جديد
+          </app-button>
+        </div>
+      </form>
+    </app-auth-card>
+
+    <img class="grass" src="assets/images/login/grass.jpg" alt="" aria-hidden="true" />
+  </div>
+</ion-content>

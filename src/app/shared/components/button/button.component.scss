@@ -59,9 +59,10 @@
 }
 
 .app-btn--outline {
-  --background: #fff;
-  --color: var(--ion-color-primary);
-  --border-color: var(--app-border);
+  --background: rgba(255, 255, 255, 0.7);
+  --background-activated: var(--app-surface-soft);
+  --color: var(--app-ink);
+  --border-color: #c3aef0;
   --border-style: solid;
   --border-width: 1.5px;
 }

@@ -1,15 +1,37 @@
 import type { Routes } from '@angular/router';
 
+import { guestOnlyGuard, signedInGuard } from './core/guards/auth.guards';
+
 export const routes: Routes = [
+  // The app opens on the start screen.
   { path: '', redirectTo: 'start', pathMatch: 'full' },
-  {
-    path: 'start',
-    loadComponent: () => import('./pages/start/start.page').then((m) => m.StartPage),
-  },
-  // TODO: add 'intro', 'register' and 'login' as those screens are built.
   {
     path: '',
     loadChildren: () => import('./tabs/tabs.routes').then((m) => m.routes),
   },
-  { path: '**', redirectTo: 'start' },
+  {
+    path: 'start',
+    title: 'عالم الإبداع',
+    canActivate: [guestOnlyGuard],
+    loadComponent: () => import('./pages/start/start.page').then((m) => m.StartPage),
+  },
+  {
+    path: 'register',
+    title: 'إنشاء حساب ولي الأمر',
+    loadComponent: () => import('./pages/auth/register/register.page').then((m) => m.RegisterPage),
+  },
+  {
+    path: 'login',
+    title: 'تسجيل الدخول',
+    canActivate: [guestOnlyGuard],
+    loadComponent: () => import('./pages/auth/login/login.page').then((m) => m.LoginPage),
+  },
+  {
+    path: 'children/new',
+    title: 'إنشاء ملف الطفل',
+    canActivate: [signedInGuard],
+    loadComponent: () => import('./pages/children/new-child/new-child.page').then((m) => m.NewChildPage),
+  },
+  // TODO: 'forgot-password' once that screen is designed.
+  { path: '**', redirectTo: '' },
 ];

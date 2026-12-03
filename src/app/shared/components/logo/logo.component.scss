@@ -7,14 +7,19 @@
   font-family: var(--app-font-display);
 }
 
-:host(.logo--lg) {
+// Default sizes use :where() so they have zero extra specificity:
+// any `font-size` a page sets on <app-logo> always wins.
+:host(:where(.logo--lg)) {
   font-size: 56px;
+}
+
+:host(:where(.logo--sm)) {
+  font-size: 22px;
 }
 
 :host(.logo--sm) {
   flex-direction: row;
   gap: 6px;
-  font-size: 22px;
 
   .logo__icon {
     width: 1.6em;
@@ -27,15 +32,36 @@
   }
 }
 
+/* Inline: palette beside the title (RTL: title on the right), tagline underneath */
+:host(.logo--inline) {
+  display: grid;
+  grid-template-areas:
+    'title icon'
+    'tagline tagline';
+  justify-content: center;
+  justify-items: center;
+  align-items: center;
+  column-gap: 0.15em;
+
+  .logo__icon {
+    grid-area: icon;
+  }
+
+  .logo__title {
+    grid-area: title;
+    margin: 0;
+  }
+
+  .logo__tagline {
+    grid-area: tagline;
+    margin-top: -0.05em;
+  }
+}
+
 .logo__icon {
   display: block;
-  width: 4.2em;
+  width: var(--logo-icon-width, 4.2em);
   height: auto;
-  // Soft edges so the cropped art blends into the sky behind it.
-  mask-image:
-    linear-gradient(to right, transparent, #000 6%, #000 94%, transparent),
-    linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
-  mask-composite: intersect;
 }
 
 .logo__title {
@@ -66,7 +92,7 @@
   border: 0.035em solid #fff;
   color: var(--app-ink);
   font-family: var(--ion-font-family);
-  font-size: 0.31em;
+  font-size: var(--logo-tagline-size, 0.31em);
   font-weight: 800;
   white-space: nowrap;
   box-shadow: 0 0.2em 0.5em rgba(255, 190, 46, 0.35);

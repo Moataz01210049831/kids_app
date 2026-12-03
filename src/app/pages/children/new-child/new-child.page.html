@@ -1,0 +1,107 @@
+<ion-content [fullscreen]="true" class="new-child">
+  <div class="page">
+    <!-- Header: artwork and text placed at their mockup coordinates -->
+    <header class="header">
+      <div class="header__canvas">
+        <img class="piece piece--desk" src="assets/images/child-profile/desk.jpg" alt="" aria-hidden="true" />
+        <img class="piece piece--boy" src="assets/images/child-profile/boy-top.jpg" alt="" aria-hidden="true" />
+        <img class="piece piece--cup" src="assets/images/child-profile/cup-top.jpg" alt="" aria-hidden="true" />
+
+        <app-logo class="header__logo" />
+        <app-back-button class="header__back" [defaultHref]="registerRoute" />
+
+        <h1 class="header__title">إنشاء ملف الطفل</h1>
+        <app-rays class="header__rays header__rays--left" side="left" />
+        <p class="header__subtitle">لنتعرّف على صغيرنا المبدع</p>
+        <app-rays class="header__rays header__rays--right" side="right" />
+
+        <div class="avatar-preview">
+          <img [src]="selectedAvatar().src" [alt]="'الشخصية المختارة: ' + selectedAvatar().label" />
+          <button type="button" class="avatar-preview__camera" aria-label="تغيير الشخصية" (click)="focusAvatars()">
+            <ion-icon name="camera" aria-hidden="true" />
+          </button>
+        </div>
+        <app-rays class="avatar-rays" side="right" />
+      </div>
+    </header>
+
+    <form class="form" novalidate (submit)="onSubmit($event)">
+      <section>
+        <app-field-label icon="person-outline" forId="child-nickname">الاسم المستعار</app-field-label>
+        <mat-form-field
+          appearance="outline"
+          class="app-field"
+          subscriptSizing="dynamic"
+          [class.app-field--invalid]="form.nickname().touched() && form.nickname().invalid()"
+        >
+          <input
+            matInput
+            id="child-nickname"
+            [formField]="form.nickname"
+            placeholder="مثال: أحمد المبدع"
+            autocomplete="off"
+          />
+        </mat-form-field>
+        <app-field-error [state]="form.nickname()" />
+      </section>
+
+      <section>
+        <app-field-label icon="calendar-outline" labelId="age-label">الفئة العمرية</app-field-label>
+        <mat-form-field
+          appearance="outline"
+          class="app-field app-field--select"
+          subscriptSizing="dynamic"
+          [class.app-field--invalid]="form.ageGroup().touched() && form.ageGroup().invalid()"
+        >
+          <mat-select
+            aria-labelledby="age-label"
+            placeholder="اختر الفئة العمرية"
+            [value]="model().ageGroup || null"
+            (selectionChange)="setAgeGroup($event.value)"
+            (closed)="form.ageGroup().markAsTouched()"
+          >
+            @for (group of ageGroups; track group.id) {
+            <mat-option [value]="group.id">{{ group.label }}</mat-option>
+            }
+          </mat-select>
+          <ion-icon matSuffix class="select-chevron" name="chevron-down" aria-hidden="true" />
+        </mat-form-field>
+        <app-field-error [state]="form.ageGroup()" />
+      </section>
+
+      <section #avatarSection>
+        <app-field-label icon="happy-outline" labelId="avatar-label">اختيار شخصية كرتونية</app-field-label>
+        <app-avatar-picker
+          labelledBy="avatar-label"
+          [avatars]="avatars"
+          [selected]="model().avatarId"
+          (selectedChange)="setAvatar($event)"
+        />
+      </section>
+
+      <section>
+        <app-field-label icon="heart-outline" labelId="interests-label">الاهتمامات</app-field-label>
+        <p class="hint">اختر اهتمامات طفلك (يمكن اختيار أكثر من نوع)</p>
+        <div class="chips" role="group" aria-labelledby="interests-label">
+          @for (interest of interests; track interest.id) {
+          <app-choice-chip
+            [label]="interest.label"
+            [emoji]="interest.emoji"
+            [selected]="isInterestSelected(interest.id)"
+            (toggled)="toggleInterest(interest.id)"
+          />
+          }
+        </div>
+        <app-field-error [state]="form.interests()" />
+      </section>
+
+      <div class="submit">
+        <app-button type="submit" size="lg" icon="arrow-forward" iconPosition="end" [loading]="form().submitting()">
+          إنشاء الملف
+        </app-button>
+      </div>
+    </form>
+
+    <img class="grass" src="assets/images/child-profile/grass.jpg" alt="" aria-hidden="true" />
+  </div>
+</ion-content>

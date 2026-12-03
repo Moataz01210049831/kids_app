@@ -1,0 +1,94 @@
+// Measured from the 941px mockup: 1cqw = 9.41 mockup px.
+
+.register {
+  --background: #e1d1fd;
+}
+
+.page {
+  container-type: inline-size;
+  position: relative;
+  max-width: 480px;
+  min-height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: max(var(--ion-safe-area-top, 0px), 5cqw);
+  background:
+    radial-gradient(ellipse 60cqw 26cqw at 50% 8cqw, #f4ecfe 0%, rgba(244, 236, 254, 0) 100%),
+    #e1d1fd;
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* ---------- Header ---------- */
+.top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+}
+
+.top__logo {
+  font-size: 6.4cqw;
+  --logo-icon-width: 2.6em;
+  --logo-tagline-size: 0.43em;
+}
+
+.top__back {
+  position: absolute;
+  top: 2.5cqw;
+  right: 3.6cqw;
+}
+
+/* ---------- Artwork ---------- */
+.art {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: -1cqw;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 8%);
+}
+
+/* ---------- Form card (shared app-auth-card) ---------- */
+.card {
+  margin: -2.5cqw 2.1cqw 0;
+  --auth-card-title-size: 6.6cqw;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 2.6cqw;
+  margin-top: 4cqw;
+  padding-inline: 0.4cqw;
+}
+
+.terms {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 1cqw 0 1.5cqw;
+}
+
+.terms__link {
+  color: var(--app-brand-purple);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+/* ---------- Grass ---------- */
+.grass {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: auto;
+  padding-top: 2cqw;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 30%);
+}

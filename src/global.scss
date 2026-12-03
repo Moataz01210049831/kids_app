@@ -67,3 +67,142 @@ html {
     )
   );
 }
+
+/**
+ * Shared form-field look (Material)
+ * -----------------------------------------------------
+ * Usage: <mat-form-field appearance="outline" class="app-field" subscriptSizing="dynamic">
+ * Add .app-field--invalid to show the error outline (set from Signal Forms state).
+ */
+html {
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: 18px,
+      outlined-outline-color: #ddd5f3,
+      outlined-hover-outline-color: #bfaeea,
+      outlined-focus-outline-color: #7b3fe4,
+      outlined-outline-width: 1.5px,
+      outlined-focus-outline-width: 2px,
+      outlined-input-text-color: #2a0a6e,
+      outlined-input-text-placeholder-color: #4f4870,
+      container-height: 54px,
+      container-vertical-padding: 15px,
+      container-text-size: 17px,
+      container-text-weight: 600,
+      leading-icon-color: #4f4870,
+      trailing-icon-color: #4f4870,
+      enabled-select-arrow-color: #6a22c2,
+      focus-select-arrow-color: #6a22c2,
+    )
+  );
+
+  @include mat.select-overrides(
+    (
+      placeholder-text-color: #4f4870,
+      enabled-trigger-text-color: #2a0a6e,
+      trigger-text-size: 17px,
+      trigger-text-weight: 600,
+      panel-background-color: #fff,
+    )
+  );
+
+  @include mat.checkbox-overrides(
+    (
+      unselected-icon-color: #7b3fe4,
+      unselected-hover-icon-color: #6a22c2,
+      selected-icon-color: #7b3fe4,
+      selected-hover-icon-color: #6a22c2,
+      selected-focus-icon-color: #6a22c2,
+      label-text-color: #2a0a6e,
+      label-text-size: 17px,
+      label-text-weight: 600,
+    )
+  );
+}
+
+.app-field {
+  width: 100%;
+
+  .mat-mdc-text-field-wrapper {
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.85);
+  }
+
+  ion-icon[matPrefix],
+  ion-icon[matSuffix] {
+    font-size: 24px;
+    padding-inline: 12px 4px;
+  }
+
+  // Icon buttons inside fields (show/hide password, etc.)
+  .app-field__icon-btn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-inline-end: 4px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #4f4870;
+    font-size: 24px;
+    cursor: pointer;
+  }
+}
+
+.app-field--invalid {
+  --mat-form-field-outlined-outline-color: var(--ion-color-danger);
+  --mat-form-field-outlined-hover-outline-color: var(--ion-color-danger);
+  --mat-form-field-outlined-focus-outline-color: var(--ion-color-danger);
+}
+
+// Select with the design's purple chevron instead of Material's triangle
+.app-field--select .mat-mdc-select-arrow-wrapper {
+  display: none;
+}
+
+.mat-mdc-select-panel {
+  border-radius: 16px !important;
+}
+
+/**
+ * Decorative cloud: size with font-size, place with left/top.
+ */
+.app-cloud {
+  position: absolute;
+  width: 2.2em;
+  height: 0.55em;
+  border-radius: 0.3em;
+  background: #fff;
+  pointer-events: none;
+  filter: drop-shadow(0 0.08em 0.12em rgba(110, 120, 210, 0.2));
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    background: #fff;
+  }
+
+  &::before {
+    width: 0.75em;
+    height: 0.75em;
+    left: 0.3em;
+    top: -0.38em;
+  }
+
+  &::after {
+    width: 1em;
+    height: 1em;
+    left: 0.85em;
+    top: -0.6em;
+  }
+}
+
+// Emails/URLs are typed left-to-right, but the placeholder stays right-aligned (Arabic).
+.app-field input[type='email']:not(:placeholder-shown),
+.app-field input[type='url']:not(:placeholder-shown) {
+  direction: ltr;
+  text-align: right;
+}

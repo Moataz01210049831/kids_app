@@ -1,0 +1,94 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { email, form, FormField, minLength, required, submit, validate } from '@angular/forms/signals';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatFormField, MatPrefix, MatSuffix } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { Router } from '@angular/router';
+import { IonContent, IonIcon } from '@ionic/angular';
+
+import { APP_ROUTES } from '../../../core/constants/app-brand';
+import { SessionStore } from '../../../core/state/session.store';
+import {
+  AuthCardComponent,
+  BackButtonComponent,
+  ButtonComponent,
+  FieldErrorComponent,
+  LogoComponent,
+} from '../../../shared';
+
+interface RegisterModel {
+  name: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+  acceptedTerms: boolean;
+}
+
+@Component({
+  selector: 'app-register',
+  imports: [
+    IonContent,
+    IonIcon,
+    MatFormField,
+    MatInput,
+    MatPrefix,
+    MatSuffix,
+    MatCheckbox,
+    FormField,
+    BackButtonComponent,
+    ButtonComponent,
+    FieldErrorComponent,
+    LogoComponent,
+    AuthCardComponent,
+  ],
+  templateUrl: './register.page.html',
+  styleUrl: './register.page.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class RegisterPage {
+  private readonly router = inject(Router);
+  private readonly session = inject(SessionStore);
+
+  protected readonly startRoute = APP_ROUTES.start;
+
+  protected readonly model = signal<RegisterModel>({
+    name: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+    acceptedTerms: false,
+  });
+
+  protected readonly form = form(this.model, (p) => {
+    required(p.name, { message: 'اكتب اسم ولي الأمر' });
+    required(p.email, { message: 'اكتب البريد الإلكتروني' });
+    email(p.email, { message: 'البريد الإلكتروني غير صحيح' });
+    required(p.password, { message: 'اكتب كلمة المرور' });
+    minLength(p.password, 8, { message: 'كلمة المرور 8 أحرف على الأقل' });
+    required(p.confirmPassword, { message: 'أعد كتابة كلمة المرور' });
+    validate(p.confirmPassword, ({ value, valueOf }) =>
+      value() && value() !== valueOf(p.password) ? { kind: 'mismatch', message: 'كلمتا المرور غير متطابقتين' } : null,
+    );
+    validate(p.acceptedTerms, ({ value }) =>
+      value() ? null : { kind: 'terms', message: 'يجب الموافقة على الشروط والخصوصية' },
+    );
+  });
+
+  protected readonly showPassword = signal(false);
+  protected readonly showConfirm = signal(false);
+
+  protected setTerms(checked: boolean): void {
+    this.form.acceptedTerms().value.set(checked);
+    this.form.acceptedTerms().markAsTouched();
+  }
+
+  protected async onSubmit(event: Event): Promise<void> {
+    event.preventDefault();
+    await submit(this.form, async () => {
+      const { name, email, password } = this.model();
+      await this.session.register({ name, email, password });
+      await this.router.navigateByUrl(APP_ROUTES.newChild);
+      return undefined;
+    });
+  }
+}

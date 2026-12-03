@@ -1,0 +1,119 @@
+// Measured from the 941px mockup: 1cqw = 9.41 mockup px.
+
+.login {
+  --background: #f8f4fe;
+}
+
+.page {
+  container-type: inline-size;
+  position: relative;
+  max-width: 480px;
+  min-height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: max(var(--ion-safe-area-top, 0px), 4cqw);
+  // Periwinkle sky with a bright glow behind the logo and kids (sampled from the mockup)
+  background:
+    radial-gradient(ellipse 42cqw 40cqw at 50% 22cqw, #fbf8fe 0%, #efeafd 55%, rgba(226, 216, 253, 0) 100%),
+    linear-gradient(180deg, #c7c4fc 0%, #c6c5fc 40cqw, #dcd3fd 62cqw, #f8f4fe 64cqw, #f8f4fe 100%);
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* ---------- Header ---------- */
+.top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+}
+
+.top__logo {
+  font-size: 7.2cqw;
+  --logo-icon-width: 2.5em;
+  --logo-tagline-size: 0.42em;
+}
+
+.top__rays {
+  position: absolute;
+  top: 8cqw;
+  font-size: 6.4cqw;
+}
+
+.top__rays--left {
+  left: 15.4cqw;
+}
+
+.top__rays--right {
+  right: 15cqw;
+}
+
+/* ---------- Artwork ---------- */
+.art {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: auto;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 9%);
+}
+
+/* ---------- Form card (shared app-auth-card) ---------- */
+.card {
+  flex: 1;
+  margin-top: -2cqw;
+  border-radius: 6cqw 6cqw 0 0;
+  padding-bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 3.4cqw;
+  margin-top: 6cqw;
+}
+
+.forgot {
+  align-self: flex-start; // RTL: right
+  margin: -1.6cqw 1cqw -1cqw;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--app-brand-purple);
+  font: inherit;
+  font-size: 4.3cqw;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 3.4cqw;
+  margin-top: 1.5cqw;
+
+  app-button {
+    --app-btn-height: max(12.4cqw, 48px);
+    --app-btn-font-size: 5.4cqw;
+  }
+}
+
+/* ---------- Grass ---------- */
+.grass {
+  position: relative;
+  z-index: 3;
+  display: block;
+  width: 100%;
+  height: auto;
+  // Overlaps the card bottom and fades in, so there is no seam.
+  margin-top: -6cqw;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 45%);
+}

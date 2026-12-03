@@ -27,37 +27,6 @@
   pointer-events: none;
 }
 
-.cloud {
-  position: absolute;
-  width: 2.2em;
-  height: 0.55em;
-  border-radius: 0.3em;
-  background: #fff;
-  filter: drop-shadow(0 0.08em 0.12em rgba(110, 150, 210, 0.25));
-
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    border-radius: 50%;
-    background: #fff;
-  }
-
-  &::before {
-    width: 0.75em;
-    height: 0.75em;
-    left: 0.3em;
-    top: -0.38em;
-  }
-
-  &::after {
-    width: 1em;
-    height: 1em;
-    left: 0.85em;
-    top: -0.6em;
-  }
-}
-
 .star {
   position: absolute;
   line-height: 1;

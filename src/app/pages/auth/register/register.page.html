@@ -1,0 +1,137 @@
+<ion-content [fullscreen]="true" class="register">
+  <div class="page">
+    <div class="sky" aria-hidden="true">
+      <span class="app-cloud" style="left: 9cqw; top: 15cqw; font-size: 6cqw; opacity: 0.7"></span>
+      <span class="app-cloud" style="left: 73cqw; top: 20cqw; font-size: 5cqw; opacity: 0.6"></span>
+    </div>
+
+    <header class="top">
+      <app-logo class="top__logo" layout="inline" [showTagline]="true" />
+      <app-back-button class="top__back" [boxed]="true" [defaultHref]="startRoute" />
+    </header>
+
+    <img class="art" src="assets/images/register/family.jpg" alt="" aria-hidden="true" />
+
+    <app-auth-card
+      class="card"
+      heading="إنشاء حساب ولي الأمر"
+      subtitle="أنشئ حسابك لمتابعة إبداعات أطفالك في بيئة آمنة وممتعة"
+    >
+      <form class="fields" novalidate (submit)="onSubmit($event)">
+        <div>
+          <mat-form-field
+            appearance="outline"
+            class="app-field"
+            subscriptSizing="dynamic"
+            [class.app-field--invalid]="form.name().touched() && form.name().invalid()"
+          >
+            <ion-icon matPrefix name="person-outline" aria-hidden="true" />
+            <input
+              matInput
+              [formField]="form.name"
+              placeholder="اسم ولي الأمر"
+              aria-label="اسم ولي الأمر"
+              autocomplete="name"
+            />
+          </mat-form-field>
+          <app-field-error [state]="form.name()" />
+        </div>
+
+        <div>
+          <mat-form-field
+            appearance="outline"
+            class="app-field"
+            subscriptSizing="dynamic"
+            [class.app-field--invalid]="form.email().touched() && form.email().invalid()"
+          >
+            <ion-icon matPrefix name="mail-outline" aria-hidden="true" />
+            <input
+              matInput
+              type="email"
+              inputmode="email"
+              [formField]="form.email"
+              placeholder="البريد الإلكتروني"
+              aria-label="البريد الإلكتروني"
+              autocomplete="email"
+            />
+          </mat-form-field>
+          <app-field-error [state]="form.email()" />
+        </div>
+
+        <div>
+          <mat-form-field
+            appearance="outline"
+            class="app-field"
+            subscriptSizing="dynamic"
+            [class.app-field--invalid]="form.password().touched() && form.password().invalid()"
+          >
+            <ion-icon matPrefix name="lock-closed-outline" aria-hidden="true" />
+            <input
+              matInput
+              [type]="showPassword() ? 'text' : 'password'"
+              [formField]="form.password"
+              placeholder="كلمة المرور"
+              aria-label="كلمة المرور"
+              autocomplete="new-password"
+            />
+            <button
+              matSuffix
+              type="button"
+              class="app-field__icon-btn"
+              [attr.aria-label]="showPassword() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
+              [attr.aria-pressed]="showPassword()"
+              (click)="showPassword.set(!showPassword())"
+            >
+              <ion-icon [name]="showPassword() ? 'eye-outline' : 'eye-off-outline'" aria-hidden="true" />
+            </button>
+          </mat-form-field>
+          <app-field-error [state]="form.password()" />
+        </div>
+
+        <div>
+          <mat-form-field
+            appearance="outline"
+            class="app-field"
+            subscriptSizing="dynamic"
+            [class.app-field--invalid]="form.confirmPassword().touched() && form.confirmPassword().invalid()"
+          >
+            <ion-icon matPrefix name="lock-closed-outline" aria-hidden="true" />
+            <input
+              matInput
+              [type]="showConfirm() ? 'text' : 'password'"
+              [formField]="form.confirmPassword"
+              placeholder="تأكيد كلمة المرور"
+              aria-label="تأكيد كلمة المرور"
+              autocomplete="new-password"
+            />
+            <button
+              matSuffix
+              type="button"
+              class="app-field__icon-btn"
+              [attr.aria-label]="showConfirm() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
+              [attr.aria-pressed]="showConfirm()"
+              (click)="showConfirm.set(!showConfirm())"
+            >
+              <ion-icon [name]="showConfirm() ? 'eye-outline' : 'eye-off-outline'" aria-hidden="true" />
+            </button>
+          </mat-form-field>
+          <app-field-error [state]="form.confirmPassword()" />
+        </div>
+
+        <div class="terms">
+          <mat-checkbox [checked]="model().acceptedTerms" (change)="setTerms($event.checked)">
+            <!-- TODO: link to the terms page once it exists -->
+            الموافقة على <span class="terms__link">الشروط والخصوصية</span>
+          </mat-checkbox>
+          <app-field-error [state]="form.acceptedTerms()" />
+        </div>
+
+        <app-button type="submit" size="lg" icon="person-add-outline" [loading]="form().submitting()">
+          إنشاء حساب
+        </app-button>
+      </form>
+    </app-auth-card>
+
+    <img class="grass" src="assets/images/register/grass.jpg" alt="" aria-hidden="true" />
+  </div>
+</ion-content>

@@ -10,4 +10,6 @@ export const APP_ROUTES = {
   intro: '/intro',
   register: '/register',
   login: '/login',
+  newChild: '/children/new',
+  home: '/tabs/tab1',
 } as const;
