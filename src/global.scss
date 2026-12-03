@@ -1,3 +1,5 @@
+@use '@angular/material' as mat;
+
 /*
  * App Global CSS
  * ----------------------------------------------------------------------------
@@ -36,3 +38,32 @@
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
 /* The design is light-only for now. Re-enable once a dark palette is designed. */
 /* @import '@ionic/angular/css/palettes/dark.system.css'; */
+
+/**
+ * Angular Material theme
+ * -----------------------------------------------------
+ * Material is used for forms, dialogs, chips and menus; Ionic for the mobile shell
+ * (pages, navigation, tabs, buttons). Both read the same brand colours and font.
+ */
+html {
+  color-scheme: light;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$violet-palette,
+        tertiary: mat.$magenta-palette,
+        theme-type: light,
+      ),
+      typography: 'Cairo',
+      density: 0,
+    )
+  );
+
+  // Match Material's primary colour and rounded shapes to the Ionic brand tokens.
+  @include mat.theme-overrides(
+    (
+      primary: #7b3fe4,
+      corner-full: 999px,
+    )
+  );
+}

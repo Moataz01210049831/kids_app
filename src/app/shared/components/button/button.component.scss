@@ -23,14 +23,16 @@
 }
 
 /* Sizes */
+// Pages can override the label size with --app-btn-font-size.
+// ...and the height with --app-btn-height.
 .app-btn--md {
-  height: 46px;
-  font-size: 16px;
+  height: var(--app-btn-height, 46px);
+  font-size: var(--app-btn-font-size, 16px);
 }
 
 .app-btn--lg {
-  height: 54px;
-  font-size: 19px;
+  height: var(--app-btn-height, 54px);
+  font-size: var(--app-btn-font-size, 20px);
 }
 
 /* Variants */

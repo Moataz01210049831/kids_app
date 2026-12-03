@@ -10,10 +10,10 @@
     <ion-spinner slot="start" name="crescent" />
   }
   @if (showIcon() && iconPosition() === 'start') {
-    <ion-icon slot="start" [name]="icon()" aria-hidden="true" />
+    <ion-icon slot="start" [name]="icon()" [flipRtl]="iconFlipRtl()" aria-hidden="true" />
   }
   <ng-content />
   @if (showIcon() && iconPosition() === 'end') {
-    <ion-icon slot="end" [name]="icon()" aria-hidden="true" />
+    <ion-icon slot="end" [name]="icon()" [flipRtl]="iconFlipRtl()" aria-hidden="true" />
   }
 </ion-button>

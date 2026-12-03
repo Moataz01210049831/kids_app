@@ -1,23 +1,57 @@
 <ion-content [fullscreen]="true" class="start">
-  <div class="start__layout">
-    <section class="start__hero">
-      @for (star of stars; track $index) {
-      <span
-        class="start__star"
-        aria-hidden="true"
-        [style]="'top:' + star.top + ';' + star.side + ';font-size:' + star.size + 'px;color:' + star.color"
-        >★</span
-      >
+  <div class="page">
+    <!-- Sky decorations -->
+    <div class="sky" aria-hidden="true">
+      @for (c of clouds; track $index) {
+      <span class="cloud" [style.left.cqw]="c.x" [style.top.cqw]="c.y" [style.font-size.cqw]="c.size"></span>
+      } @for (s of stars; track $index) {
+      <span class="star" [style.left.cqw]="s.x" [style.top.cqw]="s.y" [style.font-size.cqw]="s.size">★</span>
+      } @for (s of sparkles; track $index) {
+      <span class="sparkle" [style.left.cqw]="s.x" [style.top.cqw]="s.y" [style.font-size.cqw]="s.size">✦</span>
       }
+    </div>
 
-      <app-logo size="lg" [showTagline]="true" />
+    <header class="top-bar">
+      <app-button variant="ghost" [block]="false" icon="chevron-forward" (pressed)="skip()">تخطي</app-button>
+    </header>
 
-      <img class="start__illustration" src="assets/images/start-hero.svg" alt="لوحة رسم وألوان" />
+    <section class="hero">
+      <app-logo class="hero__logo" size="lg" [showTagline]="true" />
+
+      <div class="art" aria-hidden="true">
+        <img class="art__kids" src="assets/images/start/kids.jpg" alt="" />
+        <img class="art__card art__card--rocket" src="assets/images/start/card-rocket.jpg" alt="" />
+        <img class="art__card art__card--castle" src="assets/images/start/card-castle.jpg" alt="" />
+      </div>
     </section>
 
-    <footer class="start__actions">
-      <app-button size="lg" (pressed)="start()">ابدأ الآن</app-button>
-      <app-text-link prompt="لديك حساب بالفعل؟" label="تسجيل الدخول" [link]="loginRoute" />
-    </footer>
+    <section class="panel" (touchstart)="onTouchStart($event)" (touchend)="onTouchEnd($event)">
+      <div class="slide" aria-live="polite">
+        @for (slide of [activeSlide()]; track slide.title) {
+        <h2 class="slide__title">{{ slide.title }}</h2>
+        <p class="slide__text">{{ slide.text }}</p>
+        }
+      </div>
+
+      <div class="dots">
+        @for (slide of slides; track slide.title; let i = $index) {
+        <button
+          type="button"
+          class="dot"
+          [class.dot--active]="i === activeIndex()"
+          [attr.aria-label]="'الشريحة ' + (i + 1)"
+          [attr.aria-current]="i === activeIndex() ? 'step' : null"
+          (click)="goTo(i)"
+        ></button>
+        }
+      </div>
+
+      <div class="actions">
+        <app-button size="lg" icon="arrow-forward" iconPosition="end" (pressed)="start()">ابدأ الآن</app-button>
+        <app-text-link variant="outlined" prompt="لديك حساب بالفعل؟" label="تسجيل الدخول" [link]="loginRoute" />
+      </div>
+
+      <img class="grass" src="assets/images/start/grass.jpg" alt="" aria-hidden="true" />
+    </section>
   </div>
 </ion-content>

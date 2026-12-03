@@ -1,7 +1,8 @@
-<div class="logo">
-  <span class="logo__icon" aria-hidden="true">🎨</span>
-  <h1 class="logo__title">{{ brand.name }}</h1>
-</div>
+<img class="logo__icon" src="assets/images/start/palette.jpg" alt="" />
+<h1 class="logo__title" [attr.aria-label]="brand.name">
+  <span class="logo__word logo__word--first">{{ brand.nameParts[0] }}</span>
+  <span class="logo__word logo__word--second">{{ brand.nameParts[1] }}</span>
+</h1>
 @if (showTagline()) {
   <p class="logo__tagline">{{ brand.tagline }}</p>
 }

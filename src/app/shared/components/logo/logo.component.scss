@@ -1,63 +1,73 @@
+// All sizes are in em, relative to the host font-size (= the title size).
+// A page can scale the whole logo with a single `font-size` on <app-logo>.
 :host {
   display: flex;
   flex-direction: column;
   align-items: center;
+  font-family: var(--app-font-display);
 }
 
-.logo {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+:host(.logo--lg) {
+  font-size: 56px;
+}
+
+:host(.logo--sm) {
+  flex-direction: row;
+  gap: 6px;
+  font-size: 22px;
+
+  .logo__icon {
+    width: 1.6em;
+    margin: 0;
+  }
+
+  .logo__title {
+    margin: 0;
+    -webkit-text-stroke-width: 0;
+  }
+}
+
+.logo__icon {
+  display: block;
+  width: 4.2em;
+  height: auto;
+  // Soft edges so the cropped art blends into the sky behind it.
+  mask-image:
+    linear-gradient(to right, transparent, #000 6%, #000 94%, transparent),
+    linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
+  mask-composite: intersect;
 }
 
 .logo__title {
-  margin: 0;
+  display: flex;
+  gap: 0.18em;
+  margin: -0.32em 0 0;
+  font-size: 1em;
   font-weight: 800;
-  line-height: 1.15;
-  background: var(--app-gradient-title);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  text-shadow: none;
+  line-height: 1.25;
+  -webkit-text-stroke: 0.1em #fff;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 0.05em 0.06em rgba(42, 10, 110, 0.22));
+}
+
+.logo__word--first {
+  color: var(--app-brand-red);
+}
+
+.logo__word--second {
+  color: var(--app-brand-purple);
 }
 
 .logo__tagline {
-  margin: 10px 0 0;
-  padding: 4px 18px;
+  margin: 0.05em 0 0;
+  padding: 0.12em 0.95em 0.16em;
   border-radius: var(--app-radius-pill);
-  background: linear-gradient(90deg, #ffd54a, #ffbe2e);
-  color: #3a2a7a;
-  font-weight: 700;
-  font-size: 15px;
-  box-shadow: 0 4px 10px rgba(255, 190, 46, 0.35);
-}
-
-/* Large: start screen */
-:host(.logo--lg) {
-  .logo__icon {
-    font-size: 64px;
-    line-height: 1;
-    margin-bottom: -6px;
-    filter: drop-shadow(0 6px 8px rgba(42, 31, 77, 0.15));
-  }
-
-  .logo__title {
-    font-size: 44px;
-  }
-}
-
-/* Small: inline header (home screen) */
-:host(.logo--sm) {
-  .logo {
-    flex-direction: row;
-    gap: 6px;
-  }
-
-  .logo__icon {
-    font-size: 24px;
-  }
-
-  .logo__title {
-    font-size: 22px;
-  }
+  background: linear-gradient(180deg, #ffe066 0%, #ffcc33 100%);
+  border: 0.035em solid #fff;
+  color: var(--app-ink);
+  font-family: var(--ion-font-family);
+  font-size: 0.31em;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 0.2em 0.5em rgba(255, 190, 46, 0.35);
 }

@@ -2,6 +2,7 @@ import { addIcons } from 'ionicons';
 import {
   arrowForward,
   checkmark,
+  chevronForward,
   close,
   homeOutline,
   imagesOutline,
@@ -15,6 +16,7 @@ export function registerAppIcons(): void {
   addIcons({
     arrowForward,
     checkmark,
+    chevronForward,
     close,
     homeOutline,
     imagesOutline,

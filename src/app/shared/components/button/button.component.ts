@@ -30,6 +30,8 @@ export class ButtonComponent {
   /** Ionicon name, e.g. "paper-plane-outline". Register it in shared/icons.ts. */
   readonly icon = input<string>();
   readonly iconPosition = input<'start' | 'end'>('start');
+  /** The design draws arrows for RTL already, so Ionic's automatic mirroring is off by default. */
+  readonly iconFlipRtl = input(false);
 
   readonly pressed = output<MouseEvent>();
 
