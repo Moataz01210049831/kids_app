@@ -1,0 +1,62 @@
+.start {
+  --background: var(--app-gradient-sky);
+}
+
+.start__layout {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--ion-safe-area-top, 0px) + 40px) 24px calc(var(--ion-safe-area-bottom, 0px) + 24px);
+}
+
+.start__hero {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.start__star {
+  position: absolute;
+  line-height: 1;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.08));
+  animation: twinkle 3s ease-in-out infinite;
+
+  &:nth-child(2n) {
+    animation-delay: 1.2s;
+  }
+}
+
+.start__illustration {
+  width: 100%;
+  max-width: 340px;
+  margin-top: 8px;
+}
+
+.start__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 8px 0;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.85);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start__star {
+    animation: none;
+  }
+}

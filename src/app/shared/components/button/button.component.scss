@@ -1,0 +1,72 @@
+:host {
+  display: inline-block;
+}
+
+:host(.block) {
+  display: block;
+}
+
+.app-btn {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  --border-radius: var(--app-radius-pill);
+  --box-shadow: none;
+  --padding-start: 24px;
+  --padding-end: 24px;
+
+  ion-spinner {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+/* Sizes */
+.app-btn--md {
+  height: 46px;
+  font-size: 16px;
+}
+
+.app-btn--lg {
+  height: 54px;
+  font-size: 19px;
+}
+
+/* Variants */
+.app-btn--primary {
+  --background: var(--app-gradient-primary);
+  --background-activated: var(--ion-color-primary-shade);
+  --color: #fff;
+  --box-shadow: var(--app-shadow-button);
+}
+
+.app-btn--success {
+  --background: var(--ion-color-success);
+  --background-activated: var(--ion-color-success-shade);
+  --color: #fff;
+  --box-shadow: 0 8px 18px rgba(46, 184, 75, 0.28);
+}
+
+.app-btn--danger-outline {
+  --background: #fff;
+  --color: var(--ion-color-danger);
+  --border-color: var(--ion-color-danger);
+  --border-style: solid;
+  --border-width: 1.5px;
+}
+
+.app-btn--outline {
+  --background: #fff;
+  --color: var(--ion-color-primary);
+  --border-color: var(--app-border);
+  --border-style: solid;
+  --border-width: 1.5px;
+}
+
+.app-btn--ghost {
+  --background: transparent;
+  --background-activated: var(--app-surface-soft);
+  --color: var(--ion-color-primary);
+  font-weight: 600;
+}

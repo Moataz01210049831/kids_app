@@ -1,0 +1,19 @@
+<ion-button
+  [class]="classes()"
+  [expand]="block() ? 'block' : undefined"
+  [type]="type()"
+  [disabled]="isDisabled()"
+  [attr.aria-busy]="loading()"
+  (click)="onClick($event)"
+>
+  @if (loading()) {
+    <ion-spinner slot="start" name="crescent" />
+  }
+  @if (showIcon() && iconPosition() === 'start') {
+    <ion-icon slot="start" [name]="icon()" aria-hidden="true" />
+  }
+  <ng-content />
+  @if (showIcon() && iconPosition() === 'end') {
+    <ion-icon slot="end" [name]="icon()" aria-hidden="true" />
+  }
+</ion-button>

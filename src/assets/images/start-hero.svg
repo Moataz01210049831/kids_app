@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 260" role="img" aria-label="لوحة رسم وألوان">
+  <!-- Placeholder illustration. Replace with the final artwork (same path, or update start.page.html). -->
+  <!-- clouds -->
+  <g fill="#fff">
+    <ellipse cx="60" cy="225" rx="70" ry="30"/>
+    <ellipse cx="170" cy="235" rx="110" ry="30"/>
+    <ellipse cx="285" cy="225" rx="70" ry="30"/>
+  </g>
+  <!-- easel legs -->
+  <g stroke="#b5733a" stroke-width="8" stroke-linecap="round">
+    <line x1="130" y1="150" x2="105" y2="230"/>
+    <line x1="210" y1="150" x2="235" y2="230"/>
+    <line x1="170" y1="150" x2="170" y2="225"/>
+  </g>
+  <!-- canvas -->
+  <rect x="95" y="40" width="150" height="120" rx="8" fill="#fff" stroke="#7b3fe4" stroke-width="5"/>
+  <rect x="103" y="48" width="134" height="104" rx="4" fill="#bfe6ff"/>
+  <rect x="103" y="122" width="134" height="30" fill="#7bd36b"/>
+  <circle cx="212" cy="72" r="14" fill="#ffc83d"/>
+  <!-- house -->
+  <rect x="135" y="98" width="44" height="34" fill="#ffd54a"/>
+  <polygon points="129,100 157,76 185,100" fill="#ec4fa0"/>
+  <rect x="151" y="112" width="12" height="20" fill="#7b3fe4"/>
+  <!-- tree -->
+  <rect x="118" y="108" width="6" height="22" fill="#9a5b2c"/>
+  <circle cx="121" cy="102" r="12" fill="#3fb34f"/>
+  <!-- palette -->
+  <g transform="translate(250 170) rotate(-12)">
+    <path d="M0 22c0-20 22-32 44-28 20 4 30 20 22 30-6 8-18 2-22 10-4 8 6 14-6 18C18 56 0 44 0 22z" fill="#f7d9a8" stroke="#d9a65f" stroke-width="2"/>
+    <circle cx="14" cy="16" r="6" fill="#e5484d"/>
+    <circle cx="30" cy="8" r="6" fill="#ffc83d"/>
+    <circle cx="48" cy="10" r="6" fill="#3fb34f"/>
+    <circle cx="16" cy="34" r="6" fill="#3d8bfd"/>
+  </g>
+  <!-- crayons -->
+  <g transform="translate(40 180) rotate(-25)">
+    <rect width="46" height="10" rx="3" fill="#7b3fe4"/>
+    <polygon points="46,0 58,5 46,10" fill="#f2c9a0"/>
+  </g>
+  <g transform="translate(48 198) rotate(-10)">
+    <rect width="46" height="10" rx="3" fill="#ec4fa0"/>
+    <polygon points="46,0 58,5 46,10" fill="#f2c9a0"/>
+  </g>
+</svg>

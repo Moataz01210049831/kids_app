@@ -1,0 +1,23 @@
+<ion-content [fullscreen]="true" class="start">
+  <div class="start__layout">
+    <section class="start__hero">
+      @for (star of stars; track $index) {
+      <span
+        class="start__star"
+        aria-hidden="true"
+        [style]="'top:' + star.top + ';' + star.side + ';font-size:' + star.size + 'px;color:' + star.color"
+        >★</span
+      >
+      }
+
+      <app-logo size="lg" [showTagline]="true" />
+
+      <img class="start__illustration" src="assets/images/start-hero.svg" alt="لوحة رسم وألوان" />
+    </section>
+
+    <footer class="start__actions">
+      <app-button size="lg" (pressed)="start()">ابدأ الآن</app-button>
+      <app-text-link prompt="لديك حساب بالفعل؟" label="تسجيل الدخول" [link]="loginRoute" />
+    </footer>
+  </div>
+</ion-content>

@@ -1,0 +1,59 @@
+// App theme: "عالم الإبداع"
+// Every screen reads these tokens, so colours and radii change in one place.
+// https://ionicframework.com/docs/theming/
+
+:root {
+  // Typography (Cairo is loaded in index.html)
+  --ion-font-family: 'Cairo', 'Tajawal', system-ui, sans-serif;
+
+  // Ionic palette
+  --ion-color-primary: #7b3fe4;
+  --ion-color-primary-rgb: 123, 63, 228;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #6c37c9;
+  --ion-color-primary-tint: #8852e7;
+
+  --ion-color-secondary: #ec4fa0;
+  --ion-color-secondary-rgb: 236, 79, 160;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #d0468d;
+  --ion-color-secondary-tint: #ee61aa;
+
+  --ion-color-success: #2eb84b;
+  --ion-color-success-rgb: 46, 184, 75;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #28a242;
+  --ion-color-success-tint: #43bf5d;
+
+  --ion-color-danger: #e5484d;
+  --ion-color-danger-rgb: 229, 72, 77;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #ca3f44;
+  --ion-color-danger-tint: #e85a5f;
+
+  --ion-color-warning: #ffc83d;
+  --ion-color-warning-rgb: 255, 200, 61;
+  --ion-color-warning-contrast: #3b2a00;
+  --ion-color-warning-contrast-rgb: 59, 42, 0;
+  --ion-color-warning-shade: #e0b036;
+  --ion-color-warning-tint: #ffce50;
+
+  --ion-background-color: #ffffff;
+  --ion-text-color: #2a1f4d;
+
+  // App tokens (non-Ionic)
+  --app-gradient-primary: linear-gradient(90deg, #6a2fd8 0%, #9b5cf6 100%);
+  --app-gradient-title: linear-gradient(90deg, #7b3fe4 0%, #ec4fa0 100%);
+  --app-gradient-sky: linear-gradient(180deg, #e6dcff 0%, #f4efff 45%, #ffffff 100%);
+  --app-surface-soft: #f6f2ff;
+  --app-border: #e7e1f5;
+  --app-text-muted: #6e6790;
+  --app-radius-pill: 999px;
+  --app-radius-card: 18px;
+  --app-shadow-button: 0 8px 18px rgba(123, 63, 228, 0.3);
+  --app-shadow-card: 0 6px 20px rgba(42, 31, 77, 0.08);
+}
