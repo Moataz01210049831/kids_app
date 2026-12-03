@@ -46,7 +46,11 @@
   --ion-text-color: #2a1f4d;
 
   // App tokens (non-Ionic)
-  --app-gradient-primary: linear-gradient(90deg, #6a2fd8 0%, #9b5cf6 100%);
+  --app-font-display: 'Baloo Bhaijaan 2', 'Cairo', system-ui, sans-serif;
+  --app-ink: #2a0a6e;
+  --app-brand-red: #e8245a;
+  --app-brand-purple: #6a22c2;
+  --app-gradient-primary: linear-gradient(180deg, #9d55ec 0%, #7b30c6 100%);
   --app-gradient-title: linear-gradient(90deg, #7b3fe4 0%, #ec4fa0 100%);
   --app-gradient-sky: linear-gradient(180deg, #e6dcff 0%, #f4efff 45%, #ffffff 100%);
   --app-surface-soft: #f6f2ff;

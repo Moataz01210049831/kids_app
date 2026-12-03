@@ -67,6 +67,8 @@
 .app-btn--ghost {
   --background: transparent;
   --background-activated: var(--app-surface-soft);
-  --color: var(--ion-color-primary);
-  font-weight: 600;
+  --color: var(--app-ink);
+  --padding-start: 8px;
+  --padding-end: 8px;
+  font-weight: 700;
 }
