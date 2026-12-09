@@ -5,6 +5,7 @@ import type { ChildProfile } from '../models';
 import { readJson, writeJson } from './storage';
 
 const STORAGE_KEY = 'children.profiles';
+const ACTIVE_KEY = 'children.activeId';
 
 export type NewChildInput = Omit<ChildProfile, 'id' | 'createdAt'>;
 
@@ -16,6 +17,16 @@ export class ChildrenStore {
   readonly children = this.list.asReadonly();
   readonly count = computed(() => this.list().length);
   readonly hasChildren = computed(() => this.list().length > 0);
+
+  /** The child currently using the app (picked on the profiles screen). */
+  private readonly activeId = signal<string | null>(readJson<string | null>(ACTIVE_KEY, null));
+  readonly activeChild = computed(() => this.list().find((c) => c.id === this.activeId()) ?? null);
+
+  select(id: string): void {
+    if (!this.list().some((c) => c.id === id)) return;
+    this.activeId.set(id);
+    writeJson(ACTIVE_KEY, id);
+  }
 
   /** TODO: replace with the real API call. */
   async add(input: NewChildInput): Promise<ChildProfile> {

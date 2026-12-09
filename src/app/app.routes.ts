@@ -6,10 +6,6 @@ export const routes: Routes = [
   // The app opens on the start screen.
   { path: '', redirectTo: 'start', pathMatch: 'full' },
   {
-    path: '',
-    loadChildren: () => import('./tabs/tabs.routes').then((m) => m.routes),
-  },
-  {
     path: 'start',
     title: 'عالم الإبداع',
     canActivate: [guestOnlyGuard],
@@ -31,6 +27,13 @@ export const routes: Routes = [
     title: 'إنشاء ملف الطفل',
     canActivate: [signedInGuard],
     loadComponent: () => import('./pages/children/new-child/new-child.page').then((m) => m.NewChildPage),
+  },
+  {
+    // Home after sign-in: "من يشاهد الآن؟" (pick a child profile or the parent dashboard).
+    path: 'profiles',
+    title: 'من يشاهد الآن؟',
+    canActivate: [signedInGuard],
+    loadComponent: () => import('./pages/profiles/profiles.page').then((m) => m.ProfilesPage),
   },
   // TODO: 'forgot-password' once that screen is designed.
   { path: '**', redirectTo: '' },

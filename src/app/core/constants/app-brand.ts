@@ -11,5 +11,6 @@ export const APP_ROUTES = {
   register: '/register',
   login: '/login',
   newChild: '/children/new',
-  home: '/tabs/tab1',
+  /** After sign-in: pick which child is using the app ("من يشاهد الآن؟"). */
+  home: '/profiles',
 } as const;

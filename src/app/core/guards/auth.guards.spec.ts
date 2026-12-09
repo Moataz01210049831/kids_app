@@ -37,6 +37,6 @@ describe('auth guards', () => {
   it('signed in with a child: start goes home', async () => {
     await signIn();
     await addChild();
-    expect(url(run(guestOnlyGuard))).toBe('/tabs/tab1');
+    expect(url(run(guestOnlyGuard))).toBe('/profiles');
   });
 });

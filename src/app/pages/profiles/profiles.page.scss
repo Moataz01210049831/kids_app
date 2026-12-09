@@ -1,0 +1,253 @@
+// Measured from the 941px mockup: 1cqw = 9.41 mockup px.
+
+.profiles {
+  --background: #f4f1fd;
+}
+
+.page {
+  container-type: inline-size;
+  position: relative;
+  max-width: 480px;
+  min-height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: max(var(--ion-safe-area-top, 0px), 4.5cqw);
+  // Lavender sky behind the logo/kids, then the soft page colour (sampled from the mockup)
+  background:
+    radial-gradient(ellipse 40cqw 16cqw at 50% 11cqw, #fdfcfe 0%, rgba(243, 239, 253, 0) 100%),
+    linear-gradient(180deg, #dfd0fd 0%, #e2d5fd 20cqw, #d6cdfc 40cqw, #e9e3fd 56cqw, #f4f1fd 60cqw, #f4f1fd 100%);
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* ---------- Header ---------- */
+.top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+}
+
+.top__logo {
+  font-size: 7.4cqw;
+  --logo-icon-width: 2.4em;
+  --logo-tagline-size: 0.4em;
+}
+
+.art {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 0.4cqw;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 8%, #000 88%, transparent);
+}
+
+/* ---------- Title ---------- */
+.content {
+  position: relative;
+  z-index: 2;
+  padding: 0 5.6cqw;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3cqw;
+  margin-top: 0.5cqw;
+
+  app-rays {
+    font-size: 6.4cqw;
+  }
+}
+
+.heading__title {
+  margin: 0;
+  font-family: var(--app-font-display);
+  font-size: 7.8cqw;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--app-ink);
+  white-space: nowrap;
+}
+
+.subtitle {
+  margin: 0.5cqw 0 0;
+  text-align: center;
+  font-size: 4.4cqw;
+  font-weight: 600;
+  color: #4f4870;
+}
+
+/* ---------- Cards ---------- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3.8cqw 4.6cqw;
+  margin-top: 5.5cqw;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 6cqw;
+  background: linear-gradient(180deg, #fdfcff 0%, #f7f4fe 100%);
+  box-shadow: 0 1.2cqw 3.6cqw rgba(106, 34, 194, 0.1);
+  color: var(--app-ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.15s;
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--app-brand-purple);
+    outline-offset: 3px;
+  }
+}
+
+/* Child */
+.card--child {
+  overflow: hidden;
+  padding: 2cqw 2cqw 5cqw;
+}
+
+.child__avatar {
+  display: block;
+  width: 27cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--tint);
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.child__name {
+  margin-top: 2cqw;
+  font-family: var(--app-font-display);
+  font-size: 6.2cqw;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.child__age {
+  font-size: 4cqw;
+  font-weight: 600;
+  color: #6e6790;
+}
+
+// Soft coloured wave along the bottom of each child card
+.child__wave {
+  position: absolute;
+  inset: auto 0 0;
+  height: 8cqw;
+  background: var(--tint);
+  opacity: 0.75;
+  clip-path: ellipse(75% 60% at 30% 100%);
+  pointer-events: none;
+}
+
+/* Parent dashboard */
+.card--parent {
+  overflow: visible;
+  padding: 1.6cqw 2cqw 4cqw;
+  border-color: #fff;
+  background: linear-gradient(180deg, #fef7ee 0%, #fdf4ec 100%);
+}
+
+.parent__art {
+  display: block;
+  width: 90%;
+  height: auto;
+  border-radius: 4cqw;
+  mask-image: radial-gradient(ellipse 60% 75% at 50% 55%, #000 70%, transparent 100%);
+}
+
+.parent__title {
+  margin-top: 1.5cqw;
+  font-family: var(--app-font-display);
+  font-size: 5.4cqw;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.parent__subtitle {
+  margin-top: 0.4cqw;
+  font-size: 3.5cqw;
+  font-weight: 600;
+  color: #6e6790;
+}
+
+.parent__lock {
+  position: absolute;
+  top: -2.4cqw;
+  right: -1.6cqw;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 9cqw;
+  height: 9cqw;
+  border-radius: 50%;
+  background: #f3effb;
+  border: 0.6cqw solid #fff;
+  box-shadow: 0 0.8cqw 2cqw rgba(42, 10, 110, 0.12);
+  color: #4f4870;
+  font-size: 4.4cqw;
+}
+
+/* Add child */
+.card--add {
+  justify-content: center;
+  gap: 4cqw;
+  min-height: 37cqw;
+  background: linear-gradient(180deg, #f8f4fe 0%, #f3edfd 100%);
+}
+
+.add__circle {
+  display: grid;
+  place-items: center;
+  width: 14.5cqw;
+  height: 14.5cqw;
+  border: 0.45cqw dashed #a983ea;
+  border-radius: 50%;
+  color: var(--app-brand-purple);
+  font-size: 9cqw;
+}
+
+.add__label {
+  font-family: var(--app-font-display);
+  font-size: 5cqw;
+  font-weight: 800;
+  color: var(--app-brand-purple);
+}
+
+/* ---------- Grass ---------- */
+.grass {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: auto;
+  padding-top: 3cqw;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 40%);
+}

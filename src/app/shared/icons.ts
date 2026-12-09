@@ -1,5 +1,6 @@
 import { addIcons } from 'ionicons';
 import {
+  add,
   arrowBack,
   arrowForward,
   calendarOutline,
@@ -14,6 +15,7 @@ import {
   heartOutline,
   homeOutline,
   imagesOutline,
+  lockClosed,
   lockClosedOutline,
   logInOutline,
   mailOutline,
@@ -26,6 +28,7 @@ import {
 /** Registers every icon the app uses once, so shared components can take icons by name. */
 export function registerAppIcons(): void {
   addIcons({
+    add,
     arrowBack,
     arrowForward,
     calendarOutline,
@@ -40,6 +43,7 @@ export function registerAppIcons(): void {
     heartOutline,
     homeOutline,
     imagesOutline,
+    lockClosed,
     lockClosedOutline,
     logInOutline,
     mailOutline,

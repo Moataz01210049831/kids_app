@@ -11,6 +11,8 @@ export interface Avatar {
   id: AvatarId;
   label: string;
   src: string;
+  /** Soft background colour behind the avatar (profile cards). */
+  tint: string;
 }
 
 export interface Interest {
@@ -22,6 +24,8 @@ export interface Interest {
 export interface AgeGroup {
   id: AgeGroupId;
   label: string;
+  /** Compact form for cards, e.g. "4 - 6 سنوات". */
+  short: string;
 }
 
 export interface ChildProfile {

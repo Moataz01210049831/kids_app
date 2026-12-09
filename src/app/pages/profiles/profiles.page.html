@@ -1,0 +1,54 @@
+<ion-content [fullscreen]="true" class="profiles">
+  <div class="page">
+    <div class="sky" aria-hidden="true">
+      <span class="app-cloud" style="left: -3cqw; top: 17cqw; font-size: 7cqw; opacity: 0.6"></span>
+      <span class="app-cloud" style="left: 82cqw; top: 14cqw; font-size: 6.5cqw; opacity: 0.6"></span>
+    </div>
+
+    <header class="top">
+      <app-logo class="top__logo" layout="inline" [showTagline]="true" />
+    </header>
+
+    <img class="art" src="assets/images/profiles/kids.jpg" alt="" aria-hidden="true" />
+
+    <main class="content">
+      <div class="heading">
+        <app-rays side="right" />
+        <h1 class="heading__title">من يشاهد الآن؟</h1>
+        <app-rays side="left" />
+      </div>
+      <p class="subtitle">اختر ملف الطفل للمتابعة</p>
+
+      <div class="grid">
+        @for (card of cards(); track card.id) {
+        <button
+          type="button"
+          class="card card--child"
+          [style.--tint]="card.tint"
+          [attr.aria-label]="card.name + '، ' + card.age"
+          (click)="openChild(card)"
+        >
+          <span class="child__avatar"><img [src]="card.avatarSrc" alt="" /></span>
+          <span class="child__name">{{ card.name }}</span>
+          <span class="child__age">{{ card.age }}</span>
+          <span class="child__wave" aria-hidden="true"></span>
+        </button>
+        }
+
+        <button type="button" class="card card--parent" (click)="openParentDashboard()">
+          <span class="parent__lock" aria-hidden="true"><ion-icon name="lock-closed" /></span>
+          <img class="parent__art" src="assets/images/profiles/parents.jpg" alt="" />
+          <span class="parent__title">لوحة ولي الأمر</span>
+          <span class="parent__subtitle">إدارة الحساب ومراجعة الإبداعات</span>
+        </button>
+
+        <button type="button" class="card card--add" (click)="addChild()">
+          <span class="add__circle" aria-hidden="true"><ion-icon name="add" /></span>
+          <span class="add__label">إضافة ملف طفل</span>
+        </button>
+      </div>
+    </main>
+
+    <img class="grass" src="assets/images/profiles/grass.jpg" alt="" aria-hidden="true" />
+  </div>
+</ion-content>
