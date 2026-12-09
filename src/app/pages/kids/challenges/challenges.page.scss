@@ -1,0 +1,50 @@
+@use '../../../../theme/tokens' as t;
+
+.kid-content {
+  --background: #f8f5fd;
+}
+
+.page {
+  @include t.kid-page;
+}
+
+.heading {
+  margin: 8px 0 0;
+  color: t.$color-primary-dark;
+  font-family: t.$font-display;
+  font-size: 28px;
+  font-weight: t.$font-weight-black;
+  text-align: center;
+}
+
+.card {
+  @include t.card(t.$radius-xl);
+  margin: 16px t.$page-gutter 0;
+  padding: 16px;
+  text-align: center;
+}
+
+.card__pill {
+  display: inline-block;
+  margin: 0;
+  padding: 2px 14px;
+  border-radius: t.$radius-pill;
+  background: t.$gradient-primary;
+  color: t.$color-white;
+  font-size: 13px;
+  font-weight: t.$font-weight-black;
+}
+
+.card__title {
+  margin: 8px 0 4px;
+  color: t.$color-ink;
+  font-size: 21px;
+  font-weight: t.$font-weight-black;
+}
+
+.card__text {
+  margin: 0 0 14px;
+  color: t.$color-text-muted;
+  font-size: 14px;
+  line-height: 1.7;
+}

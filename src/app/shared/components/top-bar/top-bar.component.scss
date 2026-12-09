@@ -1,0 +1,89 @@
+@use '../../../../theme/tokens' as t;
+
+:host {
+  display: block;
+  position: relative;
+  z-index: 3;
+  padding: calc(var(--ion-safe-area-top, 0px) + #{t.$space-2}) t.$page-gutter 0;
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: 64px 1fr 64px;
+  align-items: start;
+  min-height: 64px;
+}
+
+.bar__side {
+  display: flex;
+  justify-content: flex-start;
+  padding-top: t.$space-3;
+}
+
+.bar__side--end {
+  justify-content: flex-end;
+}
+
+.bar__brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: t.$space-2;
+  min-width: 0;
+}
+
+.bar__logo {
+  font-size: var(--top-bar-logo-size, 28px);
+  --logo-icon-width: 2.3em;
+  --logo-tagline-size: 0.5em;
+}
+
+.bar__rays {
+  font-size: 22px;
+}
+
+.bar__child {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 3px 3px 8px;
+  border-radius: t.$radius-pill;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: t.$shadow-soft;
+  color: t.$color-ink;
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.bar__avatar {
+  width: 44px;
+  height: 44px;
+  border: 2px solid t.$color-white;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.bar__bell {
+  @include t.button-reset;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: t.$shadow-soft;
+  color: t.$color-primary-dark;
+  font-size: 24px;
+}
+
+.bar__dot {
+  position: absolute;
+  top: 8px;
+  inset-inline-start: 9px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid t.$color-white;
+  border-radius: 50%;
+  background: t.$color-heart;
+}

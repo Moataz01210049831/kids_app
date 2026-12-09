@@ -1,0 +1,18 @@
+import { APP_ROUTES } from './app-brand';
+
+export interface NavItem {
+  label: string;
+  icon: string;
+  link: string;
+  /** The raised round "add" button in the middle. */
+  primary?: boolean;
+}
+
+/** Bottom navigation of the child area, in RTL reading order (first item is on the right). */
+export const KID_NAV: readonly NavItem[] = [
+  { label: 'الرئيسية', icon: 'home-outline', link: APP_ROUTES.kidHome },
+  { label: 'استكشاف', icon: 'compass-outline', link: APP_ROUTES.explore },
+  { label: 'أضف إبداعك', icon: 'add', link: APP_ROUTES.create, primary: true },
+  { label: 'التحديات', icon: 'trophy-outline', link: APP_ROUTES.challenges },
+  { label: 'ملفي', icon: 'person-outline', link: APP_ROUTES.me },
+];

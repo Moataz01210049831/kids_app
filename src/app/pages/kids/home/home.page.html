@@ -1,0 +1,91 @@
+<ion-content [fullscreen]="true" class="kid-content">
+  <div class="page">
+    <app-top-bar class="top" showTagline [hasNotifications]="true" (bellPressed)="openNotifications()" />
+
+    <!-- Greeting -->
+    <section class="hero">
+      <img class="hero__art" src="assets/images/home/boy.jpg" alt="" />
+      <div class="hero__cloud">
+        <app-rays class="hero__rays" side="right" />
+        <h1 class="hero__title">مرحبًا يا {{ childName() }} <span aria-hidden="true">👋</span></h1>
+        <p class="hero__subtitle">جاهز لمشاركة إبداع جديد؟</p>
+      </div>
+    </section>
+
+    <!-- Featured artworks -->
+    <section class="featured" aria-label="إبداعات مميزة">
+      @if (feed.isLoading() && !feed.hasValue()) {
+      <app-state-view class="featured__state" kind="loading" title="نجهّز الإبداعات المميزة..." />
+      } @else if (feed.error()) {
+      <app-state-view
+        class="featured__state"
+        kind="error"
+        message="تعذّر تحميل الإبداعات المميزة"
+        actionLabel="إعادة المحاولة"
+        (action)="feed.reload()"
+      />
+      } @else if (featured().length === 0) {
+      <app-state-view
+        class="featured__state"
+        kind="empty"
+        icon="star-outline"
+        title="لا توجد إبداعات مميزة بعد"
+        message="شارك رسمتك وقد تصبح مميزة هنا!"
+      />
+      } @else {
+      <div #track class="carousel" (scroll)="onCarouselScroll(track)">
+        @for (art of featured(); track art.id) {
+        <a class="feature" [routerLink]="artworkRoute(art.id)">
+          <span class="feature__text">
+            <span class="feature__pill"><ion-icon name="star" aria-hidden="true" /> إبداع مميز</span>
+            <span class="feature__title">{{ art.title }}</span>
+            <span class="feature__by">بواسطة: {{ art.artist.name }}</span>
+            <app-like-badge [count]="art.likes" [liked]="isLiked(art.id)" />
+          </span>
+          <span class="feature__media">
+            <img [src]="art.imageUrl" [alt]="art.title" />
+            <ion-icon class="feature__star" name="star" aria-hidden="true" />
+          </span>
+        </a>
+        }
+      </div>
+      @if (featured().length > 1) {
+      <div class="dots" role="tablist" aria-label="اختر الإبداع">
+        @for (art of featured(); track art.id; let i = $index) {
+        <button
+          type="button"
+          role="tab"
+          class="dots__dot"
+          [class.dots__dot--active]="activeSlide() === i"
+          [attr.aria-selected]="activeSlide() === i"
+          [attr.aria-label]="art.title"
+          (click)="goToSlide(track, i)"
+        ></button>
+        }
+      </div>
+      } }
+    </section>
+
+    <!-- Shortcuts -->
+    <nav class="tiles" aria-label="اختصارات">
+      @for (tile of tiles; track tile.link) {
+      <a [class]="'tile tile--' + tile.tone" [routerLink]="tile.link">
+        <img class="tile__img" [src]="tile.image" alt="" />
+        <span class="tile__label">{{ tile.label }}</span>
+        <ion-icon class="tile__chevron" name="chevron-back" aria-hidden="true" />
+      </a>
+      }
+    </nav>
+
+    <!-- Weekly challenge -->
+    <a class="challenge" [routerLink]="routes.challenges">
+      <img class="challenge__kids" src="assets/images/home/banner-kids.jpg" alt="" />
+      <span class="challenge__body">
+        <span class="challenge__pill"><ion-icon name="calendar-outline" aria-hidden="true" /> تحدي هذا الأسبوع</span>
+        <span class="challenge__title">ارسم عالمك المستقبلي</span>
+        <span class="challenge__cta">شارك الآن <ion-icon name="chevron-back" aria-hidden="true" /></span>
+      </span>
+      <img class="challenge__city" src="assets/images/home/banner-city.jpg" alt="" />
+    </a>
+  </div>
+</ion-content>

@@ -1,0 +1,113 @@
+// Design tokens for "عالم الإبداع" (SCSS side).
+// Components pull these in with a relative `@use '<path>/theme/tokens' as t;`.
+// variables.scss exposes the same values as CSS custom properties for Ionic and runtime theming.
+
+// ---------- Colours ----------
+$color-primary: #7b3fe4;
+$color-primary-dark: #6a22c2;
+$color-primary-soft: #ece3fd;
+$color-primary-border: #c3aef0;
+$color-ink: #2a0a6e;
+$color-text: #2a1f4d;
+$color-text-muted: #6e6790;
+$color-brand-red: #e8245a;
+$color-heart: #f0384f;
+$color-star: #ffc83d;
+$color-white: #ffffff;
+$color-surface: #fbf8fe;
+$color-surface-soft: #f5effd;
+$color-page: #f3eefd;
+$color-sky: #ded2fd;
+$color-border: #e7e1f5;
+$color-notice-bg: #fff0cf;
+$color-notice-text: #8a3b00;
+$color-notice-icon: #f08a00;
+$color-danger: #e5484d;
+$color-success: #2eb84b;
+
+$gradient-primary: linear-gradient(180deg, #9d55ec 0%, #7b30c6 100%);
+$gradient-page: linear-gradient(180deg, $color-sky 0%, #ebe3fd 160px, $color-page 280px, #f8f5fd 100%);
+
+// ---------- Typography ----------
+$font-body: 'Cairo', 'Tajawal', system-ui, sans-serif;
+$font-display: 'Baloo Bhaijaan 2', 'Cairo', system-ui, sans-serif;
+
+$font-size-xs: 12px;
+$font-size-sm: 14px;
+$font-size-md: 16px;
+$font-size-lg: 19px;
+$font-size-xl: 23px;
+$font-size-xxl: 30px;
+
+$font-weight-regular: 500;
+$font-weight-bold: 700;
+$font-weight-black: 800;
+
+// ---------- Spacing (4px scale) ----------
+$space-1: 4px;
+$space-2: 8px;
+$space-3: 12px;
+$space-4: 16px;
+$space-5: 20px;
+$space-6: 24px;
+$space-8: 32px;
+
+$page-gutter: $space-4;
+$page-max-width: 480px;
+
+// ---------- Radius ----------
+$radius-sm: 10px;
+$radius-md: 16px;
+$radius-lg: 22px;
+$radius-xl: 28px;
+$radius-pill: 999px;
+
+// ---------- Elevation ----------
+$shadow-card: 0 6px 20px rgba(42, 31, 77, 0.08);
+$shadow-soft: 0 3px 10px rgba(42, 10, 110, 0.07);
+$shadow-button: 0 8px 18px rgba(123, 63, 228, 0.3);
+
+// ---------- Layout ----------
+$bottom-nav-height: 74px;
+
+/// Card surface used across the artwork screens.
+@mixin card($radius: $radius-lg) {
+  background: $color-white;
+  border: 1px solid $color-border;
+  border-radius: $radius;
+  box-shadow: $shadow-card;
+}
+
+/// Resets a <button> so it can be styled from scratch.
+@mixin button-reset {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/// Child-area screen: centered column on the lavender page gradient.
+/// Use on the element right inside <ion-content>.
+@mixin kid-page($sky: $color-sky) {
+  position: relative;
+  max-width: $page-max-width;
+  min-height: 100%;
+  margin: 0 auto;
+  padding-bottom: $space-8 + $space-4;
+  overflow: hidden;
+  background: linear-gradient(180deg, $sky 0%, #ebe3fd 170px, $color-page 300px, #f8f5fd 100%);
+}
+
+/// Rounded white sheet that overlaps the header art (explore, create).
+@mixin sheet {
+  position: relative;
+  z-index: 2;
+  padding: $space-4 $page-gutter;
+  border-radius: $radius-xl $radius-xl 0 0;
+  background: linear-gradient(180deg, #f7f2fe 0%, $color-page 100%);
+  box-shadow: 0 -6px 18px rgba(106, 34, 194, 0.08);
+}

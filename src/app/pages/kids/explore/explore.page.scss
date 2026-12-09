@@ -1,0 +1,175 @@
+@use '../../../../theme/tokens' as t;
+
+.kid-content {
+  --background: #f8f5fd;
+}
+
+.page {
+  @include t.kid-page(#ded4fc);
+}
+
+.top {
+  --top-bar-logo-size: 30px;
+}
+
+/* ---------- Header ---------- */
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 112px;
+  margin-top: -14px;
+  padding: 0 t.$page-gutter;
+}
+
+.hero__text {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  margin-inline-end: 38%;
+  text-align: center;
+}
+
+.hero__title {
+  margin: 0;
+  color: t.$color-primary-dark;
+  font-family: t.$font-display;
+  font-size: 29px;
+  font-weight: t.$font-weight-black;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.hero__subtitle {
+  margin: 0;
+  color: #3c2d72;
+  font-size: 15px;
+  font-weight: t.$font-weight-bold;
+  line-height: 1.5;
+}
+
+.hero__art {
+  position: absolute;
+  bottom: -10px;
+  inset-inline-end: 0;
+  width: 37%;
+  max-width: 165px;
+  height: auto;
+  mask-image:
+    linear-gradient(to right, transparent 0, #000 12%, #000 90%, transparent),
+    linear-gradient(to bottom, transparent 0, #000 28%);
+  mask-composite: intersect;
+}
+
+/* ---------- Sheet ---------- */
+.sheet {
+  @include t.sheet;
+  min-height: 60vh;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.search__bar {
+  flex: 1;
+  padding: 0;
+  --background: #{t.$color-white};
+  --border-radius: 18px;
+  --box-shadow: #{t.$shadow-soft};
+  --color: #{t.$color-ink};
+  --placeholder-color: #6e6790;
+  --placeholder-opacity: 1;
+  --icon-color: #6e6790;
+  min-height: 48px;
+  font-size: 14px;
+}
+
+.search__filter {
+  @include t.button-reset;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: t.$color-white;
+  box-shadow: t.$shadow-soft;
+  color: t.$color-primary-dark;
+  font-size: 24px;
+}
+
+.search__filter--on {
+  background: t.$color-primary-soft;
+  box-shadow: inset 0 0 0 1.5px t.$color-primary-border;
+}
+
+/* Pill segment: purple gradient when checked */
+.sorts {
+  gap: 6px;
+  overflow: visible;
+  margin-top: 14px;
+  background: transparent;
+}
+
+.sorts__btn {
+  --background: #{t.$color-white};
+  --background-checked: #{t.$gradient-primary};
+  --background-hover: #{t.$color-surface-soft};
+  --border-radius: 999px;
+  --border-width: 1px;
+  --border-style: solid;
+  --border-color: #{t.$color-border};
+  --color: #{t.$color-ink};
+  --color-checked: #{t.$color-white};
+  --indicator-height: 0;
+  --padding-start: 4px;
+  --padding-end: 4px;
+  min-height: 42px;
+  min-width: 0;
+  box-shadow: t.$shadow-soft;
+  font-size: 13px;
+  font-weight: t.$font-weight-black;
+  text-transform: none;
+  letter-spacing: 0;
+
+  ion-icon {
+    margin-inline-end: 4px;
+    font-size: 18px;
+  }
+}
+
+.sorts__btn::part(native) {
+  border-radius: 999px;
+}
+
+.sorts__btn.segment-button-checked {
+  box-shadow: t.$shadow-button;
+}
+
+.filter-chip {
+  @include t.button-reset;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 4px 12px;
+  border-radius: t.$radius-pill;
+  background: t.$color-primary-soft;
+  color: t.$color-primary-dark;
+  font-size: 13px;
+  font-weight: t.$font-weight-black;
+
+  ion-icon {
+    font-size: 18px;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}

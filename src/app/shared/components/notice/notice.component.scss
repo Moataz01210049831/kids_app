@@ -1,0 +1,31 @@
+@use '../../../../theme/tokens' as t;
+
+:host {
+  display: flex;
+  align-items: center;
+  gap: t.$space-3;
+  min-height: 56px;
+  padding: t.$space-2 t.$space-4;
+  border-radius: t.$radius-lg;
+  background: t.$color-notice-bg;
+  color: t.$color-notice-text;
+}
+
+.notice__icon {
+  flex: none;
+  color: t.$color-notice-icon;
+  font-size: 30px;
+}
+
+.notice__text {
+  flex: 1;
+  margin: 0;
+  font-size: var(--notice-font-size, #{t.$font-size-md});
+  font-weight: t.$font-weight-black;
+  line-height: 1.4;
+}
+
+.notice__rays {
+  flex: none;
+  font-size: 20px;
+}

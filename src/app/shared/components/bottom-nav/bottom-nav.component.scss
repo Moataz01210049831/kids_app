@@ -1,0 +1,74 @@
+@use '../../../../theme/tokens' as t;
+
+:host {
+  display: block;
+  padding: 0 t.$space-2 calc(var(--ion-safe-area-bottom, 0px) + #{t.$space-2});
+}
+
+.nav {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  max-width: t.$page-max-width - 2 * t.$space-2;
+  height: t.$bottom-nav-height;
+  margin: 0 auto;
+  padding: 6px;
+  border: 1px solid t.$color-border;
+  border-radius: t.$radius-xl;
+  background: t.$color-white;
+  box-shadow: 0 -4px 24px rgba(42, 10, 110, 0.08);
+}
+
+.nav__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 100%;
+  border-radius: t.$radius-lg;
+  color: t.$color-ink;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.nav__icon {
+  display: grid;
+  place-items: center;
+  color: t.$color-primary-dark;
+  font-size: 27px;
+}
+
+.nav__label {
+  font-size: 13px;
+  font-weight: t.$font-weight-black;
+  white-space: nowrap;
+}
+
+.nav__item--active {
+  background: #f1eafd;
+  color: t.$color-primary-dark;
+}
+
+/* Raised round add button */
+.nav__item--primary {
+  justify-content: flex-end;
+  padding-bottom: 4px;
+
+  .nav__icon {
+    width: 54px;
+    height: 54px;
+    margin-top: -30px;
+    margin-bottom: 2px;
+    border: 3px solid t.$color-white;
+    border-radius: 50%;
+    background: t.$gradient-primary;
+    box-shadow: t.$shadow-button;
+    color: t.$color-white;
+    font-size: 32px;
+  }
+
+  &.nav__item--active {
+    background: none;
+  }
+}

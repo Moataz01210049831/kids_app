@@ -1,4 +1,14 @@
-import type { AgeGroup, AgeGroupId, Avatar, AvatarId, Interest } from '../models';
+import type {
+  AgeGroup,
+  AgeGroupId,
+  ArtworkCategory,
+  ArtworkCategoryId,
+  Avatar,
+  AvatarId,
+  Interest,
+  Reaction,
+  ReactionId,
+} from '../models';
 
 // Listed in reading order (RTL): the first item shows on the right.
 export const AVATARS: readonly Avatar[] = [
@@ -30,4 +40,28 @@ export function ageGroupById(id: AgeGroupId): AgeGroup {
 
 export function avatarById(id: AvatarId): Avatar {
   return AVATARS.find((a) => a.id === id) ?? AVATARS[0];
+}
+
+export const ARTWORK_CATEGORIES: readonly ArtworkCategory[] = [
+  { id: 'drawing', label: 'الرسم', icon: 'brush-outline' },
+  { id: 'coloring', label: 'التلوين', icon: 'color-palette-outline' },
+  { id: 'stories', label: 'القصص', icon: 'book-outline' },
+];
+
+export function categoryById(id: ArtworkCategoryId): ArtworkCategory {
+  return ARTWORK_CATEGORIES.find((c) => c.id === id) ?? ARTWORK_CATEGORIES[0];
+}
+
+/** The only messages children can send on an artwork (no free text). */
+export const REACTIONS: readonly Reaction[] = [
+  { id: 'love', label: 'أحببتها', emoji: '💜' },
+  { id: 'colors', label: 'ألوان رائعة', emoji: '🌈' },
+  { id: 'star', label: 'أحسنت', emoji: '⭐' },
+  { id: 'artist', label: 'فنان مبدع', emoji: '🎨' },
+  { id: 'wow', label: 'رائعة جدًا', emoji: '👏' },
+  { id: 'keep-going', label: 'استمر', emoji: '🚀' },
+];
+
+export function reactionById(id: ReactionId): Reaction {
+  return REACTIONS.find((r) => r.id === id) ?? REACTIONS[0];
 }

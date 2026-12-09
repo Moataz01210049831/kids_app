@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, inject, input } from '@angular/core';
 import { IonIcon, IonRouterOutlet, NavController } from '@ionic/angular';
 
 /**
@@ -46,7 +46,7 @@ import { IonIcon, IonRouterOutlet, NavController } from '@ionic/angular';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BackButtonComponent {
-  readonly boxed = input(false);
+  readonly boxed = input(false, { transform: booleanAttribute });
   readonly defaultHref = input('/start');
 
   private readonly nav = inject(NavController);

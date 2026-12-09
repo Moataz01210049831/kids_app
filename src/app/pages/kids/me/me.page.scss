@@ -1,0 +1,128 @@
+@use '../../../../theme/tokens' as t;
+
+.kid-content {
+  --background: #f8f5fd;
+}
+
+.page {
+  @include t.kid-page;
+}
+
+.profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.profile__avatar {
+  width: 96px;
+  height: 96px;
+  border: 4px solid t.$color-white;
+  border-radius: 50%;
+  box-shadow: t.$shadow-card;
+  object-fit: cover;
+}
+
+.profile__name {
+  margin: 8px 0 0;
+  color: t.$color-ink;
+  font-size: 24px;
+  font-weight: t.$font-weight-black;
+}
+
+.profile__age {
+  margin: 0;
+  color: t.$color-text-muted;
+  font-size: 14px;
+  font-weight: t.$font-weight-bold;
+}
+
+.profile__switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 6px 16px;
+  border: 1.5px solid t.$color-primary-border;
+  border-radius: t.$radius-pill;
+  background: t.$color-white;
+  color: t.$color-primary-dark;
+  font-size: 14px;
+  font-weight: t.$font-weight-black;
+  text-decoration: none;
+}
+
+.list {
+  padding: 18px t.$page-gutter 0;
+
+  app-button {
+    display: block;
+  }
+}
+
+.list__title {
+  margin: 0 0 10px;
+  color: t.$color-ink;
+  font-size: 19px;
+  font-weight: t.$font-weight-black;
+}
+
+.item {
+  @include t.card(t.$radius-lg);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.item__img {
+  flex: none;
+  width: 92px;
+  height: 64px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: t.$color-surface-soft;
+}
+
+.item__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.item__title {
+  color: t.$color-ink;
+  font-size: 16px;
+  font-weight: t.$font-weight-black;
+}
+
+.item__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 1px 10px;
+  border-radius: t.$radius-pill;
+  font-size: 12.5px;
+  font-weight: t.$font-weight-black;
+}
+
+.item__status--pending_review {
+  background: t.$color-notice-bg;
+  color: t.$color-notice-text;
+}
+
+.item__status--approved {
+  background: #e3f6e7;
+  color: #1d7a33;
+}
+
+.item__status--rejected {
+  background: #fde8ea;
+  color: t.$color-danger;
+}

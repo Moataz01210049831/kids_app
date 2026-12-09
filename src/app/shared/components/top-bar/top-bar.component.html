@@ -1,0 +1,39 @@
+<div class="bar">
+  <div class="bar__side">
+    @switch (start()) {
+      @case ('avatar') {
+        @if (child(); as c) {
+          <a class="bar__child" [routerLink]="switchLink" [attr.aria-label]="'تبديل الطفل: ' + c.name">
+            <img class="bar__avatar" [src]="c.avatar.src" alt="" [style.background]="c.avatar.tint" />
+            <ion-icon name="chevron-down" aria-hidden="true" />
+          </a>
+        }
+      }
+      @case ('back') {
+        <app-back-button boxed [defaultHref]="backHref()" />
+      }
+    }
+  </div>
+
+  <div class="bar__brand">
+    @if (rays()) {
+      <app-rays class="bar__rays" side="right" />
+    }
+    <app-logo class="bar__logo" size="lg" layout="inline" [showTagline]="showTagline()" />
+    @if (rays()) {
+      <app-rays class="bar__rays" side="left" />
+    }
+  </div>
+
+  <div class="bar__side bar__side--end">
+    @if (showBell()) {
+      <button type="button" class="bar__bell" aria-label="الإشعارات" (click)="bellPressed.emit()">
+        <ion-icon name="notifications-outline" aria-hidden="true" />
+        @if (hasNotifications()) {
+          <span class="bar__dot" aria-hidden="true"></span>
+        }
+      </button>
+    }
+  </div>
+</div>
+<ng-content />

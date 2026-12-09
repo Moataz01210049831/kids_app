@@ -42,10 +42,9 @@ export class ProfilesPage {
     }),
   );
 
-  protected async openChild(card: ProfileCard): Promise<void> {
+  protected openChild(card: ProfileCard): void {
     this.children.select(card.id);
-    // TODO: navigate to the child's home once that screen is designed.
-    await this.notify(`أهلاً ${card.name}! شاشة الطفل ستتوفر قريباً`);
+    this.router.navigateByUrl(APP_ROUTES.kidHome);
   }
 
   protected addChild(): void {

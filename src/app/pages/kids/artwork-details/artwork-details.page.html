@@ -1,0 +1,130 @@
+<ion-content [fullscreen]="true" class="kid-content">
+  <div class="page">
+    <app-top-bar class="top" start="back" [backHref]="exploreRoute" [showBell]="false">
+      <div class="title">
+        <app-rays class="title__rays" side="right" />
+        <h1 class="title__text">تفاصيل الرسمة</h1>
+        <app-rays class="title__rays" side="left" />
+      </div>
+    </app-top-bar>
+
+    <div class="card">
+      @if (request.isLoading() && !request.hasValue()) {
+      <app-state-view kind="loading" title="نحضّر الرسمة..." />
+      } @else if (notFound()) {
+      <app-state-view
+        kind="empty"
+        icon="images-outline"
+        title="لم نجد هذه الرسمة"
+        message="ربما لم تتم الموافقة عليها بعد أو تم حذفها"
+      />
+      } @else if (request.error()) {
+      <app-state-view
+        kind="error"
+        message="تعذّر تحميل الرسمة"
+        actionLabel="إعادة المحاولة"
+        (action)="request.reload()"
+      />
+      } @else if (artwork(); as art) {
+      <div class="media">
+        <img class="media__img" [src]="art.imageUrl" [alt]="art.title" />
+        <button type="button" class="media__expand" aria-label="عرض الرسمة بحجم كامل" (click)="viewerOpen.set(true)">
+          <ion-icon name="expand-outline" aria-hidden="true" />
+        </button>
+      </div>
+
+      @if (!isPublished()) {
+      <app-notice class="pending" [icon]="art.status === 'rejected' ? 'alert-circle-outline' : 'hourglass-outline'">
+        @if (art.status === 'rejected') { لم تتم الموافقة على هذه الرسمة. تحدّث مع ولي أمرك. } @else { رسمتك بانتظار
+        موافقة ولي الأمر، ولن يراها أحد قبل الموافقة. }
+      </app-notice>
+      }
+
+      <div class="info">
+        <img class="info__avatar" [src]="artistAvatar()?.src" alt="" [style.background]="artistAvatar()?.tint" />
+        <div class="info__text">
+          <h2 class="info__title">{{ art.title }}</h2>
+          <p class="info__by">✏️ بواسطة: <strong>{{ art.artist.name }}</strong></p>
+        </div>
+        <p class="info__likes">
+          <span>{{ art.likes }} إعجابًا</span>
+          <ion-icon name="heart" aria-hidden="true" />
+        </p>
+      </div>
+
+      @if (isPublished()) {
+      <div class="actions">
+        <app-button [icon]="liked() ? 'heart' : 'heart-outline'" [attr.aria-pressed]="liked()" (pressed)="toggleLike()">
+          {{ liked() ? 'أعجبتني' : 'أعجبني' }}
+        </app-button>
+        <app-button
+          variant="outline"
+          [icon]="saved() ? 'bookmark' : 'bookmark-outline'"
+          [attr.aria-pressed]="saved()"
+          (pressed)="toggleSave()"
+        >
+          {{ saved() ? 'محفوظة' : 'حفظ' }}
+        </app-button>
+      </div>
+      } @if (art.description) {
+      <section class="box">
+        <h3 class="box__title"><ion-icon name="document-text-outline" aria-hidden="true" /> وصف الرسمة</h3>
+        <p class="box__text">{{ art.description }}</p>
+      </section>
+      } @if (isPublished()) {
+      <section class="cheers" aria-labelledby="cheers-title">
+        <h3 id="cheers-title" class="cheers__title">
+          <ion-icon name="chatbubbles-outline" aria-hidden="true" /> التشجيعات ({{ reactions().length }})
+        </h3>
+
+        @for (r of reactions(); track r.id) {
+        <div class="cheer">
+          <img
+            class="cheer__avatar"
+            [src]="avatarById(r.avatarId).src"
+            alt=""
+            [style.background]="avatarById(r.avatarId).tint"
+          />
+          <div class="cheer__body">
+            <p class="cheer__head"><strong>{{ r.childName }}</strong> <span>{{ r.createdAt | timeAgo }}</span></p>
+            <p class="cheer__text">{{ reactionById(r.reactionId).label }} {{ reactionById(r.reactionId).emoji }}</p>
+          </div>
+        </div>
+        } @empty {
+        <p class="cheers__empty">كن أول من يشجّع هذا الفنان الصغير!</p>
+        }
+
+        <!-- Safe reactions only: no free-text comments -->
+        <div class="react" role="group" aria-label="أرسل تشجيعًا">
+          <p class="react__hint"><ion-icon name="happy-outline" aria-hidden="true" /> اختر تشجيعًا لطيفًا</p>
+          <div class="react__list">
+            @for (option of reactionOptions; track option.id) {
+            <button
+              type="button"
+              class="react__chip"
+              [class.react__chip--on]="myReaction() === option.id"
+              [attr.aria-pressed]="myReaction() === option.id"
+              (click)="sendReaction(option.id)"
+            >
+              <span aria-hidden="true">{{ option.emoji }}</span> {{ option.label }}
+            </button>
+            }
+          </div>
+        </div>
+      </section>
+      }
+
+      <ion-modal class="viewer" [isOpen]="viewerOpen()" (didDismiss)="viewerOpen.set(false)">
+        <ng-template>
+          <div class="viewer__body">
+            <button type="button" class="viewer__close" aria-label="إغلاق" (click)="viewerOpen.set(false)">
+              <ion-icon name="close" aria-hidden="true" />
+            </button>
+            <img class="viewer__img" [src]="art.imageUrl" [alt]="art.title" />
+          </div>
+        </ng-template>
+      </ion-modal>
+      }
+    </div>
+  </div>
+</ion-content>

@@ -13,4 +13,12 @@ export const APP_ROUTES = {
   newChild: '/children/new',
   /** After sign-in: pick which child is using the app ("من يشاهد الآن؟"). */
   home: '/profiles',
+  // Child area (bottom navigation)
+  kidHome: '/kids/home',
+  explore: '/kids/explore',
+  create: '/kids/create',
+  challenges: '/kids/challenges',
+  me: '/kids/me',
 } as const;
+
+export const artworkRoute = (id: string): string => `${APP_ROUTES.explore}/${id}`;

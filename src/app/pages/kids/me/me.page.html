@@ -1,0 +1,40 @@
+<ion-content [fullscreen]="true" class="kid-content">
+  <div class="page">
+    <app-top-bar class="top" [showBell]="false" />
+
+    @if (profile(); as p) {
+    <section class="profile">
+      <img class="profile__avatar" [src]="p.avatar.src" alt="" [style.background]="p.avatar.tint" />
+      <h1 class="profile__name">{{ p.name }}</h1>
+      <p class="profile__age">{{ p.age }}</p>
+      <a class="profile__switch" [routerLink]="routes.home">
+        <ion-icon name="swap-horizontal" aria-hidden="true" /> تبديل الطفل
+      </a>
+    </section>
+    }
+
+    <section class="list" aria-labelledby="mine-title">
+      <h2 id="mine-title" class="list__title">إبداعاتي</h2>
+      @for (art of mine(); track art.id) {
+      <a class="item" [routerLink]="artworkRoute(art.id)">
+        <img class="item__img" [src]="art.imageUrl" [alt]="art.title" />
+        <span class="item__text">
+          <span class="item__title">{{ art.title }}</span>
+          <span class="item__status" [class]="'item__status item__status--' + art.status">
+            <ion-icon [name]="status[art.status].icon" aria-hidden="true" />
+            {{ status[art.status].label }}
+          </span>
+        </span>
+      </a>
+      } @empty {
+      <app-state-view
+        kind="empty"
+        icon="color-palette-outline"
+        title="لم تشارك أي رسمة بعد"
+        message="ابدأ بأول إبداع لك!"
+      />
+      <app-button icon="add" [routerLink]="routes.create">أضف إبداعك</app-button>
+      }
+    </section>
+  </div>
+</ion-content>

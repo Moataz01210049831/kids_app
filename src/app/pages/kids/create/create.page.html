@@ -1,0 +1,135 @@
+<ion-content [fullscreen]="true" class="kid-content">
+  <div class="page">
+    <header class="hero">
+      <div class="hero__brand">
+        <app-rays class="hero__rays" side="right" />
+        <app-logo class="hero__logo" layout="inline" />
+        <app-rays class="hero__rays" side="left" />
+      </div>
+      <img class="hero__art hero__art--girl" src="assets/images/create/girl.jpg" alt="" />
+      <img class="hero__art hero__art--boy" src="assets/images/create/boy.jpg" alt="" />
+      <div class="hero__cloud">
+        <h1 class="hero__title">أضف إبداعك</h1>
+        <p class="hero__subtitle">شارك رسوماتك وأفكارك مع أصدقائك</p>
+      </div>
+    </header>
+
+    <section class="sheet">
+      @if (submitted(); as art) {
+      <!-- Success: sent for parent review -->
+      <div class="done" role="status">
+        <img class="done__img" [src]="art.imageUrl" [alt]="art.title" />
+        <h2 class="done__title">تم إرسال رسمتك للمراجعة! 🎉</h2>
+        <p class="done__text">ستظهر «{{ art.title }}» لأصدقائك بعد موافقة ولي الأمر ومراجعة المحتوى.</p>
+        <app-button icon="images-outline" (pressed)="goToMyArtworks()">عرض إبداعاتي</app-button>
+        <app-button variant="outline" icon="add" (pressed)="startOver()">إضافة رسمة أخرى</app-button>
+      </div>
+      } @else {
+      <form class="form" novalidate (submit)="onSubmit($event)">
+        <!-- Upload -->
+        <div
+          class="upload"
+          [class.upload--invalid]="form.imageUrl().touched() && form.imageUrl().invalid()"
+          [class.upload--filled]="model().imageUrl"
+        >
+          @if (model().imageUrl) {
+          <div class="preview">
+            <img class="preview__img" [src]="model().imageUrl" alt="معاينة الرسمة" />
+            <button type="button" class="preview__remove" aria-label="إزالة الصورة" (click)="removeImage()">
+              <ion-icon name="close" aria-hidden="true" />
+            </button>
+          </div>
+          } @else {
+          <div class="upload__art">
+            <app-rays class="upload__rays" side="left" />
+            <img src="assets/images/create/upload.jpg" alt="" />
+            <app-rays class="upload__rays" side="right" />
+          </div>
+          <h2 class="upload__title">ارفع رسمة أو صورة من إبداعك</h2>
+          <p class="upload__hint">يمكنك تصوير رسمة جديدة أو اختيار صورة من جهازك</p>
+          }
+          <div class="upload__actions">
+            <button type="button" class="pick pick--soft" [disabled]="picking()" (click)="pick('gallery')">
+              @if (picking() === 'gallery') {
+              <ion-spinner name="crescent" />
+              } @else {
+              <ion-icon name="image-outline" aria-hidden="true" />
+              } {{ model().imageUrl ? 'تغيير الصورة' : 'اختيار من الجهاز' }}
+            </button>
+            <button type="button" class="pick pick--outline" [disabled]="picking()" (click)="pick('camera')">
+              @if (picking() === 'camera') {
+              <ion-spinner name="crescent" />
+              } @else {
+              <ion-icon name="camera-outline" aria-hidden="true" />
+              } تصوير الآن
+            </button>
+          </div>
+        </div>
+        <app-field-error [state]="form.imageUrl()" />
+
+        <!-- Title -->
+        <mat-form-field
+          appearance="outline"
+          class="app-field field"
+          subscriptSizing="dynamic"
+          floatLabel="always"
+          [class.app-field--invalid]="form.title().touched() && form.title().invalid()"
+        >
+          <mat-label>اسم الرسمة</mat-label>
+          <ion-icon matPrefix name="create-outline" aria-hidden="true" />
+          <input matInput [formField]="form.title" placeholder="مثال: رحلتي إلى الفضاء" autocomplete="off" />
+        </mat-form-field>
+        <app-field-error [state]="form.title()" />
+
+        <!-- Description -->
+        <mat-form-field
+          appearance="outline"
+          class="app-field field field--area"
+          subscriptSizing="dynamic"
+          floatLabel="always"
+          [class.app-field--invalid]="form.description().touched() && form.description().invalid()"
+        >
+          <mat-label>وصف الرسمة (اختياري)</mat-label>
+          <ion-icon matPrefix name="document-text-outline" aria-hidden="true" />
+          <textarea
+            matInput
+            rows="2"
+            [formField]="form.description"
+            placeholder="اكتب فكرة بسيطة عن رسمتك..."
+          ></textarea>
+        </mat-form-field>
+        <app-field-error [state]="form.description()" />
+
+        <!-- Category -->
+        <div class="category" role="radiogroup" aria-labelledby="category-label">
+          <p id="category-label" class="category__label">
+            <ion-icon name="pricetag-outline" aria-hidden="true" /> التصنيف <span class="req">*</span>
+          </p>
+          <div class="category__list">
+            @for (c of categories; track c.id) {
+            <app-choice-chip
+              [label]="c.label"
+              [icon]="c.icon"
+              checkStyle="corner"
+              [selected]="model().category === c.id"
+              (toggled)="selectCategory(c.id)"
+            />
+            }
+          </div>
+          <app-field-error [state]="form.category()" />
+        </div>
+
+        <app-notice class="notice">ستنتظر رسمتك موافقة ولي الأمر قبل نشرها</app-notice>
+
+        @if (submitError(); as message) {
+        <p class="submit-error" role="alert">{{ message }}</p>
+        }
+
+        <app-button class="submit" type="submit" size="lg" icon="paper-plane-outline" [loading]="form().submitting()">
+          إرسال للمراجعة
+        </app-button>
+      </form>
+      }
+    </section>
+  </div>
+</ion-content>

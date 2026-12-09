@@ -1,0 +1,52 @@
+@use '../../../../theme/tokens' as t;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: t.$space-2;
+  padding: t.$space-8 t.$space-4;
+  text-align: center;
+}
+
+ion-spinner {
+  width: 40px;
+  height: 40px;
+}
+
+.state__icon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: t.$color-primary-soft;
+  color: t.$color-primary;
+  font-size: 36px;
+}
+
+.state__icon--error {
+  background: #fde8ea;
+  color: t.$color-danger;
+}
+
+.state__title {
+  margin: t.$space-1 0 0;
+  color: t.$color-ink;
+  font-size: t.$font-size-lg;
+  font-weight: t.$font-weight-black;
+}
+
+.state__message {
+  max-width: 280px;
+  margin: 0;
+  color: t.$color-text-muted;
+  font-size: t.$font-size-sm;
+  line-height: 1.6;
+}
+
+.state__action {
+  margin-top: t.$space-2;
+  --app-btn-height: 44px;
+  --app-btn-font-size: 15px;
+}

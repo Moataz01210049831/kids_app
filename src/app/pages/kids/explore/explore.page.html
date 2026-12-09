@@ -1,0 +1,82 @@
+<ion-content [fullscreen]="true" class="kid-content">
+  <div class="page">
+    <app-top-bar class="top" rays [hasNotifications]="true" />
+
+    <header class="hero">
+      <img class="hero__art" src="assets/images/explore/girl.jpg" alt="" />
+      <div class="hero__text">
+        <h1 class="hero__title">استكشاف الإبداعات</h1>
+        <p class="hero__subtitle">تصفح رسومات وإبداعات الأطفال من كل مكان</p>
+      </div>
+    </header>
+
+    <section class="sheet">
+      <div class="search">
+        <ion-searchbar
+          class="search__bar"
+          placeholder="ابحث عن رسمة أو فنان صغير..."
+          [value]="query()"
+          [debounce]="250"
+          searchIcon="search-outline"
+          (ionInput)="onSearch($event.detail.value)"
+        />
+        <button
+          type="button"
+          class="search__filter"
+          [class.search__filter--on]="category()"
+          aria-label="تصفية حسب التصنيف"
+          (click)="openFilters()"
+        >
+          <ion-icon name="options-outline" aria-hidden="true" />
+        </button>
+      </div>
+
+      <ion-segment class="sorts" [value]="sort()" (ionChange)="onSortChange($event.detail.value)">
+        @for (s of sorts; track s.id) {
+        <ion-segment-button class="sorts__btn" [value]="s.id" layout="icon-start">
+          <ion-icon [name]="s.icon" aria-hidden="true" />
+          <ion-label>{{ s.label }}</ion-label>
+        </ion-segment-button>
+        }
+      </ion-segment>
+
+      @if (categoryLabel(); as label) {
+      <button type="button" class="filter-chip" (click)="category.set(null)">
+        التصنيف: {{ label }}
+        <ion-icon name="close-circle" aria-label="إزالة التصفية" />
+      </button>
+      } @if (feed.isLoading() && !feed.hasValue()) {
+      <app-state-view kind="loading" title="نحضّر الإبداعات..." />
+      } @else if (feed.error()) {
+      <app-state-view
+        kind="error"
+        message="تأكد من الاتصال بالإنترنت ثم حاول مرة أخرى"
+        actionLabel="إعادة المحاولة"
+        (action)="feed.reload()"
+      />
+      } @else if (results().length === 0) { @if (isFiltered()) {
+      <app-state-view
+        kind="empty"
+        icon="search-outline"
+        title="لم نجد رسومات مطابقة"
+        message="جرّب كلمة أخرى أو تصنيفًا مختلفًا"
+        actionLabel="عرض كل الإبداعات"
+        (action)="clearFilters()"
+      />
+      } @else {
+      <app-state-view kind="empty" title="لا توجد إبداعات بعد" message="كن أول من يشارك رسمته!" />
+      } } @else {
+      <div class="grid">
+        @for (art of results(); track art.id) {
+        <app-artwork-card
+          [artwork]="art"
+          [liked]="isLiked(art.id)"
+          [saved]="isSaved(art.id)"
+          (saveToggled)="toggleSave(art.id)"
+        />
+        }
+      </div>
+      }
+    </section>
+  </div>
+</ion-content>

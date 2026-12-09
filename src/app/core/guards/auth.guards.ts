@@ -22,3 +22,10 @@ export const signedInGuard: CanActivateFn = () => {
   if (inject(SessionStore).isSignedIn()) return true;
   return inject(Router).parseUrl(APP_ROUTES.register);
 };
+
+/** The child area (home, explore, create...) needs a picked child profile. */
+export const activeChildGuard: CanActivateFn = () => {
+  if (!inject(SessionStore).isSignedIn()) return inject(Router).parseUrl(APP_ROUTES.register);
+  if (inject(ChildrenStore).activeChild()) return true;
+  return inject(Router).parseUrl(APP_ROUTES.home);
+};

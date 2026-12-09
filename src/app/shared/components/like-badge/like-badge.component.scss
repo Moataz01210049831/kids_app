@@ -1,0 +1,33 @@
+@use '../../../../theme/tokens' as t;
+
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: t.$radius-pill;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: t.$shadow-soft;
+  color: t.$color-ink;
+  font-size: t.$font-size-sm;
+  font-weight: t.$font-weight-black;
+  line-height: 1;
+}
+
+ion-icon {
+  color: t.$color-heart;
+  font-size: 18px;
+}
+
+:host(.liked) {
+  box-shadow: 0 0 0 2px rgba(240, 56, 79, 0.35);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
