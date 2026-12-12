@@ -1,0 +1,9 @@
+node_modules/
+dist/
+release/
+coverage/
+*.tsbuildinfo
+# Secrets: real values live only in cPanel (production) or a local .env (development)
+.env
+.env.*
+!.env.example

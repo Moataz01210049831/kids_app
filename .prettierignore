@@ -3,3 +3,6 @@
 # Gradle's build output.
 android/
 ios/
+backend/node_modules/
+backend/dist/
+backend/release/

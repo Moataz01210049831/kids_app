@@ -82,7 +82,7 @@ describe('ArtworkStore', () => {
   });
 
   it('lets a child send several reactions and take one back', async () => {
-    const store = setup();
+    const store = await withActiveChild();
     const before = store.reactionsFor('cute-cat').length;
 
     expect(store.react('cute-cat', 'love')).toBe(true);

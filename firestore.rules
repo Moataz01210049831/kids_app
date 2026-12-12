@@ -1,0 +1,105 @@
+rules_version = '2';
+
+// Phase 1 rules for عالم الإبداع (Spark plan: Authentication + Cloud Firestore only).
+//
+// - Deny by default: any collection not matched below is closed to every client.
+// - Parents sign in with email/password. Children have no credentials; child mode runs on the
+//   parent's device under the parent's session (see docs/firebase-setup.md, limitations).
+// - Clients can never write approval, moderation, publication, ownership or role fields.
+//   Artwork writes stay closed until a trusted backend (Cloud Functions or ASP.NET Core) exists.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Writes need a verified email, so throwaway or mistyped addresses can't create data.
+    function verified() {
+      return signedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Moderators are added by hand in the Firebase Console (moderators/{uid}); no client can write them.
+    function isModerator() {
+      return signedIn() && exists(/databases/$(database)/documents/moderators/$(request.auth.uid));
+    }
+
+    function isText(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+
+    function changedOnly(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // ---------- parents/{uid}: private account data, owner only ----------
+    // Email stays in Firebase Auth and is not copied here.
+    function validParent(data) {
+      return data.keys().hasOnly(['displayName', 'createdAt'])
+        && isText(data.displayName, 1, 60);
+    }
+
+    match /parents/{uid} {
+      allow get: if isSelf(uid);
+      allow create: if isSelf(uid)
+        && validParent(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isSelf(uid)
+        && validParent(request.resource.data)
+        && changedOnly(['displayName']);
+      // Account deletion will be a trusted backend workflow (it must also remove children and artworks).
+      allow delete: if false;
+    }
+
+    // ---------- children/{childId}: profiles owned by one parent ----------
+    // Nickname only (no real name, birth date, school or location).
+    function validChild(data) {
+      return data.keys().hasOnly(['parentId', 'nickname', 'ageGroup', 'avatarId', 'interests', 'createdAt'])
+        && isText(data.nickname, 1, 20)
+        && data.ageGroup in ['4-6', '7-9', '10-12', '13+']
+        && data.avatarId in ['cat', 'girl-2', 'boy', 'girl-1', 'panda']
+        && data.interests is list
+        && data.interests.size() <= 3
+        && data.interests.toSet().difference(['drawing', 'coloring', 'stories'].toSet()).size() == 0;
+    }
+
+    match /children/{childId} {
+      // Queries must filter on parentId == own uid, otherwise the whole query is rejected.
+      allow read: if signedIn() && resource.data.parentId == request.auth.uid;
+      allow create: if verified()
+        && request.resource.data.parentId == request.auth.uid
+        && validChild(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if verified()
+        && resource.data.parentId == request.auth.uid
+        && validChild(request.resource.data)
+        && changedOnly(['nickname', 'ageGroup', 'avatarId', 'interests']);
+      allow delete: if verified() && resource.data.parentId == request.auth.uid;
+    }
+
+    // ---------- artworks/{artworkId}: read-only for clients in Phase 1 ----------
+    // Published = parent approved AND moderation passed AND publication == 'published'.
+    function isPublished(data) {
+      return data.publication == 'published'
+        && data.parentApproval == 'approved'
+        && data.moderation == 'passed';
+    }
+
+    match /artworks/{artworkId} {
+      allow read: if (signedIn() && isPublished(resource.data))
+        || (signedIn() && resource.data.parentId == request.auth.uid)
+        || isModerator();
+      allow write: if false;
+    }
+
+    // ---------- moderators/{uid}: a user may only check their own role ----------
+    match /moderators/{uid} {
+      allow get: if isSelf(uid);
+      allow write: if false;
+    }
+  }
+}

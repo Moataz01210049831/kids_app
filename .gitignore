@@ -74,3 +74,17 @@ Thumbs.db
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Firebase
+.firebase/
+*-debug.log
+# Never commit service account keys or other backend secrets
+*serviceAccount*.json
+*-adminsdk-*.json
+
+# Backend (NestJS) – also covered by backend/.gitignore
+/backend/node_modules
+/backend/dist
+/backend/release
+/backend/coverage
+/backend/.env

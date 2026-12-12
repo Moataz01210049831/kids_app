@@ -1,0 +1,128 @@
+import { plainToInstance, Transform } from 'class-transformer';
+import {
+  IsBoolean,
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateIf,
+  validateSync,
+} from 'class-validator';
+
+export enum NodeEnv {
+  Development = 'development',
+  Production = 'production',
+  Test = 'test',
+}
+
+const toBoolean = ({ value }: { value: unknown }): unknown => {
+  if (value === undefined || value === '') return undefined;
+  if (value === true || value === 'true' || value === '1') return true;
+  if (value === false || value === 'false' || value === '0') return false;
+  return value;
+};
+
+const trimTrailingSlash = ({ value }: { value: unknown }): unknown =>
+  typeof value === 'string' ? value.trim().replace(/\/+$/, '') : value;
+
+/**
+ * Every environment variable the API reads. The app refuses to start if any is missing or invalid.
+ * Secrets (MONGODB_URI, SWAGGER_PASSWORD) only ever come from the server environment.
+ */
+export class EnvironmentVariables {
+  @IsEnum(NodeEnv)
+  NODE_ENV: NodeEnv = NodeEnv.Development;
+
+  /** A TCP port, or a socket path when the hosting provides one. */
+  @IsString()
+  @Matches(/^(\d{1,5}|[\w./\\:-]+)$/)
+  PORT = '3000';
+
+  @IsString()
+  @Matches(/^mongodb(\+srv)?:\/\/.+/, { message: 'MONGODB_URI must be a mongodb:// or mongodb+srv:// URI' })
+  MONGODB_URI: string;
+
+  @IsString()
+  @Matches(/^[\w-]{1,63}$/)
+  MONGODB_DB_NAME = 'creativity_world';
+
+  /** URL prefix the API is mounted under, e.g. /creativity-api. Empty when served at the root. */
+  @Transform(trimTrailingSlash)
+  @IsString()
+  @Matches(/^(\/[a-z0-9][a-z0-9-]*)*$/, { message: 'API_BASE_PATH must look like /creativity-api' })
+  API_BASE_PATH = '';
+
+  /** Comma-separated list of allowed browser origins. */
+  @IsString()
+  CORS_ORIGINS = '';
+
+  @Transform(toBoolean)
+  @IsOptional()
+  @IsBoolean()
+  SWAGGER_ENABLED?: boolean;
+
+  @ValidateIf((env: EnvironmentVariables) => env.NODE_ENV === NodeEnv.Production && env.SWAGGER_ENABLED === true)
+  @IsString()
+  @MinLength(3)
+  @MaxLength(64)
+  SWAGGER_USER?: string;
+
+  @ValidateIf((env: EnvironmentVariables) => env.NODE_ENV === NodeEnv.Production && env.SWAGGER_ENABLED === true)
+  @IsString()
+  @MinLength(12, { message: 'SWAGGER_PASSWORD must be at least 12 characters' })
+  @MaxLength(128)
+  SWAGGER_PASSWORD?: string;
+
+  @Transform(({ value }) => (value === undefined || value === '' ? 1 : Number(value)))
+  @IsInt()
+  @Min(0)
+  @Max(5)
+  TRUST_PROXY = 1;
+
+  @Transform(({ value }) => (value === undefined || value === '' ? 60 : Number(value)))
+  @IsInt()
+  @Min(1)
+  THROTTLE_TTL_SECONDS = 60;
+
+  @Transform(({ value }) => (value === undefined || value === '' ? 120 : Number(value)))
+  @IsInt()
+  @Min(1)
+  THROTTLE_LIMIT = 120;
+}
+
+const ENV_KEYS: readonly (keyof EnvironmentVariables)[] = [
+  'NODE_ENV',
+  'PORT',
+  'MONGODB_URI',
+  'MONGODB_DB_NAME',
+  'API_BASE_PATH',
+  'CORS_ORIGINS',
+  'SWAGGER_ENABLED',
+  'SWAGGER_USER',
+  'SWAGGER_PASSWORD',
+  'TRUST_PROXY',
+  'THROTTLE_TTL_SECONDS',
+  'THROTTLE_LIMIT',
+];
+
+/**
+ * ConfigModule validator. Only the variables above are read (the rest of process.env is ignored).
+ * Error messages name the variables only, never their values, so secrets don't end up in hosting logs.
+ */
+export function validateEnv(raw: Record<string, unknown>): EnvironmentVariables {
+  const present = Object.fromEntries(
+    ENV_KEYS.map((key) => [key, raw[key]]).filter(([, value]) => value !== undefined && value !== ''),
+  );
+  const env = plainToInstance(EnvironmentVariables, present, { exposeDefaultValues: true });
+  const errors = validateSync(env, { whitelist: true, forbidUnknownValues: true });
+  if (errors.length > 0) {
+    const details = errors.map((e) => `${e.property}: ${Object.values(e.constraints ?? {}).join(', ')}`);
+    throw new Error(`Invalid environment configuration:\n- ${details.join('\n- ')}`);
+  }
+  return env;
+}
