@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 
 import { APP_ROUTES } from '../constants/app-brand';
 import { ChildrenStore } from '../state/children.store';
+import { ParentAccessStore } from '../state/parent-access.store';
 import { SessionStore } from '../state/session.store';
 
 /** Where a signed-in parent belongs: home if they have a child profile, otherwise create one. */
@@ -27,5 +28,15 @@ export const signedInGuard: CanActivateFn = () => {
 export const activeChildGuard: CanActivateFn = () => {
   if (!inject(SessionStore).isSignedIn()) return inject(Router).parseUrl(APP_ROUTES.register);
   if (inject(ChildrenStore).activeChild()) return true;
+  return inject(Router).parseUrl(APP_ROUTES.home);
+};
+
+/**
+ * Parent area: a signed-in parent who unlocked parent mode with their PIN (expires after a while).
+ * Otherwise back to "من يشاهد الآن؟", where the parent card asks for the PIN.
+ */
+export const parentGuard: CanActivateFn = () => {
+  if (!inject(SessionStore).isSignedIn()) return inject(Router).parseUrl(APP_ROUTES.register);
+  if (inject(ParentAccessStore).isUnlockedNow()) return true;
   return inject(Router).parseUrl(APP_ROUTES.home);
 };

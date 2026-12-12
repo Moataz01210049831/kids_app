@@ -1,0 +1,39 @@
+<ion-content [fullscreen]="true" class="parent-content">
+  <div class="page">
+    <app-page-header title="تقرير النشاط" subtitle="نظرة على إبداعات أطفالك وتفاعلهم." [backHref]="dashboardRoute" />
+
+    @if (loader.isLoading()) {
+    <app-state-view kind="loading" />
+    } @else {
+    <div class="stats">
+      <app-stat-card icon="images-outline" [value]="stats().published" label="منشورة" />
+      <app-stat-card icon="time-outline" [value]="stats().pending" label="بانتظار موافقتك" />
+      <app-stat-card icon="star-outline" tone="yellow" [value]="stats().badges" label="شارات" />
+    </div>
+
+    <section class="list">
+      @for (s of summaries(); track s.child.id) {
+      <div class="row">
+        <app-child-profile-card class="row__card" [child]="s.child" />
+        <div class="bars">
+          <p class="bar">
+            <span>الإبداعات</span
+            ><span class="bar__track"
+              ><span class="bar__fill" [style.width.%]="percent(s.published + s.pending)"></span></span
+            ><b>{{ s.published + s.pending }}</b>
+          </p>
+          <p class="bar">
+            <span>التشجيعات</span
+            ><span class="bar__track"
+              ><span class="bar__fill bar__fill--warm" [style.width.%]="percent(s.reactions)"></span></span
+            ><b>{{ s.reactions }}</b>
+          </p>
+        </div>
+      </div>
+      } @empty {
+      <app-state-view kind="empty" icon="bar-chart-outline" title="لا يوجد نشاط بعد" />
+      }
+    </section>
+    }
+  </div>
+</ion-content>

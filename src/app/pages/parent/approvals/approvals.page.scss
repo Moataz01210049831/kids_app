@@ -1,0 +1,57 @@
+@use '../../../../theme/tokens' as t;
+
+.parent-content {
+  --background: #f8f5fd;
+}
+
+.page {
+  @include t.kid-page(#e3d8fd);
+}
+
+.tabs {
+  gap: 6px;
+  margin: 16px 0 0;
+  padding: 0 t.$page-gutter;
+  background: transparent;
+  overflow: visible;
+}
+
+.tabs__btn {
+  --background: #{t.$color-white};
+  --background-checked: #{t.$gradient-primary};
+  --border-radius: 999px;
+  --border-width: 1px;
+  --border-style: solid;
+  --border-color: #{t.$color-border};
+  --color: #{t.$color-ink};
+  --color-checked: #{t.$color-white};
+  --indicator-height: 0;
+  --padding-start: 4px;
+  --padding-end: 4px;
+  min-height: 44px;
+  min-width: 0;
+  box-shadow: t.$shadow-soft;
+  font-size: 12.5px;
+  font-weight: t.$font-weight-black;
+  letter-spacing: 0;
+
+  ion-icon {
+    margin-inline-end: 4px;
+    font-size: 18px;
+  }
+}
+
+.tabs__btn::part(native) {
+  border-radius: 999px;
+}
+
+.tabs__btn.segment-button-checked {
+  box-shadow: t.$shadow-button;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px t.$page-gutter 0;
+}

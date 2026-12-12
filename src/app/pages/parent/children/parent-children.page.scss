@@ -1,0 +1,76 @@
+@use '../../../../theme/tokens' as t;
+@use '../parent' as p;
+
+.parent-content {
+  --background: #f8f5fd;
+}
+
+.page {
+  @include t.kid-page(#e3d8fd);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px t.$page-gutter 0;
+}
+
+.row {
+  @include p.panel;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.row__card {
+  flex: 0 0 112px;
+}
+
+.row__stats {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 10px;
+    border-radius: t.$radius-sm;
+    background: t.$color-surface-soft;
+  }
+
+  dt {
+    color: t.$color-text;
+    font-size: 13.5px;
+    font-weight: t.$font-weight-bold;
+  }
+
+  dd {
+    margin: 0;
+    color: t.$color-primary-dark;
+    font-size: 15px;
+    font-weight: t.$font-weight-black;
+  }
+}
+
+.add {
+  @include t.button-reset;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 54px;
+  border: 2px dashed #c9b6f2;
+  border-radius: t.$radius-lg;
+  background: rgba(255, 255, 255, 0.6);
+  color: t.$color-primary-dark;
+  font-size: 16px;
+  font-weight: t.$font-weight-black;
+
+  ion-icon {
+    font-size: 24px;
+  }
+}

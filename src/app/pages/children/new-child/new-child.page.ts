@@ -1,12 +1,11 @@
 import type { ElementRef } from '@angular/core';
-import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal, viewChild } from '@angular/core';
 import { form, FormField, maxLength, required, submit, validate } from '@angular/forms/signals';
 import { MatOption } from '@angular/material/core';
 import { MatFormField, MatSuffix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatSelect } from '@angular/material/select';
-import { Router } from '@angular/router';
-import { IonContent, IonIcon } from '@ionic/angular';
+import { IonContent, IonIcon, NavController } from '@ionic/angular';
 
 import { APP_ROUTES } from '../../../core/constants/app-brand';
 import { AGE_GROUPS, AVATARS, DEFAULT_AVATAR, INTERESTS, avatarById } from '../../../core/constants/catalog';
@@ -55,7 +54,9 @@ interface NewChildModel {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NewChildPage {
-  private readonly router = inject(Router);
+  private readonly nav = inject(NavController);
+  /** `?from=parent` when opened from the parent area (query param binding). */
+  readonly from = input<string>();
   private readonly children = inject(ChildrenStore);
   private readonly avatarSection = viewChild.required<ElementRef<HTMLElement>>('avatarSection');
 
@@ -113,7 +114,7 @@ export class NewChildPage {
       const { nickname, ageGroup, avatarId, interests } = this.model();
       if (!ageGroup) return undefined;
       await this.children.add({ nickname, ageGroup, avatarId, interests });
-      await this.router.navigateByUrl(APP_ROUTES.home, { replaceUrl: true });
+      await this.nav.navigateRoot(this.from() === 'parent' ? APP_ROUTES.parentChildren : APP_ROUTES.home);
       return undefined;
     });
   }

@@ -28,6 +28,12 @@ export class ChildrenStore {
     writeJson(ACTIVE_KEY, id);
   }
 
+  /** Nobody is using the app (e.g. after the parent signs out). */
+  clearActive(): void {
+    this.activeId.set(null);
+    writeJson(ACTIVE_KEY, null);
+  }
+
   /** TODO: replace with the real API call. */
   async add(input: NewChildInput): Promise<ChildProfile> {
     const child: ChildProfile = {

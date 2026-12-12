@@ -9,6 +9,11 @@
           </a>
         }
       }
+      @case ('parent') {
+        <a class="bar__parent" [routerLink]="parentSettingsLink" aria-label="حساب ولي الأمر">
+          <ion-icon name="person" aria-hidden="true" />
+        </a>
+      }
       @case ('back') {
         <app-back-button boxed [defaultHref]="backHref()" />
       }
@@ -27,9 +32,9 @@
 
   <div class="bar__side bar__side--end">
     @if (showBell()) {
-      <button type="button" class="bar__bell" aria-label="الإشعارات" (click)="bellPressed.emit()">
+      <button type="button" class="bar__bell" aria-label="الإشعارات" (click)="onBell()">
         <ion-icon name="notifications-outline" aria-hidden="true" />
-        @if (hasNotifications()) {
+        @if (showDot()) {
           <span class="bar__dot" aria-hidden="true"></span>
         }
       </button>

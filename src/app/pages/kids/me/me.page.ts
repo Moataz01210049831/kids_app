@@ -4,16 +4,10 @@ import { IonContent, IonIcon } from '@ionic/angular';
 
 import { APP_ROUTES, artworkRoute } from '../../../core/constants/app-brand';
 import { ageGroupById, avatarById } from '../../../core/constants/catalog';
-import type { ArtworkStatus } from '../../../core/models';
+import { statusBadge } from '../../../core/domain/artwork-status';
 import { ArtworkStore } from '../../../core/state/artwork.store';
 import { ChildrenStore } from '../../../core/state/children.store';
 import { ButtonComponent, StateViewComponent, TopBarComponent } from '../../../shared';
-
-const STATUS: Record<ArtworkStatus, { label: string; icon: string }> = {
-  pending_review: { label: 'بانتظار موافقة ولي الأمر', icon: 'hourglass-outline' },
-  approved: { label: 'منشورة', icon: 'checkmark-circle' },
-  rejected: { label: 'لم تتم الموافقة', icon: 'alert-circle-outline' },
-};
 
 /** The child's own space: their artworks with moderation status. TODO: full profile design. */
 @Component({
@@ -27,7 +21,7 @@ export class MePage {
   private readonly children = inject(ChildrenStore);
   private readonly artworks = inject(ArtworkStore);
 
-  protected readonly status = STATUS;
+  protected readonly statusBadge = statusBadge;
   protected readonly artworkRoute = artworkRoute;
   protected readonly routes = APP_ROUTES;
 

@@ -1,16 +1,28 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 
 import { ageGroupById } from '../constants/catalog';
+import { artworkStatus } from '../domain/artwork-status';
 import { MOCK_ARTWORKS, MOCK_REACTIONS } from '../mocks/artworks.mock';
-import type { Artwork, ArtworkCategoryId, ArtworkReaction, ReactionId } from '../models';
+import type {
+  Artwork,
+  ArtworkCategoryId,
+  ArtworkReaction,
+  ArtworkReview,
+  ModerationStatus,
+  ReactionId,
+} from '../models';
 
 import { ChildrenStore } from './children.store';
 import { readJson, writeJson } from './storage';
 
 const LIKED_KEY = 'artworks.liked';
 const SAVED_KEY = 'artworks.saved';
+/** The family's own artworks (mock persistence until the API exists). */
+const OWN_KEY = 'artworks.own';
 /** Simulated network latency for the mock API. */
 const MOCK_LATENCY_MS = 500;
+/** Simulated time for the platform's content moderation of a new artwork. */
+const MOCK_MODERATION_MS = 4000;
 
 export interface NewArtworkInput {
   title: string;
@@ -31,8 +43,8 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
  * Artworks, likes, saves and reactions, held in signals (mock backend).
  *
  * Safety rules enforced here:
- * - A new artwork is created as `pending_review`. Only `approved` artworks are public
- *   (a parent approves it and it passes content moderation; both are server-side once the API exists).
+ * - A new artwork starts with both reviews pending: the parent's decision and platform content
+ *   moderation are separate. It is public only when both pass (see artworkStatus()).
  * - Children can only send predefined positive reactions; there is no free-text comment.
  *
  * TODO: replace the mock with the artworks API (upload, moderation queue, parent approval).
@@ -41,12 +53,22 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 export class ArtworkStore {
   private readonly children = inject(ChildrenStore);
 
-  private readonly items = signal<Artwork[]>(MOCK_ARTWORKS.map((a) => ({ ...a, artist: { ...a.artist } })));
+  private readonly items = signal<Artwork[]>([
+    ...readJson<Artwork[]>(OWN_KEY, []),
+    ...MOCK_ARTWORKS.map((a) => ({ ...a, artist: { ...a.artist } })),
+  ]);
   private readonly reactionMap = signal<Record<string, ArtworkReaction[]>>(
     Object.fromEntries(Object.entries(MOCK_REACTIONS).map(([id, list]) => [id, [...list]])),
   );
   private readonly likedIds = signal<string[]>(readJson<string[]>(LIKED_KEY, []));
   private readonly savedIds = signal<string[]>(readJson<string[]>(SAVED_KEY, []));
+
+  constructor() {
+    for (const a of this.items()) if (a.review.moderation === 'pending') this.runMockModeration(a.id);
+  }
+
+  /** Every artwork, any status. Only for services that filter by ownership (parent review). */
+  readonly all = this.items.asReadonly();
 
   /** Everything other children can see. */
   readonly published = computed(() => this.items().filter((a) => a.status === 'approved'));
@@ -75,10 +97,12 @@ export class ArtworkStore {
     return this.reactionMap()[id] ?? [];
   }
 
-  /** The reaction the active child already sent on this artwork, if any. */
-  myReaction(id: string): ReactionId | null {
+  /** The reactions the active child already sent on this artwork. */
+  myReactions(id: string): readonly ReactionId[] {
     const name = this.children.activeChild()?.nickname;
-    return this.reactionsFor(id).find((r) => r.childName === name)?.reactionId ?? null;
+    return this.reactionsFor(id)
+      .filter((r) => r.childName === name)
+      .map((r) => r.reactionId);
   }
 
   // ---------- Mock API ----------
@@ -102,6 +126,7 @@ export class ArtworkStore {
     const child = this.children.activeChild();
     if (!child) throw new Error('no-active-child');
     await wait(MOCK_LATENCY_MS * 2);
+    const review: ArtworkReview = { parent: 'pending', moderation: 'pending' };
     const artwork: Artwork = {
       id: crypto.randomUUID(),
       title: input.title.trim(),
@@ -115,11 +140,14 @@ export class ArtworkStore {
         avatarId: child.avatarId,
       },
       likes: 0,
-      status: 'pending_review',
+      status: artworkStatus(review),
+      review,
       featured: false,
       createdAt: new Date().toISOString(),
     };
     this.items.update((list) => [artwork, ...list]);
+    this.persistOwn();
+    this.runMockModeration(artwork.id);
     return artwork;
   }
 
@@ -139,10 +167,19 @@ export class ArtworkStore {
     writeJson(SAVED_KEY, this.savedIds());
   }
 
-  /** One reaction per child per artwork; picking another one replaces it. */
-  react(id: string, reactionId: ReactionId): void {
+  /**
+   * Toggles one predefined reaction. A child can send several different reactions on the same
+   * artwork, each one at most once; picking a sent one again takes it back.
+   * Returns true if the reaction is now on, false if it was removed (or not allowed).
+   */
+  react(id: string, reactionId: ReactionId): boolean {
     const child = this.children.activeChild();
-    if (!child || this.find(id)?.status !== 'approved') return;
+    if (!child || this.find(id)?.status !== 'approved') return false;
+    const isMine = (r: ArtworkReaction) => r.childName === child.nickname && r.reactionId === reactionId;
+    if (this.reactionsFor(id).some(isMine)) {
+      this.reactionMap.update((map) => ({ ...map, [id]: (map[id] ?? []).filter((r) => !isMine(r)) }));
+      return false;
+    }
     const entry: ArtworkReaction = {
       id: crypto.randomUUID(),
       reactionId,
@@ -152,15 +189,60 @@ export class ArtworkStore {
     };
     this.reactionMap.update((map) => ({
       ...map,
-      [id]: [entry, ...(map[id] ?? []).filter((r) => r.childName !== child.nickname)],
+      [id]: [entry, ...(map[id] ?? [])],
+    }));
+    return true;
+  }
+
+  // ---------- Reviews (ParentReviewService / moderation pipeline) ----------
+
+  /** Records the parent's decision. Ownership is checked by the caller (ParentReviewService). */
+  applyParentDecision(id: string, decision: 'approved' | 'rejected', reason?: string): Artwork | undefined {
+    return this.updateReview(id, (review) => ({
+      ...review,
+      parent: decision,
+      rejectionReason: decision === 'rejected' ? reason?.trim() : undefined,
+      parentReviewedAt: new Date().toISOString(),
     }));
   }
 
-  // ---------- Moderation (parent dashboard, server-side later) ----------
+  /** Platform content moderation result (server-side once the API exists). */
+  applyModeration(id: string, moderation: ModerationStatus): Artwork | undefined {
+    return this.updateReview(id, (review) => ({ ...review, moderation }));
+  }
 
-  /** TODO: call from the PIN-protected parent dashboard; the server also runs content moderation. */
-  setStatus(id: string, status: 'approved' | 'rejected'): void {
-    this.items.update((list) => list.map((a) => (a.id === id ? { ...a, status } : a)));
+  /** Adds already-created artworks (mock data for the parent's children). */
+  importArtworks(artworks: readonly Artwork[]): void {
+    const ids = new Set(this.items().map((a) => a.id));
+    this.items.update((list) => [...artworks.filter((a) => !ids.has(a.id)), ...list]);
+    this.persistOwn();
+  }
+
+  private updateReview(id: string, change: (review: ArtworkReview) => ArtworkReview): Artwork | undefined {
+    let updated: Artwork | undefined;
+    this.items.update((list) =>
+      list.map((a) => {
+        if (a.id !== id) return a;
+        const review = change(a.review);
+        updated = { ...a, review, status: artworkStatus(review) };
+        return updated;
+      }),
+    );
+    this.persistOwn();
+    return updated;
+  }
+
+  /** TODO: remove once artworks come from the API. Camera blob URLs (web) do not survive a reload. */
+  private persistOwn(): void {
+    writeJson(
+      OWN_KEY,
+      this.items().filter((a) => a.artist.childId !== null),
+    );
+  }
+
+  /** TODO: the server runs moderation (automatic checks + human review) and pushes the result. */
+  private runMockModeration(id: string): void {
+    setTimeout(() => this.applyModeration(id, 'passed'), MOCK_MODERATION_MS);
   }
 
   private canView(artwork: Artwork): boolean {

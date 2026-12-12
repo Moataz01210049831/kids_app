@@ -3,7 +3,7 @@ import { email, form, FormField, required, submit } from '@angular/forms/signals
 import { MatFormField, MatPrefix, MatSuffix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { Router } from '@angular/router';
-import { IonContent, IonIcon, ToastController } from '@ionic/angular';
+import { IonContent, IonIcon, NavController, ToastController } from '@ionic/angular';
 
 import { APP_ROUTES } from '../../../core/constants/app-brand';
 import { ChildrenStore } from '../../../core/state/children.store';
@@ -40,6 +40,7 @@ export class LoginPage {
   private readonly session = inject(SessionStore);
   private readonly children = inject(ChildrenStore);
   private readonly toasts = inject(ToastController);
+  private readonly nav = inject(NavController);
 
   protected readonly model = signal<LoginModel>({ email: '', password: '' });
 
@@ -56,7 +57,8 @@ export class LoginPage {
     await submit(this.form, async () => {
       await this.session.login(this.model());
       const next = this.children.hasChildren() ? APP_ROUTES.home : APP_ROUTES.newChild;
-      await this.router.navigateByUrl(next, { replaceUrl: true });
+      // New root: the back button must not lead back to the sign-in form.
+      await this.nav.navigateRoot(next);
       return undefined;
     });
   }

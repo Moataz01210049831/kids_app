@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, resource, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IonContent, IonIcon, ToastController } from '@ionic/angular';
+import { IonContent, IonIcon } from '@ionic/angular';
 
 import { APP_ROUTES, artworkRoute } from '../../../core/constants/app-brand';
 import { ArtworkStore } from '../../../core/state/artwork.store';
@@ -24,7 +24,6 @@ interface HomeTile {
 export class HomePage {
   private readonly artworks = inject(ArtworkStore);
   private readonly children = inject(ChildrenStore);
-  private readonly toasts = inject(ToastController);
 
   protected readonly routes = APP_ROUTES;
   protected readonly artworkRoute = artworkRoute;
@@ -65,16 +64,5 @@ export class HomePage {
   protected goToSlide(track: HTMLElement, index: number): void {
     const slide = track.children.item(index) as HTMLElement | null;
     slide?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
-  }
-
-  /** TODO: notifications (parent approvals, new reactions) once the API exists. */
-  protected async openNotifications(): Promise<void> {
-    const toast = await this.toasts.create({
-      message: 'لا توجد إشعارات جديدة',
-      duration: 2000,
-      position: 'top',
-      color: 'primary',
-    });
-    await toast.present();
   }
 }

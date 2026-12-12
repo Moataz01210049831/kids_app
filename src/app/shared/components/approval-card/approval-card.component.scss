@@ -1,0 +1,253 @@
+@use '../../../../theme/tokens' as t;
+
+:host {
+  @include t.card(t.$radius-xl);
+  display: block;
+  padding: 12px;
+  background: linear-gradient(180deg, #fff 0%, #fbf9fe 100%);
+}
+
+/* ---------- Full card ---------- */
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.info {
+  flex: 1;
+  min-width: 0;
+}
+
+.child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.child__avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 2px solid t.$color-white;
+  border-radius: 50%;
+  box-shadow: t.$shadow-soft;
+  object-fit: cover;
+}
+
+.child__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.child__name {
+  color: t.$color-ink;
+  font-size: 15px;
+  font-weight: t.$font-weight-black;
+}
+
+.child__age {
+  color: t.$color-text-muted;
+  font-size: 12px;
+  font-weight: t.$font-weight-bold;
+}
+
+.title {
+  margin: 8px 0 0;
+  color: t.$color-ink;
+  font-size: 17px;
+  font-weight: t.$font-weight-black;
+}
+
+.desc {
+  display: -webkit-box;
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: t.$color-text;
+  font-size: 13px;
+  line-height: 1.6;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.date {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0 0;
+  color: t.$color-text-muted;
+  font-size: 12.5px;
+  font-weight: t.$font-weight-bold;
+
+  ion-icon {
+    font-size: 15px;
+  }
+}
+
+.media {
+  @include t.button-reset;
+  position: relative;
+  flex: 0 0 50%;
+  overflow: hidden;
+  aspect-ratio: 446 / 300;
+  border-radius: t.$radius-md;
+  background: t.$color-surface-soft;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.media__zoom {
+  position: absolute;
+  bottom: 6px;
+  inset-inline-end: 6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  color: t.$color-primary-dark;
+  font-size: 16px;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.act {
+  @include t.button-reset;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  border: 1.5px solid;
+  border-radius: t.$radius-pill;
+  font-size: 16px;
+  font-weight: t.$font-weight-black;
+
+  ion-icon {
+    font-size: 22px;
+  }
+
+  ion-spinner {
+    width: 20px;
+    height: 20px;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+  }
+}
+
+.act--ok {
+  border-color: #3a9b4f;
+  background: #f1fbf3;
+  color: #1d7a33;
+}
+
+.act--no {
+  border-color: #ec7f8a;
+  background: #fff5f6;
+  color: #d63445;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 10px 0 0;
+  padding: 3px 12px;
+  border-radius: t.$radius-pill;
+  font-size: 13px;
+  font-weight: t.$font-weight-black;
+}
+
+.badge--pending {
+  background: t.$color-notice-bg;
+  color: t.$color-notice-text;
+}
+
+.badge--approved {
+  background: #e3f6e7;
+  color: #1d7a33;
+}
+
+.badge--rejected {
+  background: #fde8ea;
+  color: t.$color-danger;
+}
+
+.reason {
+  margin: 6px 0 0;
+  color: t.$color-text;
+  font-size: 13px;
+}
+
+/* ---------- Compact (dashboard) ---------- */
+:host(.compact) {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.thumb {
+  @include t.button-reset;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  aspect-ratio: 446 / 300;
+  border-radius: t.$radius-md;
+  box-shadow: t.$shadow-soft;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.mini-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.mini {
+  @include t.button-reset;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 30px;
+  border: 1.5px solid;
+  border-radius: t.$radius-pill;
+  font-size: 18px;
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+.mini--ok {
+  border-color: #3a9b4f;
+  background: #f1fbf3;
+  color: #1d7a33;
+}
+
+.mini--no {
+  border-color: #ec7f8a;
+  background: #fff5f6;
+  color: #d63445;
+}

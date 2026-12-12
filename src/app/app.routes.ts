@@ -1,6 +1,7 @@
 import type { Routes } from '@angular/router';
 
-import { activeChildGuard, guestOnlyGuard, signedInGuard } from './core/guards/auth.guards';
+import { KID_NAV, PARENT_NAV } from './core/constants/navigation';
+import { activeChildGuard, guestOnlyGuard, parentGuard, signedInGuard } from './core/guards/auth.guards';
 
 export const routes: Routes = [
   // The app opens on the start screen.
@@ -39,7 +40,8 @@ export const routes: Routes = [
     // Child area: bottom navigation + its own stack of screens.
     path: 'kids',
     canActivate: [activeChildGuard],
-    loadComponent: () => import('./pages/kids/shell/kids-shell.page').then((m) => m.KidsShellPage),
+    data: { navItems: KID_NAV },
+    loadComponent: () => import('./shared/layouts/nav-shell.component').then((m) => m.NavShellComponent),
     children: [
       { path: '', redirectTo: 'home', pathMatch: 'full' },
       {
@@ -72,6 +74,42 @@ export const routes: Routes = [
         path: 'me',
         title: 'ملفي',
         loadComponent: () => import('./pages/kids/me/me.page').then((m) => m.MePage),
+      },
+    ],
+  },
+  {
+    // Parent area: PIN protected (parent mode), with its own bottom navigation.
+    path: 'parent',
+    canActivate: [parentGuard],
+    canActivateChild: [parentGuard],
+    data: { navItems: PARENT_NAV },
+    loadComponent: () => import('./shared/layouts/nav-shell.component').then((m) => m.NavShellComponent),
+    children: [
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      {
+        path: 'dashboard',
+        title: 'لوحة ولي الأمر',
+        loadComponent: () => import('./pages/parent/dashboard/dashboard.page').then((m) => m.ParentDashboardPage),
+      },
+      {
+        path: 'children',
+        title: 'أطفالي',
+        loadComponent: () => import('./pages/parent/children/parent-children.page').then((m) => m.ParentChildrenPage),
+      },
+      {
+        path: 'approvals',
+        title: 'مراجعة الإبداعات',
+        loadComponent: () => import('./pages/parent/approvals/approvals.page').then((m) => m.ApprovalsPage),
+      },
+      {
+        path: 'reports',
+        title: 'تقرير النشاط',
+        loadComponent: () => import('./pages/parent/reports/reports.page').then((m) => m.ReportsPage),
+      },
+      {
+        path: 'settings',
+        title: 'الإعدادات',
+        loadComponent: () => import('./pages/parent/settings/parent-settings.page').then((m) => m.ParentSettingsPage),
       },
     ],
   },

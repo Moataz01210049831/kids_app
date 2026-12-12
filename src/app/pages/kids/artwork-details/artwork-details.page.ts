@@ -1,12 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, resource, signal } from '@angular/core';
-import { IonContent, IonIcon, IonModal, ToastController } from '@ionic/angular';
+import { ChangeDetectionStrategy, Component, computed, inject, input, resource } from '@angular/core';
+import { IonContent, IonIcon, ModalController, ToastController } from '@ionic/angular';
 
 import { APP_ROUTES } from '../../../core/constants/app-brand';
 import { REACTIONS, avatarById, reactionById } from '../../../core/constants/catalog';
+import { statusBadge } from '../../../core/domain/artwork-status';
 import type { ReactionId } from '../../../core/models';
 import { ArtworkNotFoundError, ArtworkStore } from '../../../core/state/artwork.store';
 import {
   ButtonComponent,
+  ImageViewerComponent,
   NoticeComponent,
   RaysComponent,
   StateViewComponent,
@@ -19,7 +21,6 @@ import {
   imports: [
     IonContent,
     IonIcon,
-    IonModal,
     ButtonComponent,
     NoticeComponent,
     RaysComponent,
@@ -63,9 +64,20 @@ export class ArtworkDetailsPage {
   protected readonly liked = computed(() => this.store.isLiked(this.id()));
   protected readonly saved = computed(() => this.store.isSaved(this.id()));
   protected readonly reactions = computed(() => this.store.reactionsFor(this.id()));
-  protected readonly myReaction = computed(() => this.store.myReaction(this.id()));
+  protected readonly myReactions = computed(() => this.store.myReactions(this.id()));
 
-  protected readonly viewerOpen = signal(false);
+  protected readonly statusBadge = statusBadge;
+  private readonly modals = inject(ModalController);
+
+  protected async openViewer(): Promise<void> {
+    const art = this.artwork();
+    if (!art) return;
+    const modal = await this.modals.create({
+      component: ImageViewerComponent,
+      componentProps: { src: art.imageUrl, alt: art.title },
+    });
+    await modal.present();
+  }
 
   protected toggleLike(): void {
     this.store.toggleLike(this.id());
@@ -76,10 +88,12 @@ export class ArtworkDetailsPage {
   }
 
   protected async sendReaction(id: ReactionId): Promise<void> {
-    this.store.react(this.id(), id);
+    const added = this.store.react(this.id(), id);
     const reaction = reactionById(id);
     const toast = await this.toasts.create({
-      message: `أرسلت تشجيعًا: ${reaction.label} ${reaction.emoji}`,
+      message: added
+        ? `أرسلت تشجيعًا: ${reaction.label} ${reaction.emoji}`
+        : `شِلت التشجيع: ${reaction.label} ${reaction.emoji}`,
       duration: 1800,
       position: 'top',
       color: 'primary',

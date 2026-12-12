@@ -63,6 +63,19 @@
   object-fit: cover;
 }
 
+.bar__parent {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border: 2px solid t.$color-white;
+  border-radius: 50%;
+  background: t.$color-primary-soft;
+  box-shadow: t.$shadow-soft;
+  color: t.$color-primary-dark;
+  font-size: 28px;
+}
+
 .bar__bell {
   @include t.button-reset;
   position: relative;

@@ -3,9 +3,10 @@ import type { ActivatedRouteSnapshot, RouterStateSnapshot, UrlTree } from '@angu
 import { provideRouter, Router } from '@angular/router';
 
 import { ChildrenStore } from '../state/children.store';
+import { ParentAccessStore } from '../state/parent-access.store';
 import { SessionStore } from '../state/session.store';
 
-import { guestOnlyGuard, signedInGuard } from './auth.guards';
+import { guestOnlyGuard, parentGuard, signedInGuard } from './auth.guards';
 
 type Guard = typeof guestOnlyGuard;
 
@@ -38,5 +39,17 @@ describe('auth guards', () => {
     await signIn();
     await addChild();
     expect(url(run(guestOnlyGuard))).toBe('/profiles');
+  });
+
+  it('parent area needs the parent PIN unlock', async () => {
+    expect(url(run(parentGuard))).toBe('/register');
+    await signIn();
+    expect(url(run(parentGuard))).toBe('/profiles');
+
+    await TestBed.inject(ParentAccessStore).createPin('1357');
+    expect(run(parentGuard)).toBe(true);
+
+    TestBed.inject(ParentAccessStore).lock();
+    expect(url(run(parentGuard))).toBe('/profiles');
   });
 });

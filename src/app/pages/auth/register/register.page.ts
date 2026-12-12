@@ -3,8 +3,7 @@ import { email, form, FormField, minLength, required, submit, validate } from '@
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatFormField, MatPrefix, MatSuffix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { Router } from '@angular/router';
-import { IonContent, IonIcon } from '@ionic/angular';
+import { IonContent, IonIcon, NavController } from '@ionic/angular';
 
 import { APP_ROUTES } from '../../../core/constants/app-brand';
 import { SessionStore } from '../../../core/state/session.store';
@@ -46,8 +45,8 @@ interface RegisterModel {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RegisterPage {
-  private readonly router = inject(Router);
   private readonly session = inject(SessionStore);
+  private readonly nav = inject(NavController);
 
   protected readonly startRoute = APP_ROUTES.start;
 
@@ -87,7 +86,8 @@ export class RegisterPage {
     await submit(this.form, async () => {
       const { name, email, password } = this.model();
       await this.session.register({ name, email, password });
-      await this.router.navigateByUrl(APP_ROUTES.newChild);
+      // New root: the back button must not lead back to the sign-up form.
+      await this.nav.navigateRoot(APP_ROUTES.newChild);
       return undefined;
     });
   }

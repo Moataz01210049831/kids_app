@@ -1,0 +1,39 @@
+@use '../../../theme/tokens' as t;
+
+// Shared pieces of the parent screens.
+
+@mixin panel {
+  @include t.card(t.$radius-xl);
+  padding: 12px 14px 14px;
+  background: linear-gradient(180deg, #fff 0%, #fbf9fe 100%);
+}
+
+@mixin panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+@mixin panel-title {
+  margin: 0;
+  color: t.$color-ink;
+  font-size: 17px;
+  font-weight: t.$font-weight-black;
+}
+
+@mixin panel-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 10px;
+  border-radius: t.$radius-pill;
+  background: t.$color-white;
+  box-shadow: t.$shadow-soft;
+  color: t.$color-primary-dark;
+  font-size: 13px;
+  font-weight: t.$font-weight-black;
+  text-decoration: none;
+  white-space: nowrap;
+}

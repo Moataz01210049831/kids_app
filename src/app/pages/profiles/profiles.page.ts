@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { IonContent, IonIcon, ToastController } from '@ionic/angular';
+import { AlertController, IonContent, IonIcon, NavController } from '@ionic/angular';
 
 import { APP_ROUTES } from '../../core/constants/app-brand';
 import { ageGroupById, avatarById } from '../../core/constants/catalog';
 import type { ChildProfile } from '../../core/models';
 import { ChildrenStore } from '../../core/state/children.store';
-import { LogoComponent, RaysComponent } from '../../shared';
+import { ParentAccessStore } from '../../core/state/parent-access.store';
+import { SessionStore } from '../../core/state/session.store';
+import { LogoComponent, ParentModeService, RaysComponent } from '../../shared';
 
 interface ProfileCard {
   id: string;
@@ -24,9 +25,12 @@ interface ProfileCard {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfilesPage {
-  private readonly router = inject(Router);
+  private readonly nav = inject(NavController);
+  private readonly session = inject(SessionStore);
+  private readonly alerts = inject(AlertController);
   private readonly children = inject(ChildrenStore);
-  private readonly toasts = inject(ToastController);
+  private readonly parentMode = inject(ParentModeService);
+  private readonly parentAccess = inject(ParentAccessStore);
 
   /** Children shaped for the cards; recomputed whenever the store's signal changes. */
   protected readonly cards = computed<ProfileCard[]>(() =>
@@ -44,20 +48,38 @@ export class ProfilesPage {
 
   protected openChild(card: ProfileCard): void {
     this.children.select(card.id);
-    this.router.navigateByUrl(APP_ROUTES.kidHome);
+    // New root: back from the child area must not return to sign-in screens.
+    this.nav.navigateRoot(APP_ROUTES.kidHome);
   }
 
   protected addChild(): void {
-    this.router.navigateByUrl(APP_ROUTES.newChild);
+    this.nav.navigateForward(APP_ROUTES.newChild);
   }
 
-  /** TODO: parent dashboard, protected by the parent's password/PIN (the lock badge). */
-  protected async openParentDashboard(): Promise<void> {
-    await this.notify('لوحة ولي الأمر ستتوفر قريباً');
+  /** Parent dashboard, protected by the parent PIN (the lock badge). */
+  protected openParentDashboard(): void {
+    void this.parentMode.enter();
   }
 
-  private async notify(message: string): Promise<void> {
-    const toast = await this.toasts.create({ message, duration: 2500, position: 'top', color: 'primary' });
-    await toast.present();
+  /** Asks first, then clears the session and starts over at the sign-in screen. */
+  protected async signOut(): Promise<void> {
+    const alert = await this.alerts.create({
+      header: 'تسجيل الخروج',
+      message: 'هل تريد تسجيل الخروج من حساب ولي الأمر؟',
+      buttons: [
+        { text: 'إلغاء', role: 'cancel' },
+        {
+          text: 'تسجيل الخروج',
+          role: 'destructive',
+          handler: () => {
+            this.children.clearActive();
+            this.parentAccess.reset();
+            this.session.signOut();
+            this.nav.navigateRoot(APP_ROUTES.login);
+          },
+        },
+      ],
+    });
+    await alert.present();
   }
 }

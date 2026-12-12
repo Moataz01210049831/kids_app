@@ -1,0 +1,76 @@
+@if (compact()) {
+  <button type="button" class="thumb" [attr.aria-label]="'معاينة ' + artwork().title" (click)="preview.emit()">
+    <img [src]="artwork().imageUrl" [alt]="artwork().title" loading="lazy" />
+  </button>
+  @if (isPending()) {
+    <div class="mini-actions">
+      <button
+        type="button"
+        class="mini mini--ok"
+        [disabled]="busy()"
+        [attr.aria-label]="'موافقة على ' + artwork().title"
+        (click)="approve.emit()"
+      >
+        <ion-icon name="checkmark" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        class="mini mini--no"
+        [disabled]="busy()"
+        [attr.aria-label]="'رفض ' + artwork().title"
+        (click)="reject.emit()"
+      >
+        <ion-icon name="close" aria-hidden="true" />
+      </button>
+    </div>
+  }
+} @else {
+  <div class="row">
+    <div class="info">
+      <div class="child">
+        <img class="child__avatar" [src]="avatar().src" alt="" [style.background]="avatar().tint" />
+        <span class="child__text">
+          <span class="child__name">{{ artwork().artist.name }}</span>
+          <span class="child__age">{{ artwork().artist.age }}</span>
+        </span>
+      </div>
+      <h3 class="title">{{ artwork().title }}</h3>
+      @if (artwork().description) {
+        <p class="desc">{{ artwork().description }}</p>
+      }
+      <p class="date"><ion-icon name="time-outline" aria-hidden="true" /> {{ artwork().createdAt | timeAgo }}</p>
+    </div>
+    <button
+      type="button"
+      class="media"
+      [attr.aria-label]="'معاينة ' + artwork().title + ' بحجم كامل'"
+      (click)="preview.emit()"
+    >
+      <img [src]="artwork().imageUrl" [alt]="artwork().title" loading="lazy" />
+      <span class="media__zoom" aria-hidden="true"><ion-icon name="expand-outline" /></span>
+    </button>
+  </div>
+
+  @if (isPending()) {
+    <div class="actions">
+      <button type="button" class="act act--ok" [disabled]="busy()" (click)="approve.emit()">
+        @if (busy()) {
+          <ion-spinner name="crescent" />
+        } @else {
+          <ion-icon name="checkmark" aria-hidden="true" />
+        }
+        موافقة
+      </button>
+      <button type="button" class="act act--no" [disabled]="busy()" (click)="reject.emit()">
+        <ion-icon name="close" aria-hidden="true" /> رفض
+      </button>
+    </div>
+  } @else {
+    <p class="badge" [class]="'badge badge--' + badge().tone">
+      <ion-icon [name]="badge().icon" aria-hidden="true" /> {{ badge().label }}
+    </p>
+    @if (artwork().review.rejectionReason; as reason) {
+      <p class="reason">السبب: {{ reason }}</p>
+    }
+  }
+}

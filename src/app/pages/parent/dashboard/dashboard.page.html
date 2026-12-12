@@ -1,0 +1,102 @@
+<ion-content [fullscreen]="true" class="parent-content">
+  <div class="page">
+    <app-top-bar
+      class="top"
+      start="parent"
+      bell="custom"
+      rays
+      [hasNotifications]="stats().pending > 0"
+      (bellPressed)="openApprovals()"
+    />
+
+    <header class="hero">
+      <img class="hero__art" src="assets/images/parent/hero.jpg" alt="" />
+      <div class="hero__text">
+        <h1 class="hero__title">مرحبًا ولي الأمر</h1>
+        <p class="hero__subtitle">تابع إبداعات أطفالك، ووافق على مشاركاتهم، وأدر حساباتهم بأمان.</p>
+      </div>
+    </header>
+
+    <div class="sheet">
+      <!-- Children -->
+      <section class="panel" aria-labelledby="kids-title">
+        <div class="panel__head">
+          <h2 id="kids-title" class="panel__title">أطفالك</h2>
+          <a class="panel__link" [routerLink]="routes.parentChildren">
+            إدارة الأطفال <ion-icon name="chevron-back" [flipRtl]="false" aria-hidden="true" />
+          </a>
+        </div>
+        <div class="kids">
+          <button type="button" class="kids__add" (click)="addChild()">
+            <ion-icon name="add" aria-hidden="true" />
+            <span>إضافة طفل</span>
+          </button>
+          @for (s of summaries(); track s.child.id) {
+          <app-child-profile-card class="kids__card" [child]="s.child" />
+          }
+        </div>
+      </section>
+
+      @if (loader.isLoading()) {
+      <app-state-view kind="loading" title="نحضّر لوحة التحكم..." />
+      } @else if (loader.error()) {
+      <app-state-view
+        kind="error"
+        message="تعذّر تحميل بيانات أطفالك"
+        actionLabel="إعادة المحاولة"
+        (action)="loader.reload()"
+      />
+      } @else {
+      <!-- Stats -->
+      <div class="stats">
+        <app-stat-card icon="time-outline" [value]="stats().pending" label="بانتظار الموافقة" />
+        <app-stat-card icon="images-outline" [value]="stats().published" label="إبداعًا منشورًا" />
+        <app-stat-card icon="star-outline" tone="yellow" [value]="stats().badges" label="شارات" />
+      </div>
+
+      <!-- Pending preview -->
+      <section class="panel" aria-labelledby="pending-title">
+        <div class="panel__head">
+          <h2 id="pending-title" class="panel__title">إبداعات بانتظار موافقتك ({{ stats().pending }})</h2>
+          <a class="panel__link" [routerLink]="routes.approvals">
+            عرض الكل <ion-icon name="chevron-back" [flipRtl]="false" aria-hidden="true" />
+          </a>
+        </div>
+        @if (preview().length) {
+        <div class="pending">
+          @for (art of preview(); track art.id) {
+          <app-approval-card
+            compact
+            [artwork]="art"
+            [busy]="actions.busyId() === art.id"
+            (preview)="actions.preview(art)"
+            (approve)="actions.approve(art)"
+            (reject)="actions.reject(art)"
+          />
+          }
+        </div>
+        } @else {
+        <p class="panel__empty">
+          <ion-icon name="checkmark-circle" aria-hidden="true" /> لا توجد إبداعات بانتظار موافقتك
+        </p>
+        }
+      </section>
+      }
+
+      <!-- Menu -->
+      <nav class="menu" aria-label="إعدادات ولي الأمر">
+        @for (item of menu; track item.label) {
+        <a class="menu__item" [routerLink]="item.link">
+          <ion-icon class="menu__icon" [name]="item.icon" aria-hidden="true" />
+          <span class="menu__label">{{ item.label }}</span>
+          <ion-icon class="menu__chevron" name="chevron-back" [flipRtl]="false" aria-hidden="true" />
+        </a>
+        }
+      </nav>
+
+      <app-button class="switch" variant="outline" icon="happy-outline" (pressed)="parentMode.exit()">
+        العودة إلى وضع الطفل
+      </app-button>
+    </div>
+  </div>
+</ion-content>

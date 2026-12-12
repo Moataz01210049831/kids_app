@@ -1,0 +1,37 @@
+@use '../../../../theme/tokens' as t;
+
+:host {
+  display: block;
+  padding: calc(var(--ion-safe-area-top, 0px) + #{t.$space-3}) t.$page-gutter 0;
+}
+
+.head {
+  display: grid;
+  grid-template-columns: 52px 1fr 52px;
+  align-items: center;
+  min-height: 52px;
+}
+
+.head__back {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.head__title {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  color: t.$color-ink;
+  font-family: t.$font-display;
+  font-size: 26px;
+  font-weight: t.$font-weight-black;
+  text-align: center;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  color: t.$color-text;
+  font-size: 14px;
+  font-weight: t.$font-weight-bold;
+  text-align: center;
+}

@@ -43,10 +43,24 @@ export interface ChildProfile {
 export type ArtworkCategoryId = InterestId;
 
 /**
- * Moderation lifecycle. Nothing is public until a parent approves it AND it passes content moderation:
- * pending_review → approved | rejected.
+ * Public status, derived from the two independent reviews below (see artworkStatus()):
+ * approved only when the parent approved it AND platform moderation passed it.
  */
 export type ArtworkStatus = 'pending_review' | 'approved' | 'rejected';
+
+/** The parent's decision on their own child's artwork. */
+export type ParentDecision = 'pending' | 'approved' | 'rejected';
+
+/** Platform content moderation, run separately from the parent's approval. */
+export type ModerationStatus = 'pending' | 'passed' | 'flagged';
+
+export interface ArtworkReview {
+  parent: ParentDecision;
+  moderation: ModerationStatus;
+  /** Shown to the child when the parent rejects the artwork. */
+  rejectionReason?: string;
+  parentReviewedAt?: string;
+}
 
 export interface ArtworkCategory {
   id: ArtworkCategoryId;
@@ -72,7 +86,9 @@ export interface Artwork {
   imageUrl: string;
   artist: ArtworkArtist;
   likes: number;
+  /** Derived from `review` (see artworkStatus()); never set directly. */
   status: ArtworkStatus;
+  review: ArtworkReview;
   featured: boolean;
   createdAt: string;
 }
@@ -95,3 +111,28 @@ export interface ArtworkReaction {
 }
 
 export type ArtworkSort = 'latest' | 'popular' | 'featured';
+
+// ---------- Parent area ----------
+
+export type ChildNotificationKind = 'artwork-approved' | 'artwork-rejected';
+
+/** Message shown to a child (bell in the child area). */
+export interface ChildNotification {
+  id: string;
+  childId: string;
+  kind: ChildNotificationKind;
+  artworkId: string;
+  artworkTitle: string;
+  /** Rejection reason written by the parent (rejections only). */
+  reason?: string;
+  createdAt: string;
+  read: boolean;
+}
+
+export type ReviewFilter = 'pending' | 'approved' | 'rejected';
+
+export interface ParentStats {
+  pending: number;
+  published: number;
+  badges: number;
+}

@@ -19,6 +19,12 @@ export const APP_ROUTES = {
   create: '/kids/create',
   challenges: '/kids/challenges',
   me: '/kids/me',
+  // Parent area (PIN protected)
+  parentDashboard: '/parent/dashboard',
+  parentChildren: '/parent/children',
+  approvals: '/parent/approvals',
+  reports: '/parent/reports',
+  parentSettings: '/parent/settings',
 } as const;
 
 export const artworkRoute = (id: string): string => `${APP_ROUTES.explore}/${id}`;

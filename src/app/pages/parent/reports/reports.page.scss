@@ -1,0 +1,74 @@
+@use '../../../../theme/tokens' as t;
+@use '../parent' as p;
+
+.parent-content {
+  --background: #f8f5fd;
+}
+
+.page {
+  @include t.kid-page(#e3d8fd);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 16px t.$page-gutter 0;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px t.$page-gutter 0;
+}
+
+.row {
+  @include p.panel;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.row__card {
+  flex: 0 0 104px;
+}
+
+.bars {
+  flex: 1;
+  min-width: 0;
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: 70px 1fr 24px;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  color: t.$color-text;
+  font-size: 13px;
+  font-weight: t.$font-weight-bold;
+
+  b {
+    color: t.$color-primary-dark;
+    text-align: center;
+  }
+}
+
+.bar__track {
+  height: 10px;
+  overflow: hidden;
+  border-radius: t.$radius-pill;
+  background: t.$color-surface-soft;
+}
+
+.bar__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: t.$gradient-primary;
+}
+
+.bar__fill--warm {
+  background: linear-gradient(90deg, #ffc83d, #f5a400);
+}

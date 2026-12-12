@@ -112,7 +112,7 @@
   font-weight: t.$font-weight-black;
 }
 
-.item__status--pending_review {
+.item__status--pending {
   background: t.$color-notice-bg;
   color: t.$color-notice-text;
 }
@@ -120,6 +120,11 @@
 .item__status--approved {
   background: #e3f6e7;
   color: #1d7a33;
+}
+
+.item__reason {
+  color: t.$color-text-muted;
+  font-size: 12.5px;
 }
 
 .item__status--rejected {

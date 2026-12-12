@@ -1,0 +1,36 @@
+<ion-content [fullscreen]="true" class="parent-content">
+  <div class="page">
+    <app-page-header title="الإعدادات" [backHref]="dashboardRoute" />
+
+    <div class="content">
+      <section class="panel" aria-labelledby="account-title">
+        <h2 id="account-title" class="panel__title">إعدادات الحساب</h2>
+        @if (account(); as a) {
+        <p class="account">
+          <ion-icon name="person-outline" aria-hidden="true" />
+          <span>{{ a.name || 'ولي الأمر' }}</span>
+        </p>
+        <p class="account">
+          <ion-icon name="mail-outline" aria-hidden="true" />
+          <span dir="ltr">{{ a.email }}</span>
+        </p>
+        }
+        <app-button variant="outline" icon="lock-closed-outline" (pressed)="changePin()"
+          >تغيير رمز ولي الأمر</app-button
+        >
+      </section>
+
+      <section class="panel" aria-labelledby="safety-title">
+        <h2 id="safety-title" class="panel__title">الأمان والخصوصية</h2>
+        <ul class="rules">
+          @for (rule of safetyRules; track rule.text) {
+          <li><ion-icon [name]="rule.icon" aria-hidden="true" /> {{ rule.text }}</li>
+          }
+        </ul>
+      </section>
+
+      <app-button variant="outline" icon="happy-outline" (pressed)="parentMode.exit()">العودة إلى وضع الطفل</app-button>
+      <app-button variant="danger-outline" icon="log-out-outline" (pressed)="signOut()">تسجيل الخروج</app-button>
+    </div>
+  </div>
+</ion-content>

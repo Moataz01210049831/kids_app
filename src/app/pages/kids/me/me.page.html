@@ -20,10 +20,14 @@
         <img class="item__img" [src]="art.imageUrl" [alt]="art.title" />
         <span class="item__text">
           <span class="item__title">{{ art.title }}</span>
-          <span class="item__status" [class]="'item__status item__status--' + art.status">
-            <ion-icon [name]="status[art.status].icon" aria-hidden="true" />
-            {{ status[art.status].label }}
+          @let badge = statusBadge(art);
+          <span class="item__status" [class]="'item__status item__status--' + badge.tone">
+            <ion-icon [name]="badge.icon" aria-hidden="true" />
+            {{ badge.label }}
           </span>
+          @if (art.review.rejectionReason; as reason) {
+          <span class="item__reason">{{ reason }}</span>
+          }
         </span>
       </a>
       } @empty {

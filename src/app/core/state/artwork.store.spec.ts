@@ -32,8 +32,21 @@ describe('ArtworkStore', () => {
     expect(store.published().some((a) => a.id === art.id)).toBe(false);
     expect(store.mine().map((a) => a.id)).toEqual([art.id]);
 
-    store.setStatus(art.id, 'approved');
+    // Parent approval alone is not enough: platform moderation must pass too.
+    store.applyModeration(art.id, 'pending');
+    store.applyParentDecision(art.id, 'approved');
+    expect(store.find(art.id)?.status).toBe('pending_review');
+    store.applyModeration(art.id, 'passed');
     expect(store.published().some((a) => a.id === art.id)).toBe(true);
+  });
+
+  it('runs mock moderation separately from the parent decision', async () => {
+    const store = await withActiveChild();
+    const art = await submitArtwork(store);
+    await vi.runAllTimersAsync();
+
+    expect(store.find(art.id)?.review).toEqual({ parent: 'pending', moderation: 'passed' });
+    expect(store.find(art.id)?.status).toBe('pending_review');
   });
 
   it('hides pending artworks from other children', async () => {
@@ -68,14 +81,17 @@ describe('ArtworkStore', () => {
     expect(store.find('cute-cat')!.likes).toBe(likes + 1);
   });
 
-  it('keeps one predefined reaction per child', async () => {
-    const store = await withActiveChild();
+  it('lets a child send several reactions and take one back', async () => {
+    const store = setup();
     const before = store.reactionsFor('cute-cat').length;
 
-    store.react('cute-cat', 'love');
-    store.react('cute-cat', 'star');
+    expect(store.react('cute-cat', 'love')).toBe(true);
+    expect(store.react('cute-cat', 'star')).toBe(true);
+    expect(store.reactionsFor('cute-cat')).toHaveLength(before + 2);
+    expect(store.myReactions('cute-cat')).toEqual(['star', 'love']);
 
+    expect(store.react('cute-cat', 'love')).toBe(false);
+    expect(store.myReactions('cute-cat')).toEqual(['star']);
     expect(store.reactionsFor('cute-cat')).toHaveLength(before + 1);
-    expect(store.myReaction('cute-cat')).toBe('star');
   });
 });

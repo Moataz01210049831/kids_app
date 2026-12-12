@@ -1,0 +1,35 @@
+<ion-content [fullscreen]="true" class="parent-content">
+  <div class="page">
+    <app-page-header title="أطفالي" subtitle="ملفات أطفالك ونشاطهم في المنصة." [backHref]="dashboardRoute" />
+
+    <section class="list">
+      @if (loader.isLoading()) {
+      <app-state-view kind="loading" />
+      } @else { @for (s of summaries(); track s.child.id) {
+      <div class="row">
+        <app-child-profile-card class="row__card" [child]="s.child" />
+        <dl class="row__stats">
+          <div>
+            <dt>منشورة</dt>
+            <dd>{{ s.published }}</dd>
+          </div>
+          <div>
+            <dt>بانتظار موافقتك</dt>
+            <dd>{{ s.pending }}</dd>
+          </div>
+          <div>
+            <dt>تشجيعات</dt>
+            <dd>{{ s.reactions }}</dd>
+          </div>
+        </dl>
+      </div>
+      } @empty {
+      <app-state-view kind="empty" icon="people-outline" title="لا توجد ملفات أطفال بعد" />
+      }
+      <button type="button" class="add" (click)="addChild()">
+        <ion-icon name="add" aria-hidden="true" /> إضافة طفل
+      </button>
+      }
+    </section>
+  </div>
+</ion-content>

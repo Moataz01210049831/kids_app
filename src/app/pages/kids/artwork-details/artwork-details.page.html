@@ -28,15 +28,15 @@
       } @else if (artwork(); as art) {
       <div class="media">
         <img class="media__img" [src]="art.imageUrl" [alt]="art.title" />
-        <button type="button" class="media__expand" aria-label="عرض الرسمة بحجم كامل" (click)="viewerOpen.set(true)">
+        <button type="button" class="media__expand" aria-label="عرض الرسمة بحجم كامل" (click)="openViewer()">
           <ion-icon name="expand-outline" aria-hidden="true" />
         </button>
       </div>
 
-      @if (!isPublished()) {
-      <app-notice class="pending" [icon]="art.status === 'rejected' ? 'alert-circle-outline' : 'hourglass-outline'">
-        @if (art.status === 'rejected') { لم تتم الموافقة على هذه الرسمة. تحدّث مع ولي أمرك. } @else { رسمتك بانتظار
-        موافقة ولي الأمر، ولن يراها أحد قبل الموافقة. }
+      @if (!isPublished()) { @let badge = statusBadge(art);
+      <app-notice class="pending" [icon]="badge.icon">
+        {{ badge.label }}. @if (art.review.rejectionReason; as reason) { {{ reason }} } @else if (badge.tone ===
+        'pending') { لن يراها أحد قبل الموافقة. }
       </app-notice>
       }
 
@@ -96,14 +96,14 @@
 
         <!-- Safe reactions only: no free-text comments -->
         <div class="react" role="group" aria-label="أرسل تشجيعًا">
-          <p class="react__hint"><ion-icon name="happy-outline" aria-hidden="true" /> اختر تشجيعًا لطيفًا</p>
+          <p class="react__hint"><ion-icon name="happy-outline" aria-hidden="true" /> اختر تشجيعًا لطيفًا أو أكثر</p>
           <div class="react__list">
             @for (option of reactionOptions; track option.id) {
             <button
               type="button"
               class="react__chip"
-              [class.react__chip--on]="myReaction() === option.id"
-              [attr.aria-pressed]="myReaction() === option.id"
+              [class.react__chip--on]="myReactions().includes(option.id)"
+              [attr.aria-pressed]="myReactions().includes(option.id)"
               (click)="sendReaction(option.id)"
             >
               <span aria-hidden="true">{{ option.emoji }}</span> {{ option.label }}
@@ -112,19 +112,7 @@
           </div>
         </div>
       </section>
-      }
-
-      <ion-modal class="viewer" [isOpen]="viewerOpen()" (didDismiss)="viewerOpen.set(false)">
-        <ng-template>
-          <div class="viewer__body">
-            <button type="button" class="viewer__close" aria-label="إغلاق" (click)="viewerOpen.set(false)">
-              <ion-icon name="close" aria-hidden="true" />
-            </button>
-            <img class="viewer__img" [src]="art.imageUrl" [alt]="art.title" />
-          </div>
-        </ng-template>
-      </ion-modal>
-      }
+      } }
     </div>
   </div>
 </ion-content>
