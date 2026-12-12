@@ -22,7 +22,10 @@ async function bootstrap(): Promise<void> {
   await app.listen(/^\d+$/.test(port) ? Number(port) : port);
 
   const base = config.get('API_BASE_PATH', { infer: true });
-  Logger.log(`API listening (${config.get('NODE_ENV', { infer: true })}) on ${port}, routes under ${base}/v1`, 'Bootstrap');
+  Logger.log(
+    `API listening (${config.get('NODE_ENV', { infer: true })}) on ${port}, routes under ${base}/v1`,
+    'Bootstrap',
+  );
 }
 
 bootstrap().catch((error: unknown) => {

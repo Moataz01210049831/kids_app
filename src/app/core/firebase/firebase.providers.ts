@@ -7,8 +7,11 @@ import { environment } from '../../../environments/environment';
 
 import { isFirebaseConfigured } from './firebase-config';
 
-/** Whether the online Firebase backend is available in this build. */
-export const FIREBASE_ENABLED = isFirebaseConfigured(environment.firebase);
+/**
+ * Firebase is only initialized when it is the selected backend AND configured. With authBackend 'rest'
+ * (the default) no Firebase code runs, so there is no second auth system next to the REST API.
+ */
+export const FIREBASE_ENABLED = environment.authBackend === 'firebase' && isFirebaseConfigured(environment.firebase);
 
 /**
  * Firebase services used on the free Spark plan: Authentication and Cloud Firestore.
@@ -22,7 +25,9 @@ export const FIREBASE_ENABLED = isFirebaseConfigured(environment.firebase);
  */
 export function provideFirebase(): EnvironmentProviders[] {
   if (!FIREBASE_ENABLED) {
-    console.warn('[firebase] Not configured: fill in src/environments/firebase.config.ts. Using local mock data.');
+    if (environment.authBackend === 'firebase') {
+      throw new Error('[firebase] authBackend is "firebase" but src/environments/firebase.config.ts is not filled in');
+    }
     return [];
   }
   return [

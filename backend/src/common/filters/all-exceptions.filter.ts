@@ -8,6 +8,10 @@ export interface ErrorBody {
   statusCode: number;
   error: string;
   message: string | string[];
+  /** Machine-readable reason, e.g. invalid_credentials, token_expired (auth errors). */
+  code?: string;
+  /** Seconds until the client may retry (429). Also sent as the Retry-After header. */
+  retryAfterSeconds?: number;
   requestId?: string;
   path: string;
   timestamp: string;
@@ -37,7 +41,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
       this.logger.warn(where);
     }
 
-    if (!response.headersSent) response.status(body.statusCode).json(body);
+    if (response.headersSent) return;
+    if (body.retryAfterSeconds !== undefined) response.setHeader('Retry-After', String(body.retryAfterSeconds));
+    response.status(body.statusCode).json(body);
   }
 }
 
@@ -53,11 +59,18 @@ export function toErrorBody(exception: unknown, request: Pick<AppRequest, 'id' |
     if (typeof payload === 'string') {
       return { statusCode, error: humanize(fallback), message: payload, ...base };
     }
-    const fields = payload as { error?: unknown; message?: unknown };
+    const fields = payload as { error?: unknown; message?: unknown; code?: unknown; retryAfterSeconds?: unknown };
     const message =
       typeof fields.message === 'string' || Array.isArray(fields.message) ? fields.message : exception.message;
     const error = typeof fields.error === 'string' ? fields.error : humanize(fallback);
-    return { statusCode, error, message: withoutQuery(message as string | string[]), ...base };
+    return {
+      statusCode,
+      error,
+      message: withoutQuery(message as string | string[]),
+      ...(typeof fields.code === 'string' ? { code: fields.code } : {}),
+      ...(typeof fields.retryAfterSeconds === 'number' ? { retryAfterSeconds: fields.retryAfterSeconds } : {}),
+      ...base,
+    };
   }
 
   return {

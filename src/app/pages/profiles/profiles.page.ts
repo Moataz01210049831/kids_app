@@ -1,13 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { AlertController, IonContent, IonIcon, NavController } from '@ionic/angular';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { AlertController, IonContent, IonIcon, NavController, ToastController } from '@ionic/angular';
 
+import { authErrorMessage } from '../../core/auth/auth-error-messages';
+import { childrenErrorMessage } from '../../core/children/children-error-messages';
 import { APP_ROUTES } from '../../core/constants/app-brand';
 import { ageGroupById, avatarById } from '../../core/constants/catalog';
-import type { ChildProfile } from '../../core/models';
+import { AuthError } from '../../core/repositories/auth.repository';
 import { ChildrenStore } from '../../core/state/children.store';
-import { ParentAccessStore } from '../../core/state/parent-access.store';
+import { clearLegacyChildProfiles, legacyChildProfileCount } from '../../core/state/legacy-local-data';
 import { SessionStore } from '../../core/state/session.store';
-import { LogoComponent, ParentModeService, RaysComponent } from '../../shared';
+import { LogoComponent, ParentModeService, RaysComponent, StateViewComponent } from '../../shared';
 
 interface ProfileCard {
   id: string;
@@ -15,11 +17,17 @@ interface ProfileCard {
   age: string;
   avatarSrc: string;
   tint: string;
+  current: boolean;
 }
 
+/**
+ * "من يشاهد الآن؟". In parent mode it lists the parent's active children (also while the parent area is
+ * locked); in child mode the siblings. Choosing a child asks the server for a child session; the parent
+ * card needs the account password whenever the parent area isn't unlocked.
+ */
 @Component({
   selector: 'app-profiles',
-  imports: [IonContent, IonIcon, LogoComponent, RaysComponent],
+  imports: [IonContent, IonIcon, LogoComponent, RaysComponent, StateViewComponent],
   templateUrl: './profiles.page.html',
   styleUrl: './profiles.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,13 +36,18 @@ export class ProfilesPage {
   private readonly nav = inject(NavController);
   private readonly session = inject(SessionStore);
   private readonly alerts = inject(AlertController);
+  private readonly toasts = inject(ToastController);
   private readonly children = inject(ChildrenStore);
   private readonly parentMode = inject(ParentModeService);
-  private readonly parentAccess = inject(ParentAccessStore);
 
-  /** Children shaped for the cards; recomputed whenever the store's signal changes. */
-  protected readonly cards = computed<ProfileCard[]>(() =>
-    this.children.children().map((child: ChildProfile) => {
+  /** One action at a time (prevents double taps starting two sessions). */
+  protected readonly busy = signal<string | null>(null);
+  protected readonly loadError = signal<string | null>(null);
+  protected readonly loading = computed(() => this.children.loading() && !this.children.hasLoadedProfiles());
+
+  protected readonly cards = computed<ProfileCard[]>(() => {
+    const currentId = this.children.activeChild()?.id;
+    return this.children.profiles().map((child) => {
       const avatar = avatarById(child.avatarId);
       return {
         id: child.id,
@@ -42,44 +55,107 @@ export class ProfilesPage {
         age: ageGroupById(child.ageGroup).short,
         avatarSrc: avatar.src,
         tint: avatar.tint,
+        current: child.id === currentId,
       };
-    }),
-  );
+    });
+  });
 
-  protected openChild(card: ProfileCard): void {
-    this.children.select(card.id);
-    // New root: back from the child area must not return to sign-in screens.
-    this.nav.navigateRoot(APP_ROUTES.kidHome);
+  ionViewWillEnter(): void {
+    void this.load();
+    if (this.session.isParentUnlocked()) void this.offerLegacyCleanup();
   }
 
-  protected addChild(): void {
-    this.nav.navigateForward(APP_ROUTES.newChild);
+  protected async load(): Promise<void> {
+    this.loadError.set(null);
+    try {
+      await this.children.loadProfiles();
+    } catch (error) {
+      this.loadError.set(childrenErrorMessage(error));
+    }
   }
 
-  /** Parent dashboard, protected by the parent PIN (the lock badge). */
-  protected openParentDashboard(): void {
-    void this.parentMode.enter();
+  protected async openChild(card: ProfileCard): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(card.id);
+    try {
+      await this.children.select(card.id);
+      // New root: back from the child area must not return to sign-in screens.
+      await this.nav.navigateRoot(APP_ROUTES.kidHome);
+    } catch (error) {
+      if (error instanceof AuthError && error.code === 'session-expired') {
+        await this.nav.navigateRoot(APP_ROUTES.login);
+        return;
+      }
+      await this.toast(authErrorMessage(error));
+      if (error instanceof AuthError && error.code === 'child-unavailable') void this.load();
+    } finally {
+      this.busy.set(null);
+    }
   }
 
-  /** Asks first, then clears the session and starts over at the sign-in screen. */
+  protected async addChild(): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set('add');
+    try {
+      if (await this.parentMode.ensureUnlocked()) await this.nav.navigateForward(APP_ROUTES.newChild);
+    } finally {
+      this.busy.set(null);
+    }
+  }
+
+  /** Parent dashboard: the account password whenever the parent area isn't unlocked. */
+  protected async openParentDashboard(): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set('parent');
+    try {
+      await this.parentMode.enter();
+    } finally {
+      this.busy.set(null);
+    }
+  }
+
+  /** Asks first, then signs this device out completely (no password needed, also from child mode). */
   protected async signOut(): Promise<void> {
     const alert = await this.alerts.create({
       header: 'تسجيل الخروج',
-      message: 'هل تريد تسجيل الخروج من حساب ولي الأمر؟',
+      message: 'هل تريد تسجيل الخروج من حساب ولي الأمر على هذا الجهاز؟',
       buttons: [
         { text: 'إلغاء', role: 'cancel' },
         {
           text: 'تسجيل الخروج',
           role: 'destructive',
           handler: () => {
-            this.children.clearActive();
-            this.parentAccess.reset();
-            this.session.signOut();
-            this.nav.navigateRoot(APP_ROUTES.login);
+            void this.session.signOut();
+            void this.nav.navigateRoot(APP_ROUTES.login);
           },
         },
       ],
     });
     await alert.present();
+  }
+
+  /**
+   * Development builds kept mock child profiles on the device. They are never uploaded or linked to the
+   * account: the parent is told and decides whether to delete them from this device.
+   */
+  private async offerLegacyCleanup(): Promise<void> {
+    const count = legacyChildProfileCount();
+    if (count === 0) return;
+    const alert = await this.alerts.create({
+      header: 'ملفات تجريبية قديمة',
+      message:
+        'وجدنا ملفات أطفال تجريبية محفوظة على هذا الجهاز من نسخة سابقة من التطبيق. ' +
+        'لن تُرفع إلى حسابك ولن تُربط به. هل تريد حذفها من هذا الجهاز؟',
+      buttons: [
+        { text: 'لاحقًا', role: 'cancel' },
+        { text: 'حذف من الجهاز', role: 'destructive', handler: () => clearLegacyChildProfiles() },
+      ],
+    });
+    await alert.present();
+  }
+
+  private async toast(message: string): Promise<void> {
+    const toast = await this.toasts.create({ message, duration: 3500, position: 'top', color: 'danger' });
+    await toast.present();
   }
 }

@@ -19,13 +19,27 @@
       </div>
       <p class="subtitle">اختر ملف الطفل للمتابعة</p>
 
-      <div class="grid">
+      @if (loading()) {
+      <app-state-view kind="loading" title="جاري تحميل الملفات..." />
+      } @else if (loadError(); as message) {
+      <app-state-view
+        kind="error"
+        title="تعذّر تحميل ملفات الأطفال"
+        [message]="message"
+        actionLabel="إعادة المحاولة"
+        (action)="load()"
+      />
+      }
+
+      <div class="grid" [attr.aria-busy]="busy() !== null">
         @for (card of cards(); track card.id) {
         <button
           type="button"
           class="card card--child"
           [style.--tint]="card.tint"
           [attr.aria-label]="card.name + '، ' + card.age"
+          [attr.aria-current]="card.current ? 'true' : null"
+          [disabled]="busy() !== null"
           (click)="openChild(card)"
         >
           <span class="child__avatar"><img [src]="card.avatarSrc" alt="" /></span>
@@ -35,14 +49,14 @@
         </button>
         }
 
-        <button type="button" class="card card--parent" (click)="openParentDashboard()">
+        <button type="button" class="card card--parent" [disabled]="busy() !== null" (click)="openParentDashboard()">
           <span class="parent__lock" aria-hidden="true"><ion-icon name="lock-closed" /></span>
           <img class="parent__art" src="assets/images/profiles/parents.jpg" alt="" />
           <span class="parent__title">لوحة ولي الأمر</span>
           <span class="parent__subtitle">إدارة الحساب ومراجعة الإبداعات</span>
         </button>
 
-        <button type="button" class="card card--add" (click)="addChild()">
+        <button type="button" class="card card--add" [disabled]="busy() !== null" (click)="addChild()">
           <span class="add__circle" aria-hidden="true"><ion-icon name="add" /></span>
           <span class="add__label">إضافة ملف طفل</span>
         </button>

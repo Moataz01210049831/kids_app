@@ -23,8 +23,28 @@
   gap: 12px;
 }
 
-.row__card {
+.row__edit {
+  @include t.button-reset;
   flex: 0 0 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.row__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: t.$color-primary-dark;
+  font-size: 13px;
+  font-weight: t.$font-weight-bold;
+}
+
+.row--inactive .row__card {
+  opacity: 0.55;
+  filter: grayscale(0.6);
 }
 
 .row__stats {

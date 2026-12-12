@@ -38,6 +38,16 @@ export class FirebaseAuthRepository implements AuthRepository {
     onAuthStateChanged(this.auth, (user) => this.current.set(toAuthUser(user)));
   }
 
+  /** Resolves once Firebase has restored (or not) the saved session. */
+  restore(): Promise<void> {
+    return new Promise((resolve) => {
+      const stop = onAuthStateChanged(this.auth, () => {
+        stop();
+        resolve();
+      });
+    });
+  }
+
   register(input: AuthRegisterInput): Promise<AuthUser> {
     return this.run(async () => {
       const { user } = await createUserWithEmailAndPassword(this.auth, input.email.trim(), input.password);

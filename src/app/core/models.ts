@@ -28,13 +28,41 @@ export interface AgeGroup {
   short: string;
 }
 
+export type ChildStatus = 'active' | 'inactive';
+
+/**
+ * A child profile as the app shows it. The backend is the source of truth; nothing is stored locally.
+ * `nickname` is the profile's display name (the only name the app ever shows).
+ */
 export interface ChildProfile {
   id: string;
   nickname: string;
+  /** Computed by the server from the date of birth; never stored on the device. */
+  age: number;
+  /** Derived from `age` (cards and artworks show the age group, not the exact age). */
   ageGroup: AgeGroupId;
   avatarId: AvatarId;
   interests: InterestId[];
-  createdAt: string;
+  status: ChildStatus;
+  /** 'YYYY-MM-DD'. Only present in the parent's own (unlocked) view. */
+  dateOfBirth?: string;
+}
+
+/** Profile picker entry ("من يشاهد الآن؟"): never includes the date of birth. */
+export interface ChildSummary {
+  id: string;
+  nickname: string;
+  age: number;
+  ageGroup: AgeGroupId;
+  avatarId: AvatarId;
+}
+
+/** New or edited profile, as the parent fills it in. */
+export interface ChildProfileInput {
+  nickname: string;
+  dateOfBirth: string;
+  avatarId: AvatarId;
+  interests: InterestId[];
 }
 
 // ---------- Artworks ----------

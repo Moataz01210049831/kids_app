@@ -4,39 +4,47 @@ import { Router } from '@angular/router';
 
 import { APP_ROUTES } from '../constants/app-brand';
 import { ChildrenStore } from '../state/children.store';
-import { ParentAccessStore } from '../state/parent-access.store';
 import { SessionStore } from '../state/session.store';
 
-/** Where a signed-in parent belongs: home if they have a child profile, otherwise create one. */
-function signedInHome(): string {
-  return inject(ChildrenStore).hasChildren() ? APP_ROUTES.home : APP_ROUTES.newChild;
-}
+/**
+ * Navigation guards. They only decide which screen to show: every permission is enforced by the server
+ * (a child token can't call parent endpoints, a locked parent session can't either).
+ */
 
-/** Start/intro screens: signed-in parents skip straight into the app. */
-export const guestOnlyGuard: CanActivateFn = () => {
-  if (!inject(SessionStore).isSignedIn()) return true;
-  return inject(Router).parseUrl(signedInHome());
+/** Start/intro screens: signed-in families skip straight into the app. */
+export const guestOnlyGuard: CanActivateFn = async () => {
+  const session = inject(SessionStore);
+  const router = inject(Router);
+  if (!session.isSignedIn()) return true;
+  if (session.isChildMode()) return router.parseUrl(APP_ROUTES.kidHome);
+  const children = inject(ChildrenStore);
+  await children.ensureProfiles();
+  // Unknown (offline) counts as "has children": the picker shows the error and a retry.
+  const known = children.hasLoadedProfiles();
+  return router.parseUrl(!known || children.hasChildren() ? APP_ROUTES.home : APP_ROUTES.newChild);
 };
 
-/** Screens that need a parent account (e.g. creating a child profile). */
+/** "Who is using the app?": any signed-in family, in either mode. */
 export const signedInGuard: CanActivateFn = () => {
   if (inject(SessionStore).isSignedIn()) return true;
   return inject(Router).parseUrl(APP_ROUTES.register);
 };
 
-/** The child area (home, explore, create...) needs a picked child profile. */
+/** The child area needs a child-mode session (started by the server). */
 export const activeChildGuard: CanActivateFn = () => {
-  if (!inject(SessionStore).isSignedIn()) return inject(Router).parseUrl(APP_ROUTES.register);
-  if (inject(ChildrenStore).activeChild()) return true;
+  const session = inject(SessionStore);
+  if (!session.isSignedIn()) return inject(Router).parseUrl(APP_ROUTES.register);
+  if (session.isChildMode() && inject(ChildrenStore).activeChild()) return true;
   return inject(Router).parseUrl(APP_ROUTES.home);
 };
 
 /**
- * Parent area: a signed-in parent who unlocked parent mode with their PIN (expires after a while).
- * Otherwise back to "من يشاهد الآن؟", where the parent card asks for the PIN.
+ * Parent area and profile management: parent mode with the parent area unlocked. Otherwise back to
+ * "من يشاهد الآن؟", where the parent card asks for the password.
  */
 export const parentGuard: CanActivateFn = () => {
-  if (!inject(SessionStore).isSignedIn()) return inject(Router).parseUrl(APP_ROUTES.register);
-  if (inject(ParentAccessStore).isUnlockedNow()) return true;
+  const session = inject(SessionStore);
+  if (!session.isSignedIn()) return inject(Router).parseUrl(APP_ROUTES.register);
+  if (session.isParentUnlocked()) return true;
   return inject(Router).parseUrl(APP_ROUTES.home);
 };

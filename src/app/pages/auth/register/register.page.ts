@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { email, form, FormField, minLength, required, submit, validate } from '@angular/forms/signals';
+import { email, form, FormField, maxLength, minLength, required, submit, validate } from '@angular/forms/signals';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatFormField, MatPrefix, MatSuffix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { IonContent, IonIcon, NavController } from '@ionic/angular';
+import { IonContent, IonIcon, NavController, ToastController } from '@ionic/angular';
 
+import { authErrorMessage } from '../../../core/auth/auth-error-messages';
 import { APP_ROUTES } from '../../../core/constants/app-brand';
 import { SessionStore } from '../../../core/state/session.store';
 import {
@@ -47,6 +48,7 @@ interface RegisterModel {
 export class RegisterPage {
   private readonly session = inject(SessionStore);
   private readonly nav = inject(NavController);
+  private readonly toasts = inject(ToastController);
 
   protected readonly startRoute = APP_ROUTES.start;
 
@@ -60,10 +62,13 @@ export class RegisterPage {
 
   protected readonly form = form(this.model, (p) => {
     required(p.name, { message: 'اكتب اسم ولي الأمر' });
+    minLength(p.name, 2, { message: 'الاسم حرفان على الأقل' });
+    maxLength(p.name, 60, { message: 'الاسم 60 حرفاً على الأكثر' });
     required(p.email, { message: 'اكتب البريد الإلكتروني' });
     email(p.email, { message: 'البريد الإلكتروني غير صحيح' });
     required(p.password, { message: 'اكتب كلمة المرور' });
     minLength(p.password, 8, { message: 'كلمة المرور 8 أحرف على الأقل' });
+    maxLength(p.password, 128, { message: 'كلمة المرور 128 حرفاً على الأكثر' });
     required(p.confirmPassword, { message: 'أعد كتابة كلمة المرور' });
     validate(p.confirmPassword, ({ value, valueOf }) =>
       value() && value() !== valueOf(p.password) ? { kind: 'mismatch', message: 'كلمتا المرور غير متطابقتين' } : null,
@@ -85,7 +90,18 @@ export class RegisterPage {
     event.preventDefault();
     await submit(this.form, async () => {
       const { name, email, password } = this.model();
-      await this.session.register({ name, email, password });
+      try {
+        await this.session.register({ name, email, password });
+      } catch (error) {
+        const toast = await this.toasts.create({
+          message: authErrorMessage(error),
+          duration: 3500,
+          position: 'top',
+          color: 'danger',
+        });
+        await toast.present();
+        return undefined;
+      }
       // New root: the back button must not lead back to the sign-up form.
       await this.nav.navigateRoot(APP_ROUTES.newChild);
       return undefined;

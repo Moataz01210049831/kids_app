@@ -103,7 +103,8 @@
             "setupFiles": [
               "src/test-setup.ts"
             ],
-            "tsConfig": "tsconfig.spec.json"
+            "tsConfig": "tsconfig.spec.json",
+            "providersFile": "src/test-providers.ts"
           }
         },
         "lint": {

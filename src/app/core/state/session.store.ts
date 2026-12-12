@@ -1,60 +1,60 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
 
 import type { ParentAccount } from '../models';
+import { AUTH_REPOSITORY } from '../repositories/auth.repository';
+import type { AuthLoginInput, AuthRegisterInput } from '../repositories/auth.repository';
+import { DEVICE_SESSION } from '../repositories/device-session';
 
-import { readJson, writeJson } from './storage';
+import { removeObsoleteLocalData } from './legacy-local-data';
 
-const STORAGE_KEY = 'session.parent';
+export type RegisterInput = AuthRegisterInput;
+export type LoginInput = AuthLoginInput;
 
-export interface RegisterInput {
-  name: string;
-  email: string;
-  password: string;
-}
-
-export interface LoginInput {
-  email: string;
-  password: string;
-}
-
-/** The signed-in parent account, held in a signal. */
+/**
+ * The signed-in parent account and the device's session mode, as signals. Pages and guards use this
+ * store; the work is done by the active repositories (the NestJS REST API), and every permission is
+ * enforced by the server. There is no mock fallback at runtime.
+ */
 @Injectable({ providedIn: 'root' })
 export class SessionStore {
-  private readonly account = signal<ParentAccount | null>(readJson<ParentAccount | null>(STORAGE_KEY, null));
+  private readonly auth = inject(AUTH_REPOSITORY);
+  private readonly device = inject(DEVICE_SESSION);
 
-  readonly parent = this.account.asReadonly();
-  readonly isSignedIn = computed(() => this.account() !== null);
-  readonly firstName = computed(() => this.account()?.name.split(' ')[0] ?? '');
+  readonly parent = computed<ParentAccount | null>(() => {
+    const user = this.auth.user();
+    return user ? { name: user.displayName ?? '', email: user.email ?? '' } : null;
+  });
+  /** The family account is signed in on this device (in parent or child mode). */
+  readonly isSignedIn = computed(() => !!this.auth.user());
+  /** True until the saved session has been restored at startup. */
+  readonly isRestoring = computed(() => this.auth.user() === undefined);
+  readonly firstName = computed(() => this.parent()?.name.split(' ')[0] ?? '');
 
-  /**
-   * TODO: replace with the real sign-up API call.
-   * Only the name and email are kept on the device; the password is never stored.
-   */
+  readonly mode = this.device.mode;
+  readonly isChildMode = computed(() => this.device.mode() === 'child');
+  /** Parent mode with the parent area unlocked (the only state that allows parent-only screens). */
+  readonly isParentUnlocked = computed(() => this.device.mode() === 'parent' && !this.device.parentLocked());
+
+  /** Called once at startup (see main.ts) before the first navigation. */
+  async restore(): Promise<void> {
+    removeObsoleteLocalData();
+    await this.auth.restore();
+  }
+
+  /** Creates the parent account on the server and signs in. Throws AuthError. */
   async register(input: RegisterInput): Promise<ParentAccount> {
-    const account: ParentAccount = {
-      name: input.name.trim(),
-      email: input.email.trim().toLowerCase(),
-    };
-    this.account.set(account);
-    writeJson(STORAGE_KEY, account);
-    return account;
+    await this.auth.register(input);
+    return this.parent()!;
   }
 
-  /**
-   * TODO: replace with the real sign-in API call. The server must verify the password;
-   * until then any credentials are accepted (development only).
-   */
+  /** Throws AuthError (e.g. invalid-credentials, too-many-requests, network). */
   async login(input: LoginInput): Promise<ParentAccount> {
-    const email = input.email.trim().toLowerCase();
-    const known = this.account();
-    const account: ParentAccount = { name: known?.email === email ? known.name : '', email };
-    this.account.set(account);
-    writeJson(STORAGE_KEY, account);
-    return account;
+    await this.auth.login(input);
+    return this.parent()!;
   }
 
-  signOut(): void {
-    this.account.set(null);
-    writeJson(STORAGE_KEY, null);
+  /** Signs this device out completely (either mode, no password) and revokes the session on the server. */
+  signOut(): Promise<void> {
+    return this.auth.logout();
   }
 }

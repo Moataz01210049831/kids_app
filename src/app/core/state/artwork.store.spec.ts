@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { ArtworkNotFoundError, ArtworkStore } from './artwork.store';
 import { ChildrenStore } from './children.store';
+import { SessionStore } from './session.store';
 
 describe('ArtworkStore', () => {
   beforeEach(() => {
@@ -11,9 +12,15 @@ describe('ArtworkStore', () => {
   afterEach(() => vi.useRealTimers());
 
   async function withActiveChild() {
+    await TestBed.inject(SessionStore).register({ name: 'أب', email: 'a@b.co', password: 'secret123' });
     const children = TestBed.inject(ChildrenStore);
-    const child = await children.add({ nickname: 'معاذ', ageGroup: '7-9', avatarId: 'boy', interests: ['drawing'] });
-    children.select(child.id);
+    const child = await children.add({
+      nickname: 'معاذ',
+      dateOfBirth: '2018-05-01',
+      avatarId: 'boy',
+      interests: ['drawing'],
+    });
+    await children.select(child.id);
     return TestBed.inject(ArtworkStore);
   }
 
@@ -55,11 +62,11 @@ describe('ArtworkStore', () => {
 
     const other = await TestBed.inject(ChildrenStore).add({
       nickname: 'ليلى',
-      ageGroup: '4-6',
+      dateOfBirth: '2021-02-01',
       avatarId: 'girl-1',
       interests: [],
     });
-    TestBed.inject(ChildrenStore).select(other.id);
+    await TestBed.inject(ChildrenStore).select(other.id);
 
     const request = store.fetchById(art.id);
     const assertion = expect(request).rejects.toBeInstanceOf(ArtworkNotFoundError);

@@ -27,4 +27,6 @@ export const APP_ROUTES = {
   parentSettings: '/parent/settings',
 } as const;
 
+export const editChildRoute = (id: string): string => `/children/${encodeURIComponent(id)}/edit`;
+
 export const artworkRoute = (id: string): string => `${APP_ROUTES.explore}/${id}`;

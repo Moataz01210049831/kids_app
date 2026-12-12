@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ArtworkStore } from '../state/artwork.store';
 import { ChildrenStore } from '../state/children.store';
 import { NotificationsStore } from '../state/notifications.store';
+import { SessionStore } from '../state/session.store';
 
 import { NotOwnArtworkError, ParentReviewService } from './parent-review.service';
 
@@ -14,9 +15,15 @@ describe('ParentReviewService', () => {
   afterEach(() => vi.useRealTimers());
 
   async function setup() {
+    // The parent area: an unlocked parent session with one child profile.
+    await TestBed.inject(SessionStore).register({ name: 'أب', email: 'a@b.co', password: 'secret123' });
     const children = TestBed.inject(ChildrenStore);
-    const child = await children.add({ nickname: 'ليان', ageGroup: '7-9', avatarId: 'girl-2', interests: [] });
-    children.select(child.id);
+    const child = await children.add({
+      nickname: 'ليان',
+      dateOfBirth: '2018-05-01',
+      avatarId: 'girl-2',
+      interests: [],
+    });
     const service = TestBed.inject(ParentReviewService);
     const loading = service.load();
     await vi.runAllTimersAsync();
@@ -43,7 +50,7 @@ describe('ParentReviewService', () => {
   });
 
   it('approves, updates stats and notifies the child; public only after moderation', async () => {
-    const { service, store, notifications } = await setup();
+    const { service, store, notifications, child } = await setup();
     const art = service.pending().find((a) => a.review.moderation === 'pending')!;
     const pendingBefore = service.stats().pending;
 
@@ -51,6 +58,8 @@ describe('ParentReviewService', () => {
 
     expect(service.stats().pending).toBe(pendingBefore - 1);
     expect(store.find(art.id)?.status).toBe('pending_review');
+    // The child sees the notification in child mode.
+    await TestBed.inject(ChildrenStore).select(child.id);
     expect(notifications.forActiveChild()[0]).toMatchObject({ kind: 'artwork-approved', artworkId: art.id });
 
     store.applyModeration(art.id, 'passed');
@@ -58,7 +67,7 @@ describe('ParentReviewService', () => {
   });
 
   it('rejects with a reason that the child receives', async () => {
-    const { service, notifications } = await setup();
+    const { service, notifications, child } = await setup();
     const art = service.pending()[0];
 
     await expect(service.reject(art.id, '   ')).rejects.toThrow('reason-required');
@@ -66,6 +75,7 @@ describe('ParentReviewService', () => {
 
     expect(service.rejected().map((a) => a.id)).toContain(art.id);
     expect(service.rejected()[0].review.rejectionReason).toBe('الصورة غير واضحة');
+    await TestBed.inject(ChildrenStore).select(child.id);
     expect(notifications.unreadCount()).toBe(1);
     expect(notifications.forActiveChild()[0]).toMatchObject({ kind: 'artwork-rejected', reason: 'الصورة غير واضحة' });
   });

@@ -46,10 +46,12 @@
   margin-top: 12px;
 }
 
-.pin {
-  direction: ltr;
-  letter-spacing: 0.6em;
-  text-align: center;
+.dialog__toggle {
+  @include t.button-reset;
+  display: grid;
+  place-items: center;
+  padding: 0 8px;
+  color: t.$color-text-muted;
   font-size: 20px;
 }
 

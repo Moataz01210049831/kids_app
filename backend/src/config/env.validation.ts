@@ -93,6 +93,55 @@ export class EnvironmentVariables {
   @IsInt()
   @Min(1)
   THROTTLE_LIMIT = 120;
+
+  // ---------- Authentication ----------
+
+  /** HMAC secret for access tokens. Random, at least 32 characters; never shared with the frontend. */
+  @IsString()
+  @MinLength(32, { message: 'JWT_ACCESS_SECRET must be at least 32 characters (use a random value)' })
+  JWT_ACCESS_SECRET: string;
+
+  @Transform(({ value }) => (value === undefined || value === '' ? 15 : Number(value)))
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  JWT_ACCESS_TTL_MINUTES = 15;
+
+  @Transform(({ value }) => (value === undefined || value === '' ? 30 : Number(value)))
+  @IsInt()
+  @Min(1)
+  @Max(90)
+  REFRESH_TOKEN_TTL_DAYS = 30;
+
+  /** Hard session lifetime: refreshes never extend a session past this many days after login. */
+  @Transform(({ value }) => (value === undefined || value === '' ? 90 : Number(value)))
+  @IsInt()
+  @Min(1)
+  @Max(365)
+  SESSION_MAX_DAYS = 90;
+
+  /** The parent area locks after this many minutes without parent activity (password to unlock). */
+  @Transform(({ value }) => (value === undefined || value === '' ? 5 : Number(value)))
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  PARENT_IDLE_LOCK_MINUTES = 5;
+
+  // ---------- Children ----------
+
+  @Transform(({ value }) => (value === undefined || value === '' ? 20 : Number(value)))
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  MAX_CHILDREN_PER_PARENT = 20;
+
+  @IsString()
+  @Matches(/^[\w.:-]{3,64}$/)
+  JWT_ISSUER = 'creativity-world-api';
+
+  @IsString()
+  @Matches(/^[\w.:-]{3,64}$/)
+  JWT_AUDIENCE = 'creativity-world-app';
 }
 
 const ENV_KEYS: readonly (keyof EnvironmentVariables)[] = [
@@ -108,6 +157,14 @@ const ENV_KEYS: readonly (keyof EnvironmentVariables)[] = [
   'TRUST_PROXY',
   'THROTTLE_TTL_SECONDS',
   'THROTTLE_LIMIT',
+  'JWT_ACCESS_SECRET',
+  'JWT_ACCESS_TTL_MINUTES',
+  'REFRESH_TOKEN_TTL_DAYS',
+  'SESSION_MAX_DAYS',
+  'PARENT_IDLE_LOCK_MINUTES',
+  'MAX_CHILDREN_PER_PARENT',
+  'JWT_ISSUER',
+  'JWT_AUDIENCE',
 ];
 
 /**
@@ -122,7 +179,11 @@ export function validateEnv(raw: Record<string, unknown>): EnvironmentVariables 
   const errors = validateSync(env, { whitelist: true, forbidUnknownValues: true });
   if (errors.length > 0) {
     const details = errors.map((e) => `${e.property}: ${Object.values(e.constraints ?? {}).join(', ')}`);
-    throw new Error(`Invalid environment configuration:\n- ${details.join('\n- ')}`);
+    const hint =
+      env.NODE_ENV === NodeEnv.Production
+        ? 'Set the variables in cPanel → Setup Node.js App → Environment variables, then restart.'
+        : 'Local development: copy backend/.env.example to backend/.env and fill in the values.';
+    throw new Error(`Invalid environment configuration:\n- ${details.join('\n- ')}\n${hint}`);
   }
   return env;
 }

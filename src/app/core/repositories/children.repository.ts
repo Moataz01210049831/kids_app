@@ -1,22 +1,40 @@
 import { InjectionToken } from '@angular/core';
 
-import type { ChildProfile } from '../models';
+import type { ChildProfile, ChildProfileInput, ChildSummary } from '../models';
 
-export type NewChildProfile = Omit<ChildProfile, 'id' | 'createdAt'>;
-export type ChildProfileChanges = Partial<NewChildProfile>;
+export type ChildrenErrorCode =
+  | 'network'
+  | 'invalid-input'
+  | 'not-found'
+  | 'inactive'
+  | 'limit-reached'
+  | 'parent-locked'
+  | 'session-expired'
+  | 'unknown';
+
+export class ChildrenError extends Error {
+  constructor(readonly code: ChildrenErrorCode) {
+    super(code);
+    this.name = 'ChildrenError';
+  }
+}
 
 /**
- * Child profiles owned by a parent account. The backend must only ever return or change the
- * signed-in parent's own children (enforced by Firestore Security Rules today).
+ * Child profiles of the signed-in parent. The backend is the source of truth and enforces ownership:
+ * every call only ever sees or changes the parent's own children. There is no local fallback.
  */
 export interface ChildrenRepository {
-  listForParent(parentId: string): Promise<ChildProfile[]>;
-  create(parentId: string, input: NewChildProfile): Promise<ChildProfile>;
-  update(childId: string, changes: ChildProfileChanges): Promise<void>;
-  remove(childId: string): Promise<void>;
+  /** Parent (unlocked): every profile with its date of birth. */
+  list(): Promise<ChildProfile[]>;
+  /** Parent (also while locked): the active profiles for the picker, without dates of birth. */
+  profiles(): Promise<ChildSummary[]>;
+  /** Child mode: the active siblings for the picker. */
+  siblings(): Promise<ChildSummary[]>;
+  create(input: ChildProfileInput): Promise<ChildProfile>;
+  update(id: string, changes: Partial<ChildProfileInput>): Promise<ChildProfile>;
+  setActive(id: string, active: boolean): Promise<ChildProfile>;
+  /** Permanent. */
+  remove(id: string): Promise<void>;
 }
 
 export const CHILDREN_REPOSITORY = new InjectionToken<ChildrenRepository>('ChildrenRepository');
-
-/** Upper bound for one parent's children query (keeps reads bounded). */
-export const MAX_CHILDREN_PER_PARENT = 20;

@@ -5,9 +5,28 @@
     <section class="list">
       @if (loader.isLoading()) {
       <app-state-view kind="loading" />
+      } @else if (loader.error()) {
+      <app-state-view
+        kind="error"
+        title="تعذّر تحميل ملفات الأطفال"
+        message="تحقّق من الإنترنت وحاول مرة أخرى"
+        actionLabel="إعادة المحاولة"
+        (action)="loader.reload()"
+      />
       } @else { @for (s of summaries(); track s.child.id) {
-      <div class="row">
-        <app-child-profile-card class="row__card" [child]="s.child" />
+      <div class="row" [class.row--inactive]="s.child.status !== 'active'">
+        <button
+          type="button"
+          class="row__edit"
+          [attr.aria-label]="'تعديل ملف ' + s.child.nickname"
+          (click)="editChild(s.child.id)"
+        >
+          <app-child-profile-card class="row__card" [child]="s.child" />
+          <span class="row__badge">
+            <ion-icon name="create-outline" aria-hidden="true" />
+            {{ s.child.status === 'active' ? 'تعديل' : 'موقوف' }}
+          </span>
+        </button>
         <dl class="row__stats">
           <div>
             <dt>منشورة</dt>

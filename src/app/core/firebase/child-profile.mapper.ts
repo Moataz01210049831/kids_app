@@ -1,5 +1,6 @@
-import type { AgeGroupId, AvatarId, ChildProfile, InterestId } from '../models';
-import type { NewChildProfile } from '../repositories/children.repository';
+import type { AgeGroupId, AvatarId, InterestId } from '../models';
+
+import type { LegacyChildProfile, NewChildProfile } from './legacy-children.types';
 
 /** Shape of a document in the `children` collection (only fields the rules allow). */
 export interface ChildProfileDoc {
@@ -31,7 +32,7 @@ export function toChildProfileDoc(parentId: string, input: NewChildProfile, crea
   };
 }
 
-export function fromChildProfileDoc(id: string, doc: ChildProfileDoc): ChildProfile {
+export function fromChildProfileDoc(id: string, doc: ChildProfileDoc): LegacyChildProfile {
   // A just-written document can still hold a pending serverTimestamp (null) in the local cache.
   const created = isTimestamp(doc.createdAt) ? doc.createdAt.toDate() : new Date();
   return {

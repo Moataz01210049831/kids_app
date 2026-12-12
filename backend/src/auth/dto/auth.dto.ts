@@ -1,0 +1,82 @@
+import { ApiProperty } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
+import { IsEmail, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+
+import type { UserRole } from '../../users/user.schema';
+
+const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+const normalizeEmail = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim().toLowerCase() : value;
+
+/** Public registration. There is deliberately no `role` field: unknown fields are rejected (400). */
+export class RegisterDto {
+  @ApiProperty({ example: 'أحمد محمد', minLength: 2, maxLength: 60 })
+  @Transform(trim)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(60)
+  name: string;
+
+  @ApiProperty({ example: 'parent@example.com' })
+  @Transform(normalizeEmail)
+  @IsEmail({}, { message: 'email must be a valid email address' })
+  @MaxLength(254)
+  email: string;
+
+  @ApiProperty({ minLength: 8, maxLength: 128 })
+  @IsString()
+  @MinLength(8)
+  @MaxLength(128)
+  @Matches(/\S/, { message: 'password must not be blank' })
+  password: string;
+}
+
+export class LoginDto {
+  @ApiProperty({ example: 'parent@example.com' })
+  @Transform(normalizeEmail)
+  @IsEmail({}, { message: 'email must be a valid email address' })
+  @MaxLength(254)
+  email: string;
+
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(128)
+  password: string;
+}
+
+export class RefreshTokenDto {
+  @ApiProperty({ description: 'The refresh token from the last login or refresh' })
+  @IsString()
+  @MaxLength(200)
+  refreshToken: string;
+}
+
+export class UserDto {
+  @ApiProperty() id: string;
+  @ApiProperty() name: string;
+  @ApiProperty() email: string;
+  @ApiProperty({ enum: ['parent', 'moderator'] }) role: UserRole;
+  @ApiProperty({ description: 'Always false until email verification exists' }) emailVerified: boolean;
+  @ApiProperty() createdAt: string;
+}
+
+export class AuthResponseDto {
+  @ApiProperty({ type: UserDto }) user: UserDto;
+  @ApiProperty() accessToken: string;
+  @ApiProperty({ description: 'Access token lifetime in seconds' }) accessTokenExpiresIn: number;
+  @ApiProperty({ description: 'Single-use: every refresh returns a new one' }) refreshToken: string;
+  @ApiProperty({ enum: ['parent'] }) mode: 'parent';
+  @ApiProperty({ description: 'Parent area locked for inactivity: unlock with POST /auth/reauthenticate' })
+  locked: boolean;
+  @ApiProperty({ description: 'The parent area locks after this many seconds without parent activity' })
+  idleLockSeconds: number;
+}
+
+export class PasswordDto {
+  @ApiProperty({ description: 'The parent account password' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(128)
+  password: string;
+}

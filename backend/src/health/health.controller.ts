@@ -2,6 +2,7 @@ import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { ApiOkResponse, ApiServiceUnavailableResponse, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 
+import { Public } from '../auth/decorators';
 import { DatabaseService } from '../database/database.service';
 
 import { HealthStatusDto, ReadinessStatusDto } from './health.dto';
@@ -9,6 +10,7 @@ import { HealthStatusDto, ReadinessStatusDto } from './health.dto';
 const PING_TIMEOUT_MS = 3_000;
 
 @ApiTags('health')
+@Public()
 @SkipThrottle()
 @Controller('health')
 export class HealthController {

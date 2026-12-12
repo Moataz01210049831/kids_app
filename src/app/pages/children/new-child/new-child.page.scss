@@ -68,9 +68,7 @@
   left: 9.56cqw;
   top: 18.07cqw;
   width: 9.56cqw;
-  mask-image:
-    linear-gradient(to bottom, transparent 0, #000 45%),
-    linear-gradient(to right, transparent 0, #000 25%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 45%), linear-gradient(to right, transparent 0, #000 25%);
   mask-composite: intersect;
 }
 
@@ -218,6 +216,19 @@
     --app-btn-height: max(11cqw, 48px);
     --app-btn-font-size: 5.6cqw;
   }
+}
+
+// Edit mode: pause / delete the profile.
+.manage {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 2.6cqw;
+  padding-top: 4cqw;
+}
+
+#child-dob-hint {
+  margin: 6px 4px 0;
 }
 
 .grass {

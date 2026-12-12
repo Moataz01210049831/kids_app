@@ -5,8 +5,7 @@ import { Capacitor } from '@capacitor/core';
 import { IonApp, IonRouterOutlet, NavController, Platform } from '@ionic/angular';
 
 import { APP_ROUTES } from './core/constants/app-brand';
-import { ParentAccessStore } from './core/state/parent-access.store';
-import { registerAppIcons } from './shared';
+import { ParentActivityService, ParentModeService, registerAppIcons } from './shared';
 
 @Component({
   selector: 'app-root',
@@ -17,10 +16,11 @@ export class AppComponent {
   private readonly platform = inject(Platform);
   private readonly nav = inject(NavController);
   private readonly router = inject(Router);
-  private readonly parentAccess = inject(ParentAccessStore);
+  private readonly parentMode = inject(ParentModeService);
 
   constructor() {
     registerAppIcons();
+    inject(ParentActivityService).start();
     this.handleHardwareBackButton();
   }
 
@@ -30,7 +30,7 @@ export class AppComponent {
    * from the child area back to the sign-up form. With one, Ionic handles it: the open screen
    * stack pops first (priority 0); when there is nothing to pop this fallback runs:
    * child screen → child home → "من يشاهد الآن؟" → exit the app;
-   * parent screen → dashboard → "من يشاهد الآن؟" (parent mode locks again).
+   * parent screen → dashboard → "من يشاهد الآن؟" (the parent area locks again, on the server too).
    */
   private handleHardwareBackButton(): void {
     if (!Capacitor.isNativePlatform()) return;
@@ -44,8 +44,7 @@ export class AppComponent {
       } else if (url.startsWith('/parent/') && url !== APP_ROUTES.parentDashboard) {
         this.nav.navigateRoot(APP_ROUTES.parentDashboard, { animationDirection: 'back' });
       } else if (url === APP_ROUTES.parentDashboard) {
-        this.parentAccess.lock();
-        this.nav.navigateRoot(APP_ROUTES.home, { animationDirection: 'back' });
+        void this.parentMode.exit();
       } else if (url === APP_ROUTES.kidHome) {
         this.nav.navigateRoot(APP_ROUTES.home, { animationDirection: 'back' });
       } else {

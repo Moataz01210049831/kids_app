@@ -8,9 +8,9 @@
         <img class="piece piece--cup" src="assets/images/child-profile/cup-top.jpg" alt="" aria-hidden="true" />
 
         <app-logo class="header__logo" />
-        <app-back-button class="header__back" [defaultHref]="registerRoute" />
+        <app-back-button class="header__back" [defaultHref]="backRoute()" />
 
-        <h1 class="header__title">إنشاء ملف الطفل</h1>
+        <h1 class="header__title">{{ editing() ? 'تعديل ملف الطفل' : 'إنشاء ملف الطفل' }}</h1>
         <app-rays class="header__rays header__rays--left" side="left" />
         <p class="header__subtitle">لنتعرّف على صغيرنا المبدع</p>
         <app-rays class="header__rays header__rays--right" side="right" />
@@ -25,6 +25,11 @@
       </div>
     </header>
 
+    @if (loadState() === 'loading') {
+    <app-state-view kind="loading" />
+    } @else if (loadState() === 'error') {
+    <app-state-view kind="error" [message]="loadError()" actionLabel="إعادة المحاولة" (action)="loadProfile()" />
+    } @else {
     <form class="form" novalidate (submit)="onSubmit($event)">
       <section>
         <app-field-label icon="person-outline" forId="child-nickname">الاسم المستعار</app-field-label>
@@ -46,27 +51,30 @@
       </section>
 
       <section>
-        <app-field-label icon="calendar-outline" labelId="age-label">الفئة العمرية</app-field-label>
+        <app-field-label icon="calendar-outline" forId="child-dob">تاريخ الميلاد</app-field-label>
         <mat-form-field
           appearance="outline"
-          class="app-field app-field--select"
+          class="app-field"
           subscriptSizing="dynamic"
-          [class.app-field--invalid]="form.ageGroup().touched() && form.ageGroup().invalid()"
+          [class.app-field--invalid]="form.dateOfBirth().touched() && form.dateOfBirth().invalid()"
         >
-          <mat-select
-            aria-labelledby="age-label"
-            placeholder="اختر الفئة العمرية"
-            [value]="model().ageGroup || null"
-            (selectionChange)="setAgeGroup($event.value)"
-            (closed)="form.ageGroup().markAsTouched()"
-          >
-            @for (group of ageGroups; track group.id) {
-            <mat-option [value]="group.id">{{ group.label }}</mat-option>
-            }
-          </mat-select>
-          <ion-icon matSuffix class="select-chevron" name="chevron-down" aria-hidden="true" />
+          <input
+            matInput
+            id="child-dob"
+            type="date"
+            dir="ltr"
+            [min]="minDate"
+            [max]="today"
+            [value]="model().dateOfBirth"
+            (change)="setDateOfBirth($any($event.target).value)"
+            (blur)="form.dateOfBirth().markAsTouched()"
+            aria-describedby="child-dob-hint"
+          />
         </mat-form-field>
-        <app-field-error [state]="form.ageGroup()" />
+        <p id="child-dob-hint" class="hint">
+          @if (ageText(); as age) { العمر: {{ age }} } @else { يبقى تاريخ الميلاد خاصًا بك، ولا يظهر لأي أحد غيرك. }
+        </p>
+        <app-field-error [state]="form.dateOfBirth()" />
       </section>
 
       <section #avatarSection>
@@ -96,11 +104,35 @@
       </section>
 
       <div class="submit">
-        <app-button type="submit" size="lg" icon="arrow-forward" iconPosition="end" [loading]="form().submitting()">
-          إنشاء الملف
+        <app-button
+          type="submit"
+          size="lg"
+          icon="arrow-forward"
+          iconPosition="end"
+          [loading]="form().submitting()"
+          [disabled]="busy()"
+        >
+          {{ editing() ? 'حفظ التعديلات' : 'إنشاء الملف' }}
         </app-button>
       </div>
+
+      @if (original(); as child) {
+      <div class="manage">
+        <app-button
+          variant="outline"
+          [icon]="child.status === 'active' ? 'pause-circle-outline' : 'play-circle-outline'"
+          [loading]="busy()"
+          (pressed)="toggleActive()"
+        >
+          {{ child.status === 'active' ? 'إيقاف الملف مؤقتًا' : 'إعادة تفعيل الملف' }}
+        </app-button>
+        <app-button variant="danger-outline" icon="trash-outline" [disabled]="busy()" (pressed)="remove()">
+          حذف الملف نهائيًا
+        </app-button>
+      </div>
+      }
     </form>
+    }
 
     <img class="grass" src="assets/images/child-profile/grass.jpg" alt="" aria-hidden="true" />
   </div>

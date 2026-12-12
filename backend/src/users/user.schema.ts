@@ -1,0 +1,48 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import type { HydratedDocument } from 'mongoose';
+
+/** Account roles. Public registration only ever creates `parent`; moderators are created by an operator. */
+export const USER_ROLES = ['parent', 'moderator'] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
+@Schema({ collection: 'users', timestamps: true, versionKey: false })
+export class User {
+  /** Normalized (trimmed, lower-case). Unique index below. */
+  @Prop({ required: true, maxlength: 254 })
+  email: string;
+
+  @Prop({ required: true, trim: true, minlength: 2, maxlength: 60 })
+  name: string;
+
+  /** Versioned scrypt string ($scrypt$v=1$ln=..,r=..,p=..$salt$key). Never selected unless requested. */
+  @Prop({ required: true, select: false })
+  passwordHash: string;
+
+  @Prop({ type: String, required: true, enum: USER_ROLES, default: 'parent' })
+  role: UserRole;
+
+  /** Email verification is not implemented yet: stays null (never assumed verified). */
+  @Prop({ type: Date, default: null })
+  emailVerifiedAt: Date | null;
+
+  // Progressive login throttling (see UsersService.recordFailedLogin).
+  @Prop({ default: 0, select: false })
+  failedLoginCount: number;
+
+  @Prop({ type: Date, default: null, select: false })
+  lastFailedLoginAt: Date | null;
+
+  @Prop({ type: Date, default: null, select: false })
+  loginLockedUntil: Date | null;
+
+  /** Child profiles (active or not); reserved atomically so concurrent creates can't pass the limit. */
+  @Prop({ default: 0, select: false })
+  childrenCount: number;
+
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type UserDocument = HydratedDocument<User>;
+export const UserSchema = SchemaFactory.createForClass(User);
+UserSchema.index({ email: 1 }, { unique: true, name: 'email_unique' });

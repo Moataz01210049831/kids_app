@@ -24,9 +24,16 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/auth/login/login.page').then((m) => m.LoginPage),
   },
   {
+    // Creating and editing profiles needs an unlocked parent session (enforced by the server too).
     path: 'children/new',
     title: 'إنشاء ملف الطفل',
-    canActivate: [signedInGuard],
+    canActivate: [parentGuard],
+    loadComponent: () => import('./pages/children/new-child/new-child.page').then((m) => m.NewChildPage),
+  },
+  {
+    path: 'children/:id/edit',
+    title: 'تعديل ملف الطفل',
+    canActivate: [parentGuard],
     loadComponent: () => import('./pages/children/new-child/new-child.page').then((m) => m.NewChildPage),
   },
   {
@@ -78,7 +85,7 @@ export const routes: Routes = [
     ],
   },
   {
-    // Parent area: PIN protected (parent mode), with its own bottom navigation.
+    // Parent area: parent mode, unlocked with the account password (server-enforced), own bottom navigation.
     path: 'parent',
     canActivate: [parentGuard],
     canActivateChild: [parentGuard],

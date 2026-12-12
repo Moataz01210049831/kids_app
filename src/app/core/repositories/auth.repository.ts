@@ -6,6 +6,7 @@ export interface AuthUser {
   uid: string;
   email: string | null;
   displayName: string | null;
+  /** Email verification is not implemented yet: false until it is (never assumed true). */
   emailVerified: boolean;
 }
 
@@ -23,16 +24,24 @@ export interface AuthLoginInput {
 export type AuthErrorCode =
   | 'email-in-use'
   | 'invalid-email'
+  | 'invalid-input'
   | 'invalid-credentials'
   | 'weak-password'
   | 'too-many-requests'
   | 'requires-recent-login'
+  | 'session-expired'
+  /** The child profile no longer exists or was deactivated. */
+  | 'child-unavailable'
   | 'network'
   | 'unknown';
 
-/** Backend-neutral auth error, so pages never depend on Firebase error codes. */
+/** Backend-neutral auth error, so pages never depend on a backend's error format. */
 export class AuthError extends Error {
-  constructor(readonly code: AuthErrorCode) {
+  constructor(
+    readonly code: AuthErrorCode,
+    /** For too-many-requests: seconds until the next attempt is allowed, when known. */
+    readonly retryAfterSeconds?: number,
+  ) {
     super(code);
     this.name = 'AuthError';
   }
@@ -40,20 +49,19 @@ export class AuthError extends Error {
 
 /**
  * Parent account authentication. Children never have their own credentials.
- * Implemented by FirebaseAuthRepository today; an ASP.NET Core implementation can replace it later.
+ * Implemented by RestAuthRepository (NestJS API, active) and FirebaseAuthRepository (kept, disabled).
+ * Email verification and password reset can be added here later as optional capabilities.
  */
 export interface AuthRepository {
   /** undefined while the saved session is being restored, null when signed out. */
   readonly user: Signal<AuthUser | null | undefined>;
+  /** Restores the saved session at app start. Never throws. */
+  restore(): Promise<void>;
+  /** Creates a parent account and signs it in. */
   register(input: AuthRegisterInput): Promise<AuthUser>;
   login(input: AuthLoginInput): Promise<AuthUser>;
+  /** Ends the session locally right away, then tells the backend. Never throws. */
   logout(): Promise<void>;
-  sendEmailVerification(): Promise<void>;
-  /** Refreshes emailVerified after the parent clicked the link in the email. */
-  reloadUser(): Promise<AuthUser | null>;
-  sendPasswordReset(email: string): Promise<void>;
-  /** Confirms the parent's password again (e.g. before entering parent mode or deleting data). */
-  reauthenticate(password: string): Promise<void>;
 }
 
 export const AUTH_REPOSITORY = new InjectionToken<AuthRepository>('AuthRepository');

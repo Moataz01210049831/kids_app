@@ -15,20 +15,23 @@ import {
 } from '@angular/fire/firestore';
 import type { CollectionReference } from '@angular/fire/firestore';
 
-import type { ChildProfile } from '../models';
-import { MAX_CHILDREN_PER_PARENT } from '../repositories/children.repository';
-import type { ChildProfileChanges, ChildrenRepository, NewChildProfile } from '../repositories/children.repository';
-
 import { fromChildProfileDoc, toChildProfileDoc } from './child-profile.mapper';
 import type { ChildProfileDoc } from './child-profile.mapper';
+import { MAX_CHILDREN_PER_PARENT } from './legacy-children.types';
+import type {
+  ChildProfileChanges,
+  FirestoreChildrenApi,
+  LegacyChildProfile,
+  NewChildProfile,
+} from './legacy-children.types';
 
 /** Child profiles in the `children` collection. Ownership is enforced by firestore.rules. */
 @Injectable()
-export class FirestoreChildrenRepository implements ChildrenRepository {
+export class FirestoreChildrenRepository implements FirestoreChildrenApi {
   private readonly firestore = inject(Firestore);
   private readonly children = collection(this.firestore, 'children') as CollectionReference<ChildProfileDoc>;
 
-  async listForParent(parentId: string): Promise<ChildProfile[]> {
+  async listForParent(parentId: string): Promise<LegacyChildProfile[]> {
     // The parentId filter is required: the rules reject any query that could return other parents' children.
     const snapshot = await getDocs(
       query(this.children, where('parentId', '==', parentId), orderBy('createdAt'), limit(MAX_CHILDREN_PER_PARENT)),
@@ -36,7 +39,7 @@ export class FirestoreChildrenRepository implements ChildrenRepository {
     return snapshot.docs.map((d) => fromChildProfileDoc(d.id, d.data()));
   }
 
-  async create(parentId: string, input: NewChildProfile): Promise<ChildProfile> {
+  async create(parentId: string, input: NewChildProfile): Promise<LegacyChildProfile> {
     const ref = doc(this.children);
     const data = toChildProfileDoc(parentId, input, serverTimestamp());
     await setDoc(ref, data);

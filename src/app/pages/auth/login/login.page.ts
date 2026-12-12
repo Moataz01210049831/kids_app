@@ -5,6 +5,7 @@ import { MatInput } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { IonContent, IonIcon, NavController, ToastController } from '@ionic/angular';
 
+import { authErrorMessage } from '../../../core/auth/auth-error-messages';
 import { APP_ROUTES } from '../../../core/constants/app-brand';
 import { ChildrenStore } from '../../../core/state/children.store';
 import { SessionStore } from '../../../core/state/session.store';
@@ -55,12 +56,25 @@ export class LoginPage {
   protected async onSubmit(event: Event): Promise<void> {
     event.preventDefault();
     await submit(this.form, async () => {
-      await this.session.login(this.model());
-      const next = this.children.hasChildren() ? APP_ROUTES.home : APP_ROUTES.newChild;
+      try {
+        await this.session.login(this.model());
+      } catch (error) {
+        await this.showError(authErrorMessage(error));
+        return undefined;
+      }
+      await this.children.ensureProfiles();
+      // Unknown (offline) → the picker, which shows the error and a retry.
+      const known = this.children.hasLoadedProfiles();
+      const next = !known || this.children.hasChildren() ? APP_ROUTES.home : APP_ROUTES.newChild;
       // New root: the back button must not lead back to the sign-in form.
       await this.nav.navigateRoot(next);
       return undefined;
     });
+  }
+
+  private async showError(message: string): Promise<void> {
+    const toast = await this.toasts.create({ message, duration: 3500, position: 'top', color: 'danger' });
+    await toast.present();
   }
 
   protected goToRegister(): void {

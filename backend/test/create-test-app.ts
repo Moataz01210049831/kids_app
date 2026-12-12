@@ -1,14 +1,23 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 
-import { ProbeController } from './probe.controller';
+import { AuthProbeController, ProbeController } from './probe.controller';
+
+export const TEST_JWT_SECRET = 'test-only-secret-0123456789-abcdefghijklmnop';
+export const TEST_DB_NAME = 'creativity_world_test';
 
 /**
  * Builds the app exactly like main.ts (same configureApp), plus test-only probe routes.
  * The environment is set before AppModule is imported because ConfigModule reads it at import time.
+ *
+ * Safety: tests only ever run against a local (in-memory) MongoDB and the creativity_world_test database.
  */
 export async function createTestApp(env: Record<string, string>): Promise<NestExpressApplication> {
-  Object.assign(process.env, env);
+  const uri = env.MONGODB_URI ?? '';
+  if (!/^mongodb:\/\/127\.0\.0\.1:\d+/.test(uri)) {
+    throw new Error('Refusing to run tests against a non-local MongoDB (use mongodb-memory-server)');
+  }
+  Object.assign(process.env, { JWT_ACCESS_SECRET: TEST_JWT_SECRET, MONGODB_DB_NAME: TEST_DB_NAME }, env);
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- must load after the env is set
   const { AppModule } = require('../src/app.module') as typeof import('../src/app.module');
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -16,9 +25,11 @@ export async function createTestApp(env: Record<string, string>): Promise<NestEx
 
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule],
-    controllers: [ProbeController],
+    controllers: [ProbeController, AuthProbeController],
   }).compile();
-  const app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
+  const app = moduleRef.createNestApplication<NestExpressApplication>({
+    logger: process.env.E2E_LOGS ? undefined : false,
+  });
   configureApp(app);
   await app.init();
   registerNotFoundFallback(app);
