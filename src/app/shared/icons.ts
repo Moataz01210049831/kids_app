@@ -1,5 +1,10 @@
 import { addIcons } from 'ionicons';
 import {
+  keyOutline,
+  closeCircleOutline,
+  flagOutline,
+  shieldOutline,
+  checkmarkCircleOutline,
   add,
   alertCircleOutline,
   arrowBack,
@@ -66,6 +71,11 @@ import {
 /** Registers every icon the app uses once, so shared components can take icons by name. */
 export function registerAppIcons(): void {
   addIcons({
+    keyOutline,
+    closeCircleOutline,
+    flagOutline,
+    shieldOutline,
+    checkmarkCircleOutline,
     add,
     alertCircleOutline,
     arrowBack,

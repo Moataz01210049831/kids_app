@@ -186,6 +186,11 @@
   color: t.$color-notice-text;
 }
 
+.badge--private {
+  background: #ece8f7;
+  color: #5b4a8a;
+}
+
 .badge--approved {
   background: #e3f6e7;
   color: #1d7a33;
@@ -219,4 +224,46 @@
     height: 100%;
     object-fit: cover;
   }
+}
+
+/* ---------- Publication actions ---------- */
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+
+  .act {
+    flex: 1 1 auto;
+    padding-inline: 14px;
+  }
+}
+
+.act--yes {
+  border-color: #6cc287;
+  background: #effaf2;
+  color: #1d7a33;
+}
+
+.act--ghost {
+  flex: 0 0 auto !important;
+  border-color: t.$color-border;
+  background: t.$color-white;
+  color: t.$color-text-muted;
+}
+
+.reactions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: #d63445;
+  font-size: 13px;
+  font-weight: t.$font-weight-black;
+}
+
+.reason {
+  margin: 8px 0 0;
+  color: t.$color-text-muted;
+  font-size: 13px;
 }

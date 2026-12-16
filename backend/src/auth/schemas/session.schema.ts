@@ -43,6 +43,10 @@ export class Session {
   @Prop({ type: SchemaTypes.ObjectId, default: null })
   childId: Types.ObjectId | null;
 
+  /** Closed beta: the account had redeemed an invitation code when this session started. */
+  @Prop({ type: Boolean, default: false })
+  betaAccess: boolean;
+
   /** Last parent activity; the parent area locks after PARENT_IDLE_LOCK_MINUTES without any. */
   @Prop({ type: Date, default: null })
   parentActiveAt: Date | null;

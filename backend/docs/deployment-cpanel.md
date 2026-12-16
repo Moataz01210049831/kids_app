@@ -52,6 +52,8 @@ cPanel → **Setup Node.js App** → **Create Application**:
 | `SWAGGER_ENABLED` | `false` (or `true` with the two variables below) |
 | `SWAGGER_USER` / `SWAGGER_PASSWORD` | only when Swagger is enabled; password ≥ 12 characters |
 | `ARTWORK_STORAGE_PATH` | `/home/<user>/creativity-data/artworks` (required, see Artworks) |
+| `INVITE_CODE_HASHES` | hashes of the invitation codes (required for the closed beta, see Phase 5) |
+| `OPERATOR_KEY_HASH` | sha256 of the operator key (see Phase 5); unset = operator endpoints off |
 
 Do **not** set `PORT`; the hosting provides it. `JWT_ISSUER` and `JWT_AUDIENCE` have safe defaults.
 
@@ -342,6 +344,165 @@ New indexes on `artworks` are created automatically: `child_gallery`, `parent_ga
 
 **Release note:** the zip still has no `node_modules`. **Run NPM Install** on the server fetches the Linux
 build of `sharp`. Never upload a `node_modules` folder from Windows.
+
+## Publication, Explore and closed beta (Phase 5)
+
+Children can ask to share an artwork in **Explore**. Only a parent's approval publishes it. Other children
+see it by nickname and predefined avatar only (never age, date of birth, family or parent details) and can
+send predefined encouragements (no comments, no likes or saves, no free text anywhere).
+
+### Lifecycle
+
+```
+private ──child asks──▶ pending ──parent approves──▶ published ──parent / operator──▶ unpublished
+   ▲                      │  └──parent rejects (reason)──▶ rejected                        │
+   └──child withdraws─────┘                                                                │
+rejected / unpublished ──child asks again──▶ pending  (not when the operator blocked it) ◀─┘
+```
+
+- **Approval publishes at once**. It needs the privacy notice: the parent ticks that the image, title and
+  description have no personal photos, full names, phones, addresses, school names or other identifying
+  information (`acknowledgedNotice: true`, `noticeVersion`).
+- **Every decision names `revision` and `contentVersion`** as the parent saw them. If the child edited
+  the artwork, or another decision happened first, the server answers `409 content_changed` /
+  `stale_decision` and the app reloads the artwork. An old decision can never override a newer one.
+- **Editing published or pending content** takes it out of Explore and back to `pending`.
+- **Rejections** use predefined reasons (`unclear_image`, `personal_info`, `not_suitable`,
+  `needs_finishing`). The child reads a kind sentence for each one.
+- **History** (last 100 transitions: who, when, from/to, reason, notice version) is written in the same
+  atomic update as the state, so a crash can never leave state and history out of step.
+- **Rate limit**: `PUBLICATION_REQUESTS_PER_HOUR` (default 5) requests per child per hour → `429`.
+- **The operator lock** (`blocked`) keeps an artwork out of Explore; neither the child nor the parent can
+  publish it again until the operator restores it.
+
+### Who sees what
+
+| | Sees |
+|---|---|
+| The artist (child) | own artworks in every state, the rejection reason, counts of encouragements |
+| Siblings / other families' children | published artworks only, nickname + avatar, counts, which encouragements *they* sent |
+| The parent | all their children's artworks, states, history, counts; publishes, rejects, unpublishes, deletes |
+| The operator (Postman) | reported artworks: title, state, nickname, report counts and reasons, the image. Never who reported |
+
+Every Explore read (feed, details, image, thumbnail, reactions) also checks the artist's child record
+itself, so a deactivated or deleted child's artworks disappear at once (`404`).
+
+### Endpoints (under `/creativity-api/v1`)
+
+| Who | Method and path | |
+|---|---|---|
+| child | `POST /child-session/artworks/:id/publication-request` | ask to publish |
+| child | `DELETE /child-session/artworks/:id/publication-request` | withdraw a pending request |
+| parent | `GET /artworks?state=pending\|published\|...` | the approvals list |
+| parent | `GET /artworks/summary/publication` | per-child counts by state and encouragements received |
+| parent | `POST /artworks/:id/approve` | `{revision, contentVersion, acknowledgedNotice: true, noticeVersion: 1}` |
+| parent | `POST /artworks/:id/reject` | `{revision, contentVersion, reason}` |
+| parent | `POST /artworks/:id/unpublish` | out of Explore at once |
+| parent | `GET /artworks/:id/history` | publication history |
+| child | `GET /explore/artworks?sort=recent\|popular&category=&q=&cursor=&limit=` | Explore feed (server search in titles) |
+| child | `GET /explore/artworks/:id`, `/:id/image`, `/:id/thumbnail` | details and images (`private, no-store`) |
+| child | `PUT` / `DELETE /explore/artworks/:id/reactions/:type` | `love, colors, star, artist, wow, keep-going` |
+| child | `POST /explore/artworks/:id/report` | `{reason}`: `inappropriate, personal_info, scary, not_artwork, other`. Also hides it for that child. 10 per day |
+| child | `POST` / `DELETE /explore/artworks/:id/hide` | "don't show me this" (500 per child) |
+| operator | `GET /operator/reports?limit=50` | most-reported first |
+| operator | `GET /operator/artworks/:id/image` | look at a reported image |
+| operator | `POST /operator/artworks/:id/remove` | emergency removal: unpublished and blocked |
+| operator | `POST /operator/artworks/:id/restore` | lifts the block (stays unpublished) |
+
+Postman: [postman/phase5.postman_collection.json](postman/phase5.postman_collection.json).
+
+### Closed beta: invitation codes
+
+While invites are required (production default), registration needs a valid code, and **older accounts
+must enter one once at their next login** (existing sessions answer `401 beta_access_required`, the app
+signs out and the login screen asks for the code). After that the account is marked (`betaAccessAt`) and
+never asked again.
+
+1. On your computer: `cd backend && npm run invite:hash -- --generate`. It prints a code like
+   `K7QM-2XRP-9TWA` and its hash. Send the **code** to the invited family (privately). Put only the
+   **hash** in cPanel.
+2. cPanel → Setup Node.js App → `INVITE_CODE_HASHES` = the hash (several hashes: comma-separated, e.g.
+   one code per family or per wave) → **Restart**.
+3. **Rotate**: generate a new code, replace (or add) its hash, Restart. No new APK; codes are never in the
+   app. Removing a hash stops new registrations with that code; accounts already admitted stay admitted.
+
+Codes are compared without spaces or dashes and case-insensitively. 5 wrong codes from one IP in 15
+minutes → `429 invite_code_throttled` (in memory, per process).
+
+### Operator key (safety without a dashboard)
+
+1. `cd backend && npm run operator:key`. Keep the **key** in your password manager.
+2. cPanel → `OPERATOR_KEY_HASH` = the printed sha256 → Restart.
+3. In Postman, set the collection variable `operatorKey`. Requests send it as the `X-Operator-Key` header.
+
+Without the variable, or with a wrong key, the operator endpoints answer `404` (as if they did not exist).
+They are not in Swagger and are limited to 30 requests per minute.
+
+**Routine**: check `GET /operator/reports` daily during the beta. For anything unsafe, `remove` first
+(immediate), then look closer. Tell the family when appropriate.
+
+### Migration (automatic, at startup)
+
+No manual step. At the first start of the new version:
+
+- Every Phase 4 artwork gets `publication.state = private` with empty history and zero encouragements;
+  the reserved Phase 4 fields (`visibility`, `parentApproval`, `moderation`) are removed. It is
+  idempotent and runs only for artworks without a publication state.
+- New collections and indexes are created: `artwork_reactions` (unique per artwork + child + type),
+  `artwork_reports` (one per artwork + child), `artwork_hides`, plus partial indexes on published
+  artworks for the Explore sorts.
+- Nothing becomes public by itself: no artwork is published without a new request and approval.
+
+`npm run artworks:reconcile` now also:
+
+- repairs the artists' active flag on artworks from the children records (`childActiveRepaired`);
+- deletes reactions, reports and hides of artworks or children that no longer exist
+  (`orphanReactions`, `orphanReports`);
+- recounts every artwork's encouragements from the reactions collection, which is the source of truth
+  (`recounted`).
+
+### Deploying Phase 5
+
+1. **Back up first** (files and database, see *Backups and restore* above).
+2. On your computer: `npm ci && npm run test:all && npm run package`.
+3. Create the invitation hash(es) and the operator key (above); add `INVITE_CODE_HASHES` and
+   `OPERATOR_KEY_HASH` in cPanel. `PUBLICATION_REQUESTS_PER_HOUR` is optional.
+4. Upload and extract the zip over the app (replace `dist/`), **Run NPM Install**, **Restart**.
+5. Check `stderr.log` for "Migrated N artworks to the publication lifecycle" (only if there were
+   artworks), then `GET /health/ready`.
+6. **Sharp check**: upload one image from the APK. If it fails with `503`, read `stderr.log`
+   (`sharp` load errors name the missing library) and see the Phase 4 server check.
+7. Run `npm run artworks:reconcile` once.
+8. Install the new APK; sign in (older accounts: with an invitation code).
+
+### Rollback
+
+1. Setup Node.js App → **Stop**.
+2. Put back the previous release's `dist/` (keep the previous zip until Phase 5 is accepted).
+3. **Start**. The Phase 4 code does not read the new fields or collections, and nothing is deleted.
+   The migration removed the unused Phase 4 fields (`visibility`, `parentApproval`, `moderation`); they
+   were only labels then. This path was not tested on a migrated database: if it matters, try it first on a
+   copy (`mongorestore` into a test database).
+4. Install the previous APK.
+5. Only if data must also go back: restore the backup from step 1 (this loses everything since). To roll
+   forward again later, just redeploy Phase 5; the migration is idempotent.
+
+### Limitations (closed beta)
+
+- **No remote revocation**: an image a child already saw cannot be erased from that device. Images are
+  sent `private, no-store`, kept only in memory as object URLs and released on unpublish, sign-out,
+  child switch and when the server answers `404`; Explore is re-checked on screen entry and app resume.
+- **Encouragement counts are eventually consistent**: the reactions collection is authoritative and the
+  counts on the artwork follow it within one request. After a crash in between, `artworks:reconcile`
+  recounts them.
+- **Popular paging**: counts can change while a child scrolls, so "popular" pages may rarely repeat or skip
+  an item (the app removes duplicates). "Recent" paging is stable.
+- **Notifications are local**: the child sees changes (published, rejected with reason, unpublished,
+  removed) when the app loads their first gallery page. No push notifications.
+- **In-memory limits** (invite failures, request throttles) are per Node process and reset on restart.
+- **Search** is a case-insensitive title match (no Arabic stemming), limited to 40 characters.
+- **The operator** works through Postman only; there is no moderation dashboard or automatic image
+  scanning. Reports are reviewed by a person.
 
 ## HTTPS
 

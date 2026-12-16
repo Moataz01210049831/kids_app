@@ -12,7 +12,12 @@
       @if (request.isLoading() && !request.hasValue()) {
       <app-state-view kind="loading" title="نحضّر الرسمة..." />
       } @else if (notFound()) {
-      <app-state-view kind="empty" icon="images-outline" title="لم نجد هذه الرسمة" message="ربما تم حذفها" />
+      <app-state-view
+        kind="empty"
+        icon="images-outline"
+        title="لم نجد هذه الرسمة"
+        message="ربما حُذفت أو لم تعد منشورة"
+      />
       } @else if (request.error()) {
       <app-state-view
         kind="error"
@@ -22,24 +27,18 @@
       />
       } @else if (artwork(); as art) {
       <div class="media">
-        @if (art.imageUrl) {
-        <img class="media__img" [src]="art.imageUrl" [alt]="art.title" />
-        } @else {
         <app-artwork-image class="media__img" [artwork]="art" variant="image" [alt]="art.title" />
-        }
         <button type="button" class="media__expand" aria-label="عرض الرسمة بحجم كامل" (click)="openViewer()">
           <ion-icon name="expand-outline" aria-hidden="true" />
         </button>
       </div>
 
-      @if (isPrivate()) {
-      <app-notice class="pending" icon="lock-closed-outline"
-        >رسمة خاصة في معرضك، لا يراها غيرك أنت وولي أمرك.</app-notice
-      >
-      } @else if (!isPublished()) { @let badge = statusBadge(art);
-      <app-notice class="pending" [icon]="badge.icon">
-        {{ badge.label }}. @if (art.review.rejectionReason; as reason) { {{ reason }} } @else if (badge.tone ===
-        'pending') { لن يراها أحد قبل الموافقة. }
+      @if (badge(); as b) {
+      <app-notice class="pending" [icon]="b.icon">
+        {{ b.label }}. @switch (art.publication?.state) { @case ('private') { لا يراها غيرك أنت وولي أمرك. } @case
+        ('pending') { لن يراها أحد قبل موافقة ولي أمرك. } @case ('published') { يراها الأطفال باسمك المستعار فقط. }
+        @case ('rejected') { {{ rejectionText() }} } @case ('unpublished') { @if (art.publication?.blocked) { لا يمكن
+        نشرها مرة أخرى. } @else { هي الآن في معرضك فقط. } } }
       </app-notice>
       }
 
@@ -47,81 +46,80 @@
         <img class="info__avatar" [src]="artistAvatar()?.src" alt="" [style.background]="artistAvatar()?.tint" />
         <div class="info__text">
           <h2 class="info__title">{{ art.title }}</h2>
-          <p class="info__by">✏️ بواسطة: <strong>{{ art.artist.name }}</strong></p>
+          <p class="info__by">✏️ بواسطة: <strong>{{ isOwn() ? 'أنت' : art.artist.name }}</strong></p>
         </div>
-        @if (!isPrivate()) {
+        @if (isShared()) {
         <p class="info__likes">
-          <span>{{ art.likes }} إعجابًا</span>
+          <span>{{ art.reactions.total }} تشجيعًا</span>
           <ion-icon name="heart" aria-hidden="true" />
         </p>
         }
       </div>
 
-      @if (isPrivate()) {
+      @if (isOwn()) {
       <div class="actions">
-        <app-button icon="create-outline" [disabled]="busy()" (pressed)="edit()">تعديل</app-button>
+        @if (canRequest()) {
+        <app-button icon="paper-plane-outline" [disabled]="busy()" (pressed)="requestPublication()">
+          اطلب نشرها
+        </app-button>
+        } @else if (isPending()) {
+        <app-button variant="outline" icon="close-circle-outline" [disabled]="busy()" (pressed)="withdrawPublication()">
+          إلغاء طلب النشر
+        </app-button>
+        }
+        <app-button variant="outline" icon="create-outline" [disabled]="busy()" (pressed)="edit()">تعديل</app-button>
         <app-button variant="outline" icon="trash-outline" [disabled]="busy()" (pressed)="remove()">حذف</app-button>
-      </div>
-      } @if (isPublished()) {
-      <div class="actions">
-        <app-button [icon]="liked() ? 'heart' : 'heart-outline'" [attr.aria-pressed]="liked()" (pressed)="toggleLike()">
-          {{ liked() ? 'أعجبتني' : 'أعجبني' }}
-        </app-button>
-        <app-button
-          variant="outline"
-          [icon]="saved() ? 'bookmark' : 'bookmark-outline'"
-          [attr.aria-pressed]="saved()"
-          (pressed)="toggleSave()"
-        >
-          {{ saved() ? 'محفوظة' : 'حفظ' }}
-        </app-button>
       </div>
       } @if (art.description) {
       <section class="box">
         <h3 class="box__title"><ion-icon name="document-text-outline" aria-hidden="true" /> وصف الرسمة</h3>
         <p class="box__text">{{ art.description }}</p>
       </section>
-      } @if (isPublished()) {
+      } @if (isShared()) {
       <section class="cheers" aria-labelledby="cheers-title">
         <h3 id="cheers-title" class="cheers__title">
-          <ion-icon name="chatbubbles-outline" aria-hidden="true" /> التشجيعات ({{ reactions().length }})
+          <ion-icon name="chatbubbles-outline" aria-hidden="true" /> التشجيعات ({{ art.reactions.total }})
         </h3>
 
-        @for (r of reactions(); track r.id) {
-        <div class="cheer">
-          <img
-            class="cheer__avatar"
-            [src]="avatarById(r.avatarId).src"
-            alt=""
-            [style.background]="avatarById(r.avatarId).tint"
-          />
-          <div class="cheer__body">
-            <p class="cheer__head"><strong>{{ r.childName }}</strong> <span>{{ r.createdAt | timeAgo }}</span></p>
-            <p class="cheer__text">{{ reactionById(r.reactionId).label }} {{ reactionById(r.reactionId).emoji }}</p>
-          </div>
-        </div>
-        } @empty {
-        <p class="cheers__empty">كن أول من يشجّع هذا الفنان الصغير!</p>
-        }
-
-        <!-- Safe reactions only: no free-text comments -->
-        <div class="react" role="group" aria-label="أرسل تشجيعًا">
+        <!-- Safe reactions only: no free-text comments, and never who sent them -->
+        <div class="react" role="group" aria-label="التشجيعات">
+          @if (canReact()) {
           <p class="react__hint"><ion-icon name="happy-outline" aria-hidden="true" /> اختر تشجيعًا لطيفًا أو أكثر</p>
+          } @else if (art.reactions.total === 0) {
+          <p class="cheers__empty">لم تصل تشجيعات بعد.</p>
+          }
           <div class="react__list">
-            @for (option of reactionOptions; track option.id) {
+            @for (option of reactionCounts(); track option.id) { @if (canReact()) {
             <button
               type="button"
               class="react__chip"
-              [class.react__chip--on]="myReactions().includes(option.id)"
-              [attr.aria-pressed]="myReactions().includes(option.id)"
-              (click)="sendReaction(option.id)"
+              [class.react__chip--on]="option.mine"
+              [attr.aria-pressed]="option.mine"
+              [disabled]="busy()"
+              (click)="toggleReaction(option.id)"
             >
-              <span aria-hidden="true">{{ option.emoji }}</span> {{ option.label }}
+              <span aria-hidden="true">{{ option.emoji }}</span> {{ option.label }} @if (option.count) {
+              <b class="react__count">{{ option.count }}</b>
+              }
             </button>
-            }
+            } @else if (option.count) {
+            <span class="react__chip">
+              <span aria-hidden="true">{{ option.emoji }}</span> {{ option.label }}
+              <b class="react__count">{{ option.count }}</b>
+            </span>
+            } }
           </div>
         </div>
       </section>
+      } @if (canReact()) {
+      <div class="safety">
+        <button type="button" class="safety__btn" [disabled]="busy()" (click)="hide()">
+          <ion-icon name="eye-off-outline" aria-hidden="true" /> لا أريد رؤيتها
+        </button>
+        <button type="button" class="safety__btn safety__btn--report" [disabled]="busy()" (click)="report()">
+          <ion-icon name="flag-outline" aria-hidden="true" /> إبلاغ
+        </button>
+      </div>
       } }
     </div>
   </div>

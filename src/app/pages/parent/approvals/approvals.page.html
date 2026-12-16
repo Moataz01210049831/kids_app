@@ -2,7 +2,7 @@
   <div class="page">
     <app-page-header
       title="رسومات أطفالي"
-      subtitle="كل رسومات أطفالك خاصة: لا يراها أحد غيرك وغير صاحبها."
+      subtitle="لا تظهر أي رسمة في الاستكشاف قبل موافقتك."
       [backHref]="dashboardRoute"
     />
 
@@ -10,8 +10,16 @@
     <p class="usage">المساحة المستخدمة: {{ u.used }} من {{ u.limit }} م.ب</p>
     }
 
+    <ion-segment class="tabs" [value]="tab()" (ionChange)="onTabChange($event.detail.value)">
+      @for (t of tabs; track t.id) {
+      <ion-segment-button [value]="t.id">
+        <ion-label>{{ t.label }}@if (t.id === 'pending' && pendingCount()) { ({{ pendingCount() }}) }</ion-label>
+      </ion-segment-button>
+      }
+    </ion-segment>
+
     <section class="list" aria-live="polite">
-      @if (loader.isLoading()) {
+      @if (loader.isLoading() && !items().length) {
       <app-state-view kind="loading" title="نحضّر الرسومات..." />
       } @else if (loader.error()) {
       <app-state-view
@@ -25,15 +33,13 @@
         [artwork]="art"
         [busy]="actions.busyId() === art.id"
         (preview)="actions.preview(art)"
+        (approve)="actions.approve(art)"
+        (reject)="actions.reject(art)"
+        (unpublish)="actions.unpublish(art)"
         (remove)="actions.remove(art)"
       />
       } @empty {
-      <app-state-view
-        kind="empty"
-        icon="images-outline"
-        title="لا توجد رسومات بعد"
-        message="تظهر هنا رسومات أطفالك بعد أن يحفظوها."
-      />
+      <app-state-view kind="empty" icon="images-outline" [title]="emptyText().title" [message]="emptyText().message" />
       } @if (hasMore()) {
       <app-button class="more" variant="outline" [loading]="loadingMore()" (pressed)="loadMore()">
         عرض المزيد

@@ -10,13 +10,31 @@ import type { AppConfigService } from '../config/app-config';
 import { NodeEnv } from '../config/env.validation';
 import { UsersModule } from '../users/users.module';
 
-import { Artwork, ArtworkSchema, Counter, CounterSchema } from './artwork.schema';
+import {
+  Artwork,
+  ArtworkHide,
+  ArtworkHideSchema,
+  ArtworkReaction,
+  ArtworkReactionSchema,
+  ArtworkReport,
+  ArtworkReportSchema,
+  ArtworkSchema,
+  Counter,
+  CounterSchema,
+} from './artwork.schema';
 import { ArtworksSweeper } from './artworks-sweeper.service';
 import { ChildArtworksController, ParentArtworksController } from './artworks.controller';
 import { ArtworksService, PROCESSING_QUEUE } from './artworks.service';
+import { ExploreController } from './explore/explore.controller';
+import { ExploreService } from './explore/explore.service';
 import { DEFAULT_IMAGE_LIMITS, IMAGE_LIMITS, ImageProcessor } from './images/image-processor';
 import { ProcessingQueue } from './images/processing-queue';
 import { SharpImageProcessor } from './images/sharp-image-processor';
+import { OperatorKeyGuard } from './operator/operator-key.guard';
+import { OperatorController } from './operator/operator.controller';
+import { ChildPublicationController, ParentPublicationController } from './publication/publication.controller';
+import { PublicationService } from './publication/publication.service';
+import { ArtworkSocialService } from './social/artwork-social.service';
 import { ArtworkStorage } from './storage/artwork-storage';
 import { LocalDiskArtworkStorage, storagePathProblem } from './storage/local-disk-artwork-storage';
 
@@ -36,6 +54,9 @@ export function resolveStoragePath(config: AppConfigService): string {
     MongooseModule.forFeature([
       { name: Artwork.name, schema: ArtworkSchema },
       { name: Counter.name, schema: CounterSchema },
+      { name: ArtworkReaction.name, schema: ArtworkReactionSchema },
+      { name: ArtworkReport.name, schema: ArtworkReportSchema },
+      { name: ArtworkHide.name, schema: ArtworkHideSchema },
     ]),
     // No storage option = multer's memory storage: no temp files to clean, and the size limit stops
     // reading as soon as it is passed.
@@ -52,7 +73,14 @@ export function resolveStoragePath(config: AppConfigService): string {
       }),
     }),
   ],
-  controllers: [ChildArtworksController, ParentArtworksController],
+  controllers: [
+    ChildPublicationController,
+    ParentPublicationController,
+    ChildArtworksController,
+    ParentArtworksController,
+    ExploreController,
+    OperatorController,
+  ],
   providers: [
     { provide: IMAGE_LIMITS, useValue: DEFAULT_IMAGE_LIMITS },
     { provide: ImageProcessor, useClass: SharpImageProcessor },
@@ -81,7 +109,11 @@ export function resolveStoragePath(config: AppConfigService): string {
     },
     ArtworksService,
     ArtworksSweeper,
+    ArtworkSocialService,
+    PublicationService,
+    ExploreService,
+    OperatorKeyGuard,
   ],
-  exports: [ArtworksService, ArtworkStorage, ArtworksSweeper],
+  exports: [ArtworksService, ArtworkStorage, ArtworksSweeper, ArtworkSocialService],
 })
 export class ArtworksModule {}

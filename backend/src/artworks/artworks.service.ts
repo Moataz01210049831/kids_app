@@ -234,7 +234,9 @@ export class ArtworksService implements OnModuleInit {
   async syncChildActive(): Promise<number> {
     const inactive = await this.children.inactiveChildIds();
     const [off, on] = await Promise.all([
-      this.artworks.updateMany({ childId: { $in: inactive }, childActive: true }, { $set: { childActive: false } }).exec(),
+      this.artworks
+        .updateMany({ childId: { $in: inactive }, childActive: true }, { $set: { childActive: false } })
+        .exec(),
       this.artworks
         .updateMany({ childId: { $nin: inactive }, childActive: false }, { $set: { childActive: true } })
         .exec(),
@@ -507,6 +509,7 @@ export class ArtworksService implements OnModuleInit {
     const artwork = await this.artworks
       .findOneAndUpdate(this.ownedFilter(scope, artworkId), editPipeline(content, scope.childId ? 'child' : 'parent'), {
         returnDocument: 'after',
+        updatePipeline: true,
       })
       .exec();
     if (!artwork) throw artworkNotFound();

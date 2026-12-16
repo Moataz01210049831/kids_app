@@ -5,7 +5,7 @@ import { APP_ROUTES } from '../../../core/constants/app-brand';
 import { ParentReviewService } from '../../../core/services/parent-review.service';
 import { ChildProfileCardComponent, PageHeaderComponent, StatCardComponent, StateViewComponent } from '../../../shared';
 
-/** Children's activity. TODO: weekly/monthly charts once the reports API and design exist. */
+/** Children's activity from the API: artworks, what is shared, and reactions received. */
 @Component({
   selector: 'app-reports',
   imports: [IonContent, ChildProfileCardComponent, PageHeaderComponent, StatCardComponent, StateViewComponent],
@@ -17,13 +17,11 @@ export class ReportsPage {
   private readonly review = inject(ParentReviewService);
 
   protected readonly dashboardRoute = APP_ROUTES.parentDashboard;
-  protected readonly loader = resource({ loader: () => this.review.load() });
+  protected readonly loader = resource({ loader: () => this.review.load('all') });
   protected readonly summaries = this.review.childSummaries;
   protected readonly stats = this.review.stats;
   /** Largest value, to scale the bars. */
-  protected readonly max = computed(() =>
-    Math.max(1, ...this.summaries().map((s) => Math.max(s.published + s.pending, s.reactions))),
-  );
+  protected readonly max = computed(() => Math.max(1, ...this.summaries().map((s) => Math.max(s.total, s.reactions))));
 
   protected percent(value: number): number {
     return Math.round((value / this.max()) * 100);

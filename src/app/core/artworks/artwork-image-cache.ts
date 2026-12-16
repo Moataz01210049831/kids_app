@@ -1,6 +1,12 @@
 import { Injectable, effect, inject, untracked } from '@angular/core';
 
-import { ARTWORK_REPOSITORY, ArtworkError, type ArtworkImageVariant } from '../repositories/artwork.repository';
+import type { Artwork, ArtworkSource } from '../models';
+import {
+  ARTWORK_REPOSITORY,
+  ArtworkError,
+  type ArtworkAudience,
+  type ArtworkImageVariant,
+} from '../repositories/artwork.repository';
 
 import { ArtworkSession } from './artwork-session';
 
@@ -13,9 +19,11 @@ interface Entry {
 }
 
 /**
- * Private artwork images as object URLs. The bytes are fetched with the session's token (never a URL
- * carrying a token) and kept in memory only, never on disk. Everything is revoked when the scope
- * (account, mode, child) changes, and a fetch that finishes after a change is thrown away.
+ * Artwork images as object URLs. The bytes are fetched with the session's token (never a URL carrying
+ * a token) and kept in memory only, never on disk. Everything is revoked when the scope (account, mode,
+ * child) changes, and a fetch that finishes after a change is thrown away. Explore images are also
+ * forgotten as soon as the artwork stops being shared (see ExploreStore). Images that were already
+ * shown on a device can't be taken back remotely; this only stops showing them from now on.
  */
 @Injectable({ providedIn: 'root' })
 export class ArtworkImageCache {
@@ -33,11 +41,14 @@ export class ArtworkImageCache {
   }
 
   /** An object URL for the image. Throws ArtworkError (e.g. not-found, session-expired). */
-  url(artworkId: string, variant: ArtworkImageVariant): Promise<string> {
-    const audience = this.session.audience();
-    if (!audience) return Promise.reject(new ArtworkError('session-expired'));
+  url(artwork: Pick<Artwork, 'id' | 'source'>, variant: ArtworkImageVariant): Promise<string> {
+    const audience = audienceFor(artwork.source);
+    if (!audience || this.session.audience() !== (audience === 'parent' ? 'parent' : 'child')) {
+      return Promise.reject(new ArtworkError('session-expired'));
+    }
+    const artworkId = artwork.id;
     this.syncScope();
-    const key = `${variant}|${artworkId}`;
+    const key = `${audience}|${variant}|${artworkId}`;
     const existing = this.entries.get(key);
     if (existing) {
       // Most recently used goes last.
@@ -64,9 +75,11 @@ export class ArtworkImageCache {
     return entry.url;
   }
 
-  /** After a deletion: releases both images of the artwork. */
+  /** After a deletion, or when an artwork is no longer shared: releases all its images. */
   forget(artworkId: string): void {
-    for (const variant of ['image', 'thumbnail'] as const) this.release(`${variant}|${artworkId}`);
+    for (const key of [...this.entries.keys()]) {
+      if (key.endsWith(`|${artworkId}`)) this.release(key);
+    }
   }
 
   get size(): number {
@@ -95,5 +108,18 @@ export class ArtworkImageCache {
     const entry = this.entries.get(key);
     this.entries.delete(key);
     if (entry?.objectUrl) URL.revokeObjectURL(entry.objectUrl);
+  }
+}
+
+function audienceFor(source: ArtworkSource): ArtworkAudience | null {
+  switch (source) {
+    case 'own':
+      return 'child';
+    case 'explore':
+      return 'explore';
+    case 'family':
+      return 'parent';
+    default:
+      return null;
   }
 }

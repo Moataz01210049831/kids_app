@@ -1,13 +1,33 @@
 import { InjectionToken } from '@angular/core';
 import type { Observable } from 'rxjs';
 
-import type { ApiArtwork, ApiArtworkPage, ApiArtworkUsage } from '../artworks/artwork-api.types';
-import type { ArtworkCategoryId } from '../models';
+import type {
+  ApiArtwork,
+  ApiArtworkPage,
+  ApiArtworkUsage,
+  ApiExploreArtwork,
+  ApiExplorePage,
+  ApiExploreReactions,
+  ApiPublicationEvent,
+  ApiPublicationSummary,
+  ApiReportResult,
+} from '../artworks/artwork-api.types';
+import type {
+  ArtworkCategoryId,
+  ArtworkSort,
+  PublicationState,
+  ReactionId,
+  RejectionReasonId,
+  ReportReasonId,
+} from '../models';
 
 export type ArtworkImageVariant = 'image' | 'thumbnail';
 
-/** Which API the request goes to: the active child's own artworks, or the parent's view. */
-export type ArtworkAudience = 'child' | 'parent';
+/**
+ * Which API the request goes to: the active child's own artworks, the parent's view of their
+ * children's artworks, or Explore (published artworks, child session).
+ */
+export type ArtworkAudience = 'child' | 'parent' | 'explore';
 
 export interface ArtworkUploadInput {
   title: string;
@@ -20,6 +40,21 @@ export interface ArtworkUploadInput {
 
 export type ArtworkUploadEvent =
   { type: 'progress'; loaded: number; total: number | null } | { type: 'done'; artwork: ApiArtwork };
+
+export interface ExploreQuery {
+  sort: ArtworkSort;
+  category?: ArtworkCategoryId | null;
+  /** Title search (server side). */
+  q?: string;
+  cursor?: string | null;
+  limit?: number;
+}
+
+/** A parent decision names the revision and content version the parent saw. */
+export interface PublicationDecision {
+  revision: number;
+  contentVersion: number;
+}
 
 export interface ArtworkChanges {
   title?: string;
@@ -43,6 +78,19 @@ export type ArtworkErrorCode =
   | 'child-unavailable'
   | 'busy'
   | 'unavailable'
+  /** Publication: the artwork is not in a state that allows this (e.g. already decided). */
+  | 'invalid-state'
+  /** Publication: the child changed the artwork after the parent opened it. */
+  | 'content-changed'
+  /** Publication: a newer decision or request happened meanwhile. */
+  | 'stale-decision'
+  /** Publication: removed by the platform; it can't be shared again. */
+  | 'blocked'
+  | 'notice-outdated'
+  /** Too many publication requests in the last hour. */
+  | 'rate-limited'
+  | 'report-limit'
+  | 'own-artwork'
   | 'unknown';
 
 export class ArtworkError extends Error {
@@ -63,10 +111,33 @@ export interface ArtworkRepository {
   updateMine(id: string, changes: ArtworkChanges): Promise<ApiArtwork>;
   removeMine(id: string): Promise<void>;
 
-  listForParent(options?: { childId?: string; cursor?: string | null; limit?: number }): Promise<ApiArtworkPage>;
+  /** The child asks to share an artwork (pending until the parent decides), or takes it back. */
+  requestPublication(id: string): Promise<ApiArtwork>;
+  withdrawPublication(id: string): Promise<ApiArtwork>;
+
+  listForParent(options?: {
+    childId?: string;
+    state?: PublicationState;
+    cursor?: string | null;
+    limit?: number;
+  }): Promise<ApiArtworkPage>;
   getForParent(id: string): Promise<ApiArtwork>;
   removeForParent(id: string): Promise<void>;
   usage(): Promise<ApiArtworkUsage>;
+  /** Publishes now. The parent acknowledged the privacy notice of noticeVersion. */
+  approve(id: string, decision: PublicationDecision, noticeVersion: number): Promise<ApiArtwork>;
+  reject(id: string, decision: PublicationDecision, reason: RejectionReasonId): Promise<ApiArtwork>;
+  unpublish(id: string): Promise<ApiArtwork>;
+  history(id: string): Promise<ApiPublicationEvent[]>;
+  publicationSummary(): Promise<ApiPublicationSummary>;
+
+  /** Explore (child session): published artworks of all families. */
+  explore(query: ExploreQuery): Promise<ApiExplorePage>;
+  exploreDetails(id: string): Promise<ApiExploreArtwork>;
+  react(id: string, reaction: ReactionId): Promise<ApiExploreReactions>;
+  unreact(id: string, reaction: ReactionId): Promise<ApiExploreReactions>;
+  report(id: string, reason: ReportReasonId): Promise<ApiReportResult>;
+  hide(id: string): Promise<void>;
 
   /** The image bytes, fetched with the session's token (never a URL carrying a token). */
   fetchImage(audience: ArtworkAudience, id: string, variant: ArtworkImageVariant): Promise<Blob>;

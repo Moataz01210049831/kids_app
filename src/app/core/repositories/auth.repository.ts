@@ -14,11 +14,15 @@ export interface AuthRegisterInput {
   name: string;
   email: string;
   password: string;
+  /** Closed beta invitation code (checked by the server only; never stored in the app). */
+  inviteCode?: string;
 }
 
 export interface AuthLoginInput {
   email: string;
   password: string;
+  /** Needed once for accounts that have not redeemed an invitation code yet. */
+  inviteCode?: string;
 }
 
 export type AuthErrorCode =
@@ -32,6 +36,9 @@ export type AuthErrorCode =
   | 'session-expired'
   /** The child profile no longer exists or was deactivated. */
   | 'child-unavailable'
+  /** Closed beta: an invitation code is needed (registration, or the first sign-in of older accounts). */
+  | 'invite-required'
+  | 'invalid-invite-code'
   | 'network'
   | 'unknown';
 

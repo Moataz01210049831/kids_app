@@ -1,0 +1,922 @@
+{
+  "info": {
+    "name": "عالم الإبداع — Publication, Explore, Operator (Phase 5)",
+    "description": "Set baseUrl (http://localhost:3000/v1 or https://moatazhelwa.com/creativity-api/v1). parentToken: POST /auth/login → accessToken (in a closed beta, add \"inviteCode\" the first time). childToken: POST /children/:id/session with a *separate* parent login (that call moves the session into child mode). otherChildToken: a child of another family, for Explore. operatorKey: from `npm run operator:key` (never commit it). Run \"Get artwork (parent)\" before approve/reject: it stores revision and contentVersion.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/v1"
+    },
+    {
+      "key": "parentToken",
+      "value": ""
+    },
+    {
+      "key": "childToken",
+      "value": ""
+    },
+    {
+      "key": "otherChildToken",
+      "value": ""
+    },
+    {
+      "key": "operatorKey",
+      "value": ""
+    },
+    {
+      "key": "artworkId",
+      "value": ""
+    },
+    {
+      "key": "revision",
+      "value": "0"
+    },
+    {
+      "key": "contentVersion",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Closed beta",
+      "item": [
+        {
+          "name": "Register with invitation code",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"ولي أمر\",\n  \"email\": \"parent@example.com\",\n  \"password\": \"change-me-123\",\n  \"inviteCode\": \"XXXX-XXXX-XXXX\"\n}"
+            },
+            "description": "403 beta_access_required without a code, 400 invalid_invite_code for a wrong one, 429 invite_code_throttled after 5 wrong codes in 15 minutes."
+          }
+        },
+        {
+          "name": "Login (older account: code needed once)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"parent@example.com\",\n  \"password\": \"change-me-123\",\n  \"inviteCode\": \"XXXX-XXXX-XXXX\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) pm.collectionVariables.set(\"parentToken\", pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Child: publication",
+      "item": [
+        {
+          "name": "Request publication",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{childToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/child-session/artworks/{{artworkId}}/publication-request",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "child-session",
+                "artworks",
+                "{{artworkId}}",
+                "publication-request"
+              ]
+            },
+            "description": "409 invalid_state / publication_blocked; 429 after PUBLICATION_REQUESTS_PER_HOUR."
+          }
+        },
+        {
+          "name": "Withdraw request",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{childToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/child-session/artworks/{{artworkId}}/publication-request",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "child-session",
+                "artworks",
+                "{{artworkId}}",
+                "publication-request"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Parent: approvals",
+      "item": [
+        {
+          "name": "Pending requests",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{parentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/artworks?state=pending&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "artworks"
+              ],
+              "query": [
+                {
+                  "key": "state",
+                  "value": "pending"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get artwork (parent) — stores revision/contentVersion",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{parentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/artworks/{{artworkId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "artworks",
+                "{{artworkId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const p = pm.response.json().publication;",
+                  "  pm.collectionVariables.set(\"revision\", p.revision);",
+                  "  pm.collectionVariables.set(\"contentVersion\", p.contentVersion);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve (publishes now)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{parentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/artworks/{{artworkId}}/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "artworks",
+                "{{artworkId}}",
+                "approve"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revision\": {{revision}},\n  \"contentVersion\": {{contentVersion}},\n  \"acknowledgedNotice\": true,\n  \"noticeVersion\": 1\n}"
+            },
+            "description": "409 content_changed / stale_decision / invalid_state / publication_blocked; 400 notice_outdated."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const p = pm.response.json().publication;",
+                  "  pm.collectionVariables.set(\"revision\", p.revision);",
+                  "  pm.collectionVariables.set(\"contentVersion\", p.contentVersion);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject with reason",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{parentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/artworks/{{artworkId}}/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "artworks",
+                "{{artworkId}}",
+                "reject"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revision\": {{revision}},\n  \"contentVersion\": {{contentVersion}},\n  \"reason\": \"needs_finishing\"\n}"
+            },
+            "description": "reason: unclear_image | personal_info | not_suitable | needs_finishing"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const p = pm.response.json().publication;",
+                  "  pm.collectionVariables.set(\"revision\", p.revision);",
+                  "  pm.collectionVariables.set(\"contentVersion\", p.contentVersion);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unpublish",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{parentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/artworks/{{artworkId}}/unpublish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "artworks",
+                "{{artworkId}}",
+                "unpublish"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const p = pm.response.json().publication;",
+                  "  pm.collectionVariables.set(\"revision\", p.revision);",
+                  "  pm.collectionVariables.set(\"contentVersion\", p.contentVersion);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "History",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{parentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/artworks/{{artworkId}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "artworks",
+                "{{artworkId}}",
+                "history"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Summary per child",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{parentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/artworks/summary/publication",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "artworks",
+                "summary",
+                "publication"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Explore (another child)",
+      "item": [
+        {
+          "name": "Feed — recent",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherChildToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/explore/artworks?sort=recent&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "explore",
+                "artworks"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "recent"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Feed — popular",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherChildToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/explore/artworks?sort=popular&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "explore",
+                "artworks"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "popular"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search titles",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherChildToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/explore/artworks?sort=recent&q=شمس",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "explore",
+                "artworks"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "recent"
+                },
+                {
+                  "key": "q",
+                  "value": "شمس"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Details",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherChildToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/explore/artworks/{{artworkId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "explore",
+                "artworks",
+                "{{artworkId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Thumbnail",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherChildToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/explore/artworks/{{artworkId}}/thumbnail",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "explore",
+                "artworks",
+                "{{artworkId}}",
+                "thumbnail"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Send encouragement",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherChildToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/explore/artworks/{{artworkId}}/reactions/star",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "explore",
+                "artworks",
+                "{{artworkId}}",
+                "reactions",
+                "star"
+              ]
+            },
+            "description": "love | colors | star | artist | wow | keep-going. Repeating it changes nothing."
+          }
+        },
+        {
+          "name": "Take it back",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherChildToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/explore/artworks/{{artworkId}}/reactions/star",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "explore",
+                "artworks",
+                "{{artworkId}}",
+                "reactions",
+                "star"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Report",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherChildToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/explore/artworks/{{artworkId}}/report",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "explore",
+                "artworks",
+                "{{artworkId}}",
+                "report"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"personal_info\"\n}"
+            },
+            "description": "inappropriate | personal_info | scary | not_artwork | other. Also hides it for this child."
+          }
+        },
+        {
+          "name": "Hide",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherChildToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/explore/artworks/{{artworkId}}/hide",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "explore",
+                "artworks",
+                "{{artworkId}}",
+                "hide"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unhide",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherChildToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/explore/artworks/{{artworkId}}/hide",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "explore",
+                "artworks",
+                "{{artworkId}}",
+                "hide"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Operator (X-Operator-Key)",
+      "item": [
+        {
+          "name": "Reported artworks",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "X-Operator-Key",
+                "value": "{{operatorKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/operator/reports?limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "operator",
+                "reports"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "404 when the key is wrong or OPERATOR_KEY_HASH is unset."
+          }
+        },
+        {
+          "name": "View image",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "X-Operator-Key",
+                "value": "{{operatorKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/operator/artworks/{{artworkId}}/image",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "operator",
+                "artworks",
+                "{{artworkId}}",
+                "image"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Emergency removal (unpublish + block)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Operator-Key",
+                "value": "{{operatorKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/operator/artworks/{{artworkId}}/remove",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "operator",
+                "artworks",
+                "{{artworkId}}",
+                "remove"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"reported: personal info\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Restore (unblock, stays unpublished)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "X-Operator-Key",
+                "value": "{{operatorKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/operator/artworks/{{artworkId}}/restore",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "operator",
+                "artworks",
+                "{{artworkId}}",
+                "restore"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

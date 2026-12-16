@@ -1,5 +1,6 @@
 import { NodeEnv, validateEnv } from './env.validation';
 
+const INVITE_HASH = '$scrypt$v=1$ln=15,r=8,p=3$e1CuZ6uc3cc+Ou2aJa4X/g==$CIBONBbha3nFaep9a/k3isG/vybaQT2NvxMMFwqYqV4=';
 const URI = 'mongodb+srv://user:s3cret-pass@cluster0.example.mongodb.net/?retryWrites=true';
 const STORAGE = '/home/example/creativity-data/artworks';
 const SECRET = 'x'.repeat(40);
@@ -71,6 +72,7 @@ describe('validateEnv', () => {
       NODE_ENV: 'production',
       SWAGGER_ENABLED: 'true',
       ARTWORK_STORAGE_PATH: STORAGE,
+      INVITE_CODE_HASHES: INVITE_HASH,
     };
     expect(() => validateEnv(prod)).toThrow(/SWAGGER_USER|SWAGGER_PASSWORD/);
     expect(() => validateEnv({ ...prod, SWAGGER_USER: 'admin', SWAGGER_PASSWORD: 'short' })).toThrow(
@@ -86,6 +88,7 @@ describe('validateEnv', () => {
         MONGODB_URI: URI,
         NODE_ENV: 'production',
         ARTWORK_STORAGE_PATH: STORAGE,
+        INVITE_CODE_HASHES: INVITE_HASH,
       }),
     ).not.toThrow();
   });
@@ -118,5 +121,25 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ MONGODB_URI: URI, JWT_ACCESS_SECRET: SECRET, JWT_ACCESS_TTL_MINUTES: '600' })).toThrow(
       /JWT_ACCESS_TTL_MINUTES/,
     );
+  });
+
+  it('closed beta: invitation hashes are required in production unless invites are switched off', () => {
+    const prod = { JWT_ACCESS_SECRET: SECRET, MONGODB_URI: URI, NODE_ENV: 'production', ARTWORK_STORAGE_PATH: STORAGE };
+    expect(() => validateEnv(prod)).toThrow(/INVITE_CODE_HASHES/);
+    expect(() => validateEnv({ ...prod, INVITE_CODE_HASHES: 'plain-code' })).toThrow(/INVITE_CODE_HASHES/);
+    expect(
+      validateEnv({ ...prod, INVITE_CODE_HASHES: `${INVITE_HASH}, ${INVITE_HASH}` }).INVITE_CODE_HASHES,
+    ).toBeTruthy();
+    expect(validateEnv({ ...prod, INVITE_CODE_REQUIRED: 'false' }).INVITE_CODE_REQUIRED).toBe(false);
+    // Not required outside production.
+    expect(validateEnv({ JWT_ACCESS_SECRET: SECRET, MONGODB_URI: URI }).INVITE_CODE_REQUIRED).toBeUndefined();
+  });
+
+  it('publication limit and operator key hash', () => {
+    const base = { JWT_ACCESS_SECRET: SECRET, MONGODB_URI: URI };
+    expect(validateEnv(base).PUBLICATION_REQUESTS_PER_HOUR).toBe(5);
+    expect(() => validateEnv({ ...base, PUBLICATION_REQUESTS_PER_HOUR: '0' })).toThrow(/PUBLICATION_REQUESTS_PER_HOUR/);
+    expect(() => validateEnv({ ...base, OPERATOR_KEY_HASH: 'secret' })).toThrow(/OPERATOR_KEY_HASH/);
+    expect(validateEnv({ ...base, OPERATOR_KEY_HASH: 'a'.repeat(64) }).OPERATOR_KEY_HASH).toBe('a'.repeat(64));
   });
 });

@@ -7,24 +7,29 @@ import {
   IonSearchbar,
   IonSegment,
   IonSegmentButton,
+  ToastController,
 } from '@ionic/angular';
 
+import { artworkErrorMessage } from '../../../core/artworks/artwork-error-messages';
 import { ARTWORK_CATEGORIES, categoryById } from '../../../core/constants/catalog';
-import type { Artwork, ArtworkCategoryId, ArtworkSort } from '../../../core/models';
-import { ArtworkStore } from '../../../core/state/artwork.store';
-import { ArtworkCardComponent, StateViewComponent, TopBarComponent } from '../../../shared';
+import type { ArtworkCategoryId, ArtworkSort } from '../../../core/models';
+import { ExploreStore } from '../../../core/state/explore.store';
+import { ArtworkCardComponent, ButtonComponent, StateViewComponent, TopBarComponent } from '../../../shared';
 
 const SORTS: readonly { id: ArtworkSort; label: string; icon: string }[] = [
-  { id: 'latest', label: 'الأحدث', icon: 'time-outline' },
-  { id: 'popular', label: 'الأكثر إعجابًا', icon: 'heart-outline' },
-  { id: 'featured', label: 'المميزة', icon: 'star-outline' },
+  { id: 'recent', label: 'الأحدث', icon: 'time-outline' },
+  { id: 'popular', label: 'الأكثر تشجيعًا', icon: 'heart-outline' },
 ];
 
-/** Arabic-friendly search: ignores case, diacritics and hamza/ta-marbuta variants. */
-function normalize(text: string): string {
-  return text.toLowerCase().replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim();
-}
+/** Search texts the server accepts (titles are at most 40 characters). */
+/** Same as the server limit (and the searchbar maxlength in the template). */
+const MAX_QUERY = 40;
 
+/**
+ * Published artworks of all families (server-side search, sort and category). The feed is checked
+ * again on every visit and when the app comes back to the foreground, so artworks that were
+ * unpublished or removed meanwhile disappear.
+ */
 @Component({
   selector: 'app-explore',
   imports: [
@@ -35,6 +40,7 @@ function normalize(text: string): string {
     IonSegment,
     IonSegmentButton,
     ArtworkCardComponent,
+    ButtonComponent,
     StateViewComponent,
     TopBarComponent,
   ],
@@ -43,56 +49,33 @@ function normalize(text: string): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ExplorePage {
-  private readonly store = inject(ArtworkStore);
+  private readonly store = inject(ExploreStore);
   private readonly actionSheets = inject(ActionSheetController);
+  private readonly toasts = inject(ToastController);
 
   protected readonly sorts = SORTS;
   protected readonly query = signal('');
-  protected readonly sort = signal<ArtworkSort>('latest');
+  protected readonly sort = signal<ArtworkSort>('recent');
   protected readonly category = signal<ArtworkCategoryId | null>(null);
   protected readonly categoryLabel = computed(() => {
     const id = this.category();
     return id ? categoryById(id).label : null;
   });
 
-  /** Public (approved) artworks from the mock API. */
-  protected readonly feed = resource({ loader: () => this.store.fetchPublished() });
-
-  protected readonly results = computed<Artwork[]>(() => {
-    if (!this.feed.hasValue()) return [];
-    const q = normalize(this.query());
-    const category = this.category();
-    const list = this.feed
-      .value()
-      .map((a) => this.store.find(a.id) ?? a)
-      .filter((a) => a.status === 'approved')
-      .filter((a) => !category || a.category === category)
-      .filter((a) => !q || normalize(`${a.title} ${a.artist.name}`).includes(q));
-
-    switch (this.sort()) {
-      case 'popular':
-        return [...list].sort((a, b) => b.likes - a.likes);
-      case 'featured':
-        return list.filter((a) => a.featured);
-      default:
-        return [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    }
+  /** Reloads whenever the search, sort or category changes. */
+  protected readonly feed = resource({
+    params: () => ({ sort: this.sort(), category: this.category(), q: this.query().trim().slice(0, MAX_QUERY) }),
+    loader: ({ params }) => this.store.load('explore', params),
   });
+  protected readonly results = computed(() => this.store.items('explore'));
+  protected readonly hasMore = computed(() => this.store.hasMore('explore'));
+  protected readonly loadingMore = signal(false);
 
-  protected readonly isFiltered = computed(
-    () => !!this.query().trim() || !!this.category() || this.sort() === 'featured',
-  );
+  protected readonly isFiltered = computed(() => !!this.query().trim() || !!this.category());
 
-  protected isLiked(id: string): boolean {
-    return this.store.isLiked(id);
-  }
-
-  protected isSaved(id: string): boolean {
-    return this.store.isSaved(id);
-  }
-
-  protected toggleSave(id: string): void {
-    this.store.toggleSave(id);
+  /** Back on the screen: what is shared may have changed. */
+  ionViewWillEnter(): void {
+    if (this.store.loaded('explore')) void this.store.revalidate().catch(() => undefined);
   }
 
   protected onSearch(value: string | null | undefined): void {
@@ -106,7 +89,25 @@ export class ExplorePage {
   protected clearFilters(): void {
     this.query.set('');
     this.category.set(null);
-    this.sort.set('latest');
+    this.sort.set('recent');
+  }
+
+  protected async loadMore(): Promise<void> {
+    if (this.loadingMore()) return;
+    this.loadingMore.set(true);
+    try {
+      await this.store.loadMore('explore');
+    } catch (error) {
+      const toast = await this.toasts.create({
+        message: artworkErrorMessage(error),
+        color: 'danger',
+        duration: 2500,
+        position: 'top',
+      });
+      await toast.present();
+    } finally {
+      this.loadingMore.set(false);
+    }
   }
 
   protected async openFilters(): Promise<void> {

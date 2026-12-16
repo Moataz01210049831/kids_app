@@ -1,20 +1,17 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { IonIcon, ModalController } from '@ionic/angular';
 
+import { REJECTION_REASONS } from '../../core/constants/catalog';
+import type { RejectionReasonId } from '../../core/models';
 import { ButtonComponent } from '../components/button/button.component';
 
-export const REASON_MAX_LENGTH = 150;
-
-/** Kind, ready-made reasons the child will read. */
-const QUICK_REASONS = ['الصورة غير واضحة، جرّب تصويرها مرة أخرى', 'تحتوي على معلومات شخصية', 'غير مناسبة للنشر'];
-
-/** Asks the parent why the artwork is rejected. Dismisses with `{ reason }` and role "confirm". */
+/**
+ * Asks the parent why the artwork is not shared. Predefined reasons only: the child reads a kind,
+ * ready-made explanation (no free text). Dismisses with `{ reason }` and role "confirm".
+ */
 @Component({
   selector: 'app-reject-dialog',
-  imports: [ReactiveFormsModule, MatFormField, MatLabel, MatInput, IonIcon, ButtonComponent],
+  imports: [IonIcon, ButtonComponent],
   templateUrl: './reject-dialog.component.html',
   styleUrl: './dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,22 +23,20 @@ export class RejectDialogComponent {
 
   private readonly modalCtrl = inject(ModalController);
 
-  protected readonly maxLength = REASON_MAX_LENGTH;
-  protected readonly quickReasons = QUICK_REASONS;
-  protected readonly reason = new FormControl('', {
-    nonNullable: true,
-    validators: [Validators.required, Validators.minLength(3), Validators.maxLength(REASON_MAX_LENGTH)],
-  });
+  protected readonly reasons = REJECTION_REASONS;
+  protected readonly reason = signal<RejectionReasonId | null>(null);
+  protected readonly touched = signal(false);
 
-  protected pick(text: string): void {
-    this.reason.setValue(text);
-    this.reason.markAsTouched();
+  protected forChild(): string | null {
+    const id = this.reason();
+    return id ? (this.reasons.find((r) => r.id === id)?.forChild ?? null) : null;
   }
 
   protected submit(): void {
-    this.reason.markAsTouched();
-    if (this.reason.invalid) return;
-    void this.modalCtrl.dismiss({ reason: this.reason.value.trim() }, 'confirm');
+    this.touched.set(true);
+    const reason = this.reason();
+    if (!reason) return;
+    void this.modalCtrl.dismiss({ reason }, 'confirm');
   }
 
   protected cancel(): void {

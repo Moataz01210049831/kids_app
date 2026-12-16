@@ -8,7 +8,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import request from 'supertest';
 
-import { createTestApp } from './create-test-app';
+import { createTestApp, TEST_INVITE_HASH } from './create-test-app';
 
 const BASE = '/creativity-api';
 const SWAGGER_USER = 'docs-admin';
@@ -41,6 +41,8 @@ describe('API (production, database down at startup)', () => {
       NODE_ENV: 'production',
       MONGODB_URI: `mongodb://127.0.0.1:${port}`,
       ARTWORK_STORAGE_PATH: mkdtempSync(path.join(tmpdir(), 'artworks-prod-')),
+      // Closed beta is on by default in production: a test-only invitation hash.
+      INVITE_CODE_HASHES: TEST_INVITE_HASH,
       API_BASE_PATH: BASE,
       CORS_ORIGINS: 'https://localhost',
       SWAGGER_ENABLED: 'true',

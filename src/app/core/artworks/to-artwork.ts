@@ -1,39 +1,61 @@
 import { formatAge } from '../children/age';
-import type { Artwork, ArtworkArtist, ChildProfile } from '../models';
+import type { Artwork, ArtworkArtist, ArtworkSource, ChildProfile } from '../models';
 
-import type { ApiArtwork } from './artwork-api.types';
+import type { ApiArtwork, ApiExploreArtwork } from './artwork-api.types';
 
-/** The child shown on an artwork: name, age and avatar only. */
+/** The family's own child on an artwork: nickname and avatar (the age only in the parent's view). */
 export function artistOf(
   child: Pick<ChildProfile, 'id' | 'nickname' | 'age' | 'avatarId'> | null | undefined,
   childId: string,
+  options: { withAge?: boolean } = {},
 ): ArtworkArtist {
   return {
     childId,
     name: child?.nickname ?? '',
-    age: child ? formatAge(child.age) : '',
+    ...(options.withAge && child ? { age: formatAge(child.age) } : {}),
     avatarId: child?.avatarId ?? 'boy',
   };
 }
 
 /**
- * An API artwork in the app's model. `imageUrl` stays empty: private images are only loaded with the
- * session's token (ArtworkImageComponent). No likes, reactions or publication in this phase.
+ * One of the family's own artworks in the app's model: `own` for the active child, `family` for the
+ * parent's view. Images are only ever loaded with the session's token (ArtworkImageComponent).
  */
-export function toArtwork(api: ApiArtwork, artist: ArtworkArtist): Artwork {
+export function toArtwork(
+  api: ApiArtwork,
+  artist: ArtworkArtist,
+  source: Extract<ArtworkSource, 'own' | 'family'>,
+): Artwork {
   return {
     id: api.id,
     title: api.title,
     description: api.description,
     category: api.category,
-    imageUrl: '',
-    visibility: api.visibility,
+    source,
     image: { width: api.image.width, height: api.image.height },
     artist,
-    likes: 0,
-    status: 'pending_review',
-    review: { parent: api.parentApproval, moderation: api.moderation },
-    featured: false,
+    publication: { ...api.publication },
+    reactions: { counts: { ...(api.reactions?.counts ?? {}) }, total: api.reactions?.total ?? 0, mine: [] },
+    isMine: source === 'own',
     createdAt: api.createdAt,
+    publishedAt: api.publication.publishedAt,
+  };
+}
+
+/** A published artwork from Explore: nickname and avatar only, never an id of the artist or an age. */
+export function fromExplore(api: ApiExploreArtwork): Artwork {
+  return {
+    id: api.id,
+    title: api.title,
+    description: api.description,
+    category: api.category,
+    source: 'explore',
+    image: { width: api.image.width, height: api.image.height },
+    artist: { childId: null, name: api.artist.nickname, avatarId: api.artist.avatarId },
+    publication: null,
+    reactions: { counts: { ...api.reactions.counts }, total: api.reactions.total, mine: [...api.reactions.mine] },
+    isMine: api.isMine,
+    createdAt: api.publishedAt,
+    publishedAt: api.publishedAt,
   };
 }

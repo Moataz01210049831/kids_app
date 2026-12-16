@@ -1,31 +1,40 @@
-import type { Artwork, ArtworkReview, ArtworkStatus } from '../models';
-
-/**
- * Public status from the two independent reviews.
- * Public ("approved") only when the parent approved it AND platform moderation passed it.
- */
-export function artworkStatus(review: ArtworkReview): ArtworkStatus {
-  if (review.parent === 'rejected' || review.moderation === 'flagged') return 'rejected';
-  if (review.parent === 'approved' && review.moderation === 'passed') return 'approved';
-  return 'pending_review';
-}
+import type { Artwork, ArtworkPublication } from '../models';
 
 export interface StatusBadge {
   label: string;
   icon: string;
-  tone: 'pending' | 'approved' | 'rejected';
+  tone: 'private' | 'pending' | 'approved' | 'rejected';
 }
 
-/** What a child/parent sees about where an artwork is in the review process. */
+/** Where an artwork is in sharing, as the child and the parent see it. */
+export function publicationBadge(publication: ArtworkPublication | null): StatusBadge {
+  if (!publication) return { label: 'منشورة', icon: 'checkmark-circle', tone: 'approved' };
+  if (publication.blocked) return { label: 'أُزيلت من الاستكشاف', icon: 'shield-outline', tone: 'rejected' };
+  switch (publication.state) {
+    case 'pending':
+      return { label: 'بانتظار موافقة ولي الأمر', icon: 'hourglass-outline', tone: 'pending' };
+    case 'published':
+      return { label: 'منشورة في الاستكشاف', icon: 'checkmark-circle', tone: 'approved' };
+    case 'rejected':
+      return { label: 'لم يوافق ولي الأمر', icon: 'close-circle', tone: 'rejected' };
+    case 'unpublished':
+      return publication.unpublishedBy === 'operator'
+        ? { label: 'أُزيلت من الاستكشاف', icon: 'shield-outline', tone: 'rejected' }
+        : { label: 'أوقف ولي الأمر نشرها', icon: 'eye-off-outline', tone: 'private' };
+    default:
+      return { label: 'رسمة خاصة', icon: 'lock-closed-outline', tone: 'private' };
+  }
+}
+
 export function statusBadge(artwork: Artwork): StatusBadge {
-  // This phase stores artworks privately (approval and publishing come later).
-  if (artwork.visibility === 'private') return { label: 'رسمة خاصة', icon: 'lock-closed-outline', tone: 'pending' };
-  const { parent, moderation } = artwork.review;
-  if (parent === 'rejected') return { label: 'لم يوافق ولي الأمر', icon: 'close-circle', tone: 'rejected' };
-  if (moderation === 'flagged')
-    return { label: 'لم تجتز مراجعة المحتوى', icon: 'alert-circle-outline', tone: 'rejected' };
-  if (parent === 'pending') return { label: 'بانتظار موافقة ولي الأمر', icon: 'hourglass-outline', tone: 'pending' };
-  if (moderation === 'pending')
-    return { label: 'قيد مراجعة المحتوى', icon: 'shield-checkmark-outline', tone: 'pending' };
-  return { label: 'منشورة', icon: 'checkmark-circle', tone: 'approved' };
+  return publicationBadge(artwork.publication);
+}
+
+/** The child may ask to share it now (the server decides; this only decides which button shows). */
+export function canRequestPublication(publication: ArtworkPublication | null): boolean {
+  return (
+    !!publication &&
+    !publication.blocked &&
+    (publication.state === 'private' || publication.state === 'rejected' || publication.state === 'unpublished')
+  );
 }

@@ -14,9 +14,10 @@
       <div class="search">
         <ion-searchbar
           class="search__bar"
-          placeholder="ابحث عن رسمة أو فنان صغير..."
+          placeholder="ابحث عن رسمة..."
           [value]="query()"
-          [debounce]="250"
+          [debounce]="400"
+          maxlength="40"
           searchIcon="search-outline"
           (ionInput)="onSearch($event.detail.value)"
         />
@@ -45,9 +46,9 @@
         التصنيف: {{ label }}
         <ion-icon name="close-circle" aria-label="إزالة التصفية" />
       </button>
-      } @if (feed.isLoading() && !feed.hasValue()) {
+      } @if (feed.isLoading() && !results().length) {
       <app-state-view kind="loading" title="نحضّر الإبداعات..." />
-      } @else if (feed.error()) {
+      } @else if (feed.error() && !results().length) {
       <app-state-view
         kind="error"
         message="تأكد من الاتصال بالإنترنت ثم حاول مرة أخرى"
@@ -68,15 +69,14 @@
       } } @else {
       <div class="grid">
         @for (art of results(); track art.id) {
-        <app-artwork-card
-          [artwork]="art"
-          [liked]="isLiked(art.id)"
-          [saved]="isSaved(art.id)"
-          (saveToggled)="toggleSave(art.id)"
-        />
+        <app-artwork-card [artwork]="art" />
         }
       </div>
-      }
+      @if (hasMore()) {
+      <app-button class="more" variant="outline" [loading]="loadingMore()" (pressed)="loadMore()"
+        >عرض المزيد</app-button
+      >
+      } }
     </section>
   </div>
 </ion-content>

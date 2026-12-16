@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { catchError, filter, firstValueFrom, from, map, type Observable, switchMap, throwError } from 'rxjs';
 
 import { API_BASE_URL } from '../api/api-config';
+import type { PublicationState, ReactionId, RejectionReasonId, ReportReasonId } from '../models';
 import {
   ArtworkError,
   type ArtworkAudience,
@@ -11,9 +12,29 @@ import {
   type ArtworkRepository,
   type ArtworkUploadEvent,
   type ArtworkUploadInput,
+  type ExploreQuery,
+  type PublicationDecision,
 } from '../repositories/artwork.repository';
 
-import type { ApiArtwork, ApiArtworkPage, ApiArtworkUsage } from './artwork-api.types';
+import type {
+  ApiArtwork,
+  ApiArtworkPage,
+  ApiArtworkUsage,
+  ApiExploreArtwork,
+  ApiExplorePage,
+  ApiExploreReactions,
+  ApiPublicationEvent,
+  ApiPublicationSummary,
+  ApiReportResult,
+} from './artwork-api.types';
+
+const PUBLICATION_CONFLICTS: Record<string, ArtworkError['code']> = {
+  invalid_state: 'invalid-state',
+  content_changed: 'content-changed',
+  stale_decision: 'stale-decision',
+  publication_blocked: 'blocked',
+  child_inactive: 'child-unavailable',
+};
 
 interface ErrorFields {
   code?: string;
@@ -41,11 +62,11 @@ export async function toArtworkError(error: unknown): Promise<ArtworkError> {
     case 0:
       return new ArtworkError('network');
     case 400:
-      return new ArtworkError('invalid-input');
+      return new ArtworkError(code === 'notice_outdated' ? 'notice-outdated' : 'invalid-input');
     case 401:
       return new ArtworkError(code === 'parent_locked' ? 'parent-locked' : 'session-expired');
     case 403:
-      return new ArtworkError('session-expired');
+      return new ArtworkError(code === 'own_artwork' ? 'own-artwork' : 'session-expired');
     case 404:
       return new ArtworkError(code === 'child_not_found' ? 'child-unavailable' : 'not-found');
     case 409:
@@ -54,7 +75,7 @@ export async function toArtworkError(error: unknown): Promise<ArtworkError> {
           scope === 'child' ? 'quota-child' : scope === 'storage' ? 'quota-storage' : 'quota-parent',
         );
       }
-      return new ArtworkError(code === 'child_inactive' ? 'child-unavailable' : 'unknown');
+      return new ArtworkError(PUBLICATION_CONFLICTS[code ?? ''] ?? 'unknown');
     case 413:
       return new ArtworkError('too-large');
     case 415:
@@ -62,6 +83,8 @@ export async function toArtworkError(error: unknown): Promise<ArtworkError> {
     case 422:
       return new ArtworkError(code === 'image_dimensions' ? 'dimensions' : 'corrupt');
     case 429:
+      if (code === 'publication_rate_limited') return new ArtworkError('rate-limited');
+      if (code === 'report_rate_limited') return new ArtworkError('report-limit');
       return new ArtworkError('busy');
     case 503:
       return new ArtworkError(code === 'server_busy' ? 'busy' : 'unavailable');
@@ -124,9 +147,20 @@ export class RestArtworkRepository implements ArtworkRepository {
     await this.call(this.http.delete<void>(`${this.api}/child-session/artworks/${encodeURIComponent(id)}`));
   }
 
-  listForParent(options: { childId?: string; cursor?: string | null; limit?: number } = {}): Promise<ApiArtworkPage> {
+  requestPublication(id: string): Promise<ApiArtwork> {
+    return this.call(this.http.post<ApiArtwork>(`${this.mineUrl(id)}/publication-request`, null));
+  }
+
+  withdrawPublication(id: string): Promise<ApiArtwork> {
+    return this.call(this.http.delete<ApiArtwork>(`${this.mineUrl(id)}/publication-request`));
+  }
+
+  listForParent(
+    options: { childId?: string; state?: PublicationState; cursor?: string | null; limit?: number } = {},
+  ): Promise<ApiArtworkPage> {
     let params = page(options.cursor, options.limit);
     if (options.childId) params = params.set('childId', options.childId);
+    if (options.state) params = params.set('state', options.state);
     return this.call(this.http.get<ApiArtworkPage>(`${this.api}/artworks`, { params }));
   }
 
@@ -142,11 +176,87 @@ export class RestArtworkRepository implements ArtworkRepository {
     return this.call(this.http.get<ApiArtworkUsage>(`${this.api}/artworks/usage`));
   }
 
+  approve(id: string, decision: PublicationDecision, noticeVersion: number): Promise<ApiArtwork> {
+    return this.call(
+      this.http.post<ApiArtwork>(`${this.parentUrl(id)}/approve`, {
+        revision: decision.revision,
+        contentVersion: decision.contentVersion,
+        acknowledgedNotice: true,
+        noticeVersion,
+      }),
+    );
+  }
+
+  reject(id: string, decision: PublicationDecision, reason: RejectionReasonId): Promise<ApiArtwork> {
+    return this.call(
+      this.http.post<ApiArtwork>(`${this.parentUrl(id)}/reject`, {
+        revision: decision.revision,
+        contentVersion: decision.contentVersion,
+        reason,
+      }),
+    );
+  }
+
+  unpublish(id: string): Promise<ApiArtwork> {
+    return this.call(this.http.post<ApiArtwork>(`${this.parentUrl(id)}/unpublish`, null));
+  }
+
+  history(id: string): Promise<ApiPublicationEvent[]> {
+    return this.call(this.http.get<ApiPublicationEvent[]>(`${this.parentUrl(id)}/history`));
+  }
+
+  publicationSummary(): Promise<ApiPublicationSummary> {
+    return this.call(this.http.get<ApiPublicationSummary>(`${this.api}/artworks/summary/publication`));
+  }
+
+  explore(query: ExploreQuery): Promise<ApiExplorePage> {
+    let params = page(query.cursor, query.limit).set('sort', query.sort);
+    if (query.category) params = params.set('category', query.category);
+    const q = query.q?.trim().replace(/\s+/g, ' ');
+    if (q) params = params.set('q', q);
+    return this.call(this.http.get<ApiExplorePage>(`${this.api}/explore/artworks`, { params }));
+  }
+
+  exploreDetails(id: string): Promise<ApiExploreArtwork> {
+    return this.call(this.http.get<ApiExploreArtwork>(this.exploreUrl(id)));
+  }
+
+  react(id: string, reaction: ReactionId): Promise<ApiExploreReactions> {
+    const url = `${this.exploreUrl(id)}/reactions/${encodeURIComponent(reaction)}`;
+    return this.call(this.http.put<ApiExploreReactions>(url, null));
+  }
+
+  unreact(id: string, reaction: ReactionId): Promise<ApiExploreReactions> {
+    const url = `${this.exploreUrl(id)}/reactions/${encodeURIComponent(reaction)}`;
+    return this.call(this.http.delete<ApiExploreReactions>(url));
+  }
+
+  report(id: string, reason: ReportReasonId): Promise<ApiReportResult> {
+    return this.call(this.http.post<ApiReportResult>(`${this.exploreUrl(id)}/report`, { reason }));
+  }
+
+  async hide(id: string): Promise<void> {
+    await this.call(this.http.post<void>(`${this.exploreUrl(id)}/hide`, null));
+  }
+
   fetchImage(audience: ArtworkAudience, id: string, variant: ArtworkImageVariant): Promise<Blob> {
-    const base = audience === 'child' ? 'child-session/artworks' : 'artworks';
+    const base =
+      audience === 'child' ? 'child-session/artworks' : audience === 'explore' ? 'explore/artworks' : 'artworks';
     return this.call(
       this.http.get(`${this.api}/${base}/${encodeURIComponent(id)}/${variant}`, { responseType: 'blob' }),
     );
+  }
+
+  private mineUrl(id: string): string {
+    return `${this.api}/child-session/artworks/${encodeURIComponent(id)}`;
+  }
+
+  private parentUrl(id: string): string {
+    return `${this.api}/artworks/${encodeURIComponent(id)}`;
+  }
+
+  private exploreUrl(id: string): string {
+    return `${this.api}/explore/artworks/${encodeURIComponent(id)}`;
   }
 
   private async call<T>(request: Observable<T>): Promise<T> {

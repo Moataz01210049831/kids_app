@@ -84,24 +84,3 @@
   font-size: 12.5px;
   font-weight: t.$font-weight-bold;
 }
-
-.card__save {
-  @include t.button-reset;
-  position: absolute;
-  top: 12px;
-  inset-inline-end: 12px;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: t.$shadow-soft;
-  color: t.$color-primary-dark;
-  font-size: 18px;
-}
-
-.card__save--on {
-  background: t.$color-primary-dark;
-  color: t.$color-white;
-}

@@ -56,8 +56,8 @@ describe('MyArtworksStore', () => {
     );
     expect(events).toEqual(['progress', 'done']);
     expect(store.items().map((a) => a.title)).toEqual(['صاروخ']);
-    expect(store.items()[0].visibility).toBe('private');
-    expect(store.items()[0].imageUrl).toBe('');
+    expect(store.items()[0].publication?.state).toBe('private');
+    expect(store.items()[0].source).toBe('own');
   });
 
   it('stores one artwork when an upload is retried with the same id', async () => {

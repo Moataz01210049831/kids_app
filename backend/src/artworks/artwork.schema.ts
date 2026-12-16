@@ -220,13 +220,13 @@ export const ArtworkSchema = SchemaFactory.createForClass(Artwork);
 ArtworkSchema.index({ childId: 1, createdAt: -1, _id: -1 }, { name: 'child_gallery' });
 ArtworkSchema.index({ parentId: 1, createdAt: -1, _id: -1 }, { name: 'parent_gallery' });
 ArtworkSchema.index({ childId: 1, clientUploadId: 1 }, { unique: true, name: 'upload_idempotency' });
-ArtworkSchema.index(
-  { parentId: 1, 'publication.state': 1, createdAt: -1, _id: -1 },
-  { name: 'parent_by_state' },
-);
+ArtworkSchema.index({ parentId: 1, 'publication.state': 1, createdAt: -1, _id: -1 }, { name: 'parent_by_state' });
 // Explore feed: partial indexes (published artworks only) so they stay small on Atlas M0.
 const PUBLISHED = { partialFilterExpression: { 'publication.state': 'published' } };
-ArtworkSchema.index({ childActive: 1, 'publication.publishedAt': -1, _id: -1 }, { ...PUBLISHED, name: 'explore_recent' });
+ArtworkSchema.index(
+  { childActive: 1, 'publication.publishedAt': -1, _id: -1 },
+  { ...PUBLISHED, name: 'explore_recent' },
+);
 ArtworkSchema.index(
   { childActive: 1, category: 1, 'publication.publishedAt': -1, _id: -1 },
   { ...PUBLISHED, name: 'explore_recent_category' },

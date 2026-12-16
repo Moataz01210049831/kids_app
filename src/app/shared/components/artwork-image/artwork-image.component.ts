@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { IonIcon, IonSpinner } from '@ionic/angular';
 
 import { ArtworkImageCache } from '../../../core/artworks/artwork-image-cache';
@@ -6,9 +6,9 @@ import type { Artwork } from '../../../core/models';
 import type { ArtworkImageVariant } from '../../../core/repositories/artwork.repository';
 
 /**
- * Shows an artwork's image. Bundled showcase images load directly; private artworks are fetched with
- * the session's token into an object URL (ArtworkImageCache), so their images never have a URL that
- * works without authorization. A response for an artwork that is no longer shown is ignored.
+ * Shows an artwork's image, fetched with the session's token into an object URL (ArtworkImageCache), so
+ * no image ever has a URL that works without authorization. A response for an artwork that is no
+ * longer shown is ignored.
  */
 @Component({
   selector: 'app-artwork-image',
@@ -56,20 +56,20 @@ export class ArtworkImageComponent {
   private readonly cache = inject(ArtworkImageCache);
   protected readonly src = signal<string | null>(null);
   protected readonly failed = signal(false);
+  /** Only the image's identity: new reaction counts or titles must not reload the image. */
+  private readonly target = computed(() => ({ id: this.artwork().id, source: this.artwork().source }), {
+    equal: (a, b) => a.id === b.id && a.source === b.source,
+  });
 
   constructor() {
     effect((onCleanup) => {
-      const artwork = this.artwork();
+      const artwork = this.target();
       const variant = this.variant();
       this.failed.set(false);
-      if (artwork.imageUrl) {
-        this.src.set(artwork.imageUrl);
-        return;
-      }
       this.src.set(null);
       let active = true;
       onCleanup(() => (active = false));
-      this.cache.url(artwork.id, variant).then(
+      this.cache.url(artwork, variant).then(
         (url) => active && this.src.set(url),
         () => active && this.failed.set(true),
       );

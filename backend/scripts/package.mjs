@@ -18,10 +18,12 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(stage, { recursive: true });
 for (const file of FILES) cpSync(file, join(stage, file), { recursive: true });
 
-// Windows 10+ tar (bsdtar) writes zip with -a; elsewhere use zip.
+// Windows 10+ tar (bsdtar) writes zip with -a; elsewhere use zip. The full path matters: from Git Bash,
+// plain `tar` is GNU tar, which ignores -a and writes a tar file named .zip.
+const windowsTar = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe');
 const result =
   process.platform === 'win32'
-    ? spawnSync('tar', ['-a', '-cf', join('..', zip), ...FILES], { cwd: stage, stdio: 'inherit' })
+    ? spawnSync(windowsTar, ['-a', '-cf', join('..', zip), ...FILES], { cwd: stage, stdio: 'inherit' })
     : spawnSync('zip', ['-qr', join('..', zip), ...FILES], { cwd: stage, stdio: 'inherit' });
 if (result.status !== 0) {
   console.error(`Could not create the zip. Upload the folder ${stage} instead.`);

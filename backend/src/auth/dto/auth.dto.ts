@@ -1,6 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsEmail, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
 import type { UserRole } from '../../users/user.schema';
 
@@ -29,6 +29,16 @@ export class RegisterDto {
   @MaxLength(128)
   @Matches(/\S/, { message: 'password must not be blank' })
   password: string;
+
+  @ApiPropertyOptional({
+    description: 'Closed beta invitation code (spaces, dashes and letter case are ignored)',
+    example: 'ABCD-2345',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  @Matches(/^[A-Za-z0-9 -]{4,40}$/, { message: 'inviteCode has an invalid format' })
+  inviteCode?: string;
 }
 
 export class LoginDto {
@@ -43,6 +53,16 @@ export class LoginDto {
   @MinLength(1)
   @MaxLength(128)
   password: string;
+
+  @ApiPropertyOptional({
+    description: 'Closed beta invitation code (spaces, dashes and letter case are ignored)',
+    example: 'ABCD-2345',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  @Matches(/^[A-Za-z0-9 -]{4,40}$/, { message: 'inviteCode has an invalid format' })
+  inviteCode?: string;
 }
 
 export class RefreshTokenDto {

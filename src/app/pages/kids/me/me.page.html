@@ -34,6 +34,9 @@
             <ion-icon [name]="badge.icon" aria-hidden="true" />
             {{ badge.label }}
           </span>
+          @if (rejection(art); as reason) {
+          <span class="item__reason">{{ reason }}</span>
+          }
         </span>
       </a>
       } @empty {

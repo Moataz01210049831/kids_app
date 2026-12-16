@@ -92,7 +92,9 @@ export class ArtworkSocialService implements OnModuleInit {
   onModuleInit(): void {
     this.connection
       .asPromise()
-      .then(() => Promise.all([this.reactions.createIndexes(), this.reports.createIndexes(), this.hides.createIndexes()]))
+      .then(() =>
+        Promise.all([this.reactions.createIndexes(), this.reports.createIndexes(), this.hides.createIndexes()]),
+      )
       .catch((error: Error) => this.logger.warn(`Could not ensure reaction/report indexes: ${error.name}`));
   }
 
@@ -158,9 +160,15 @@ export class ArtworkSocialService implements OnModuleInit {
    * last writer therefore always counted every change up to its number, so concurrent adds, removes
    * and reconciliation converge on the true counts. Returns null if the artwork is gone.
    */
-  async sync(artworkId: Types.ObjectId): Promise<{ counts: Partial<Record<ReactionType, number>>; total: number } | null> {
+  async sync(
+    artworkId: Types.ObjectId,
+  ): Promise<{ counts: Partial<Record<ReactionType, number>>; total: number } | null> {
     const ticket = await this.artworks
-      .findOneAndUpdate({ _id: artworkId }, { $inc: { reactionSeq: 1 } }, { returnDocument: 'after', timestamps: false })
+      .findOneAndUpdate(
+        { _id: artworkId },
+        { $inc: { reactionSeq: 1 } },
+        { returnDocument: 'after', timestamps: false },
+      )
       .select({ reactionSeq: 1 })
       .lean()
       .exec();
@@ -298,13 +306,23 @@ export class ArtworkSocialService implements OnModuleInit {
   > {
     const rows = await this.reports
       .aggregate<{ _id: Types.ObjectId; reports: number; reasons: ReportReason[]; last: Date }>([
-        { $group: { _id: '$artworkId', reports: { $sum: 1 }, reasons: { $push: '$reason' }, last: { $max: '$createdAt' } } },
+        {
+          $group: {
+            _id: '$artworkId',
+            reports: { $sum: 1 },
+            reasons: { $push: '$reason' },
+            last: { $max: '$createdAt' },
+          },
+        },
         { $sort: { reports: -1, last: -1 } },
         { $limit: limit },
       ])
       .exec();
     const artworks = await this.artworks
-      .find({ _id: { $in: rows.map((r) => r._id) } }, { title: 1, childId: 1, 'publication.state': 1, 'publication.blocked': 1 })
+      .find(
+        { _id: { $in: rows.map((r) => r._id) } },
+        { title: 1, childId: 1, 'publication.state': 1, 'publication.blocked': 1 },
+      )
       .lean()
       .exec();
     const byId = new Map(artworks.map((a) => [a._id.toHexString(), a]));
@@ -341,7 +359,7 @@ export class ArtworkSocialService implements OnModuleInit {
 
   /** Deleted child: everything they did on other artworks goes, and the counts they touched are redone. */
   async purgeChild(childId: Types.ObjectId): Promise<void> {
-    const touched = await this.reactions.distinct<Types.ObjectId>('artworkId', { childId }).exec();
+    const touched = await this.reactions.distinct('artworkId', { childId }).exec();
     await Promise.all([
       this.reactions.deleteMany({ childId }).exec(),
       this.reports.deleteMany({ reporterChildId: childId }).exec(),
@@ -356,9 +374,16 @@ export class ArtworkSocialService implements OnModuleInit {
    */
   async reconcile(): Promise<{ orphanReactions: number; orphanReports: number; recounted: number }> {
     const existingArtworks = async (ids: Types.ObjectId[]) =>
-      new Set((await this.artworks.find({ _id: { $in: ids } }, { _id: 1 }).lean().exec()).map((a) => a._id.toHexString()));
+      new Set(
+        (
+          await this.artworks
+            .find({ _id: { $in: ids } }, { _id: 1 })
+            .lean()
+            .exec()
+        ).map((a) => a._id.toHexString()),
+      );
     const missing = async (model: Model<ArtworkReaction> | Model<ArtworkReport> | Model<ArtworkHide>) => {
-      const ids = await (model as Model<ArtworkReaction>).distinct<Types.ObjectId>('artworkId').exec();
+      const ids = await (model as Model<ArtworkReaction>).distinct('artworkId').exec();
       const existing = await existingArtworks(ids);
       return ids.filter((id) => !existing.has(id.toHexString()));
     };
@@ -371,18 +396,21 @@ export class ArtworkSocialService implements OnModuleInit {
     await this.hides.deleteMany({ artworkId: { $in: goneHideArtworks } }).exec();
 
     // Reactions by children that were deleted (a crash during the child cascade).
-    const reactors = await this.reactions.distinct<Types.ObjectId>('childId').exec();
+    const reactors = await this.reactions.distinct('childId').exec();
     const live = await this.children.publicProfiles(reactors);
     const goneChildren = reactors.filter((id) => !live.has(id.toHexString()));
     let goneByChildren = 0;
     for (const childId of goneChildren) {
-      const touched = await this.reactions.distinct<Types.ObjectId>('artworkId', { childId }).exec();
+      const touched = await this.reactions.distinct('artworkId', { childId }).exec();
       goneByChildren += (await this.reactions.deleteMany({ childId }).exec()).deletedCount;
       for (const artworkId of touched) await this.sync(artworkId);
     }
 
-    const withReactions = await this.reactions.distinct<Types.ObjectId>('artworkId').exec();
-    const withCounts = await this.artworks.find({ reactionTotal: { $gt: 0 } }, { _id: 1 }).lean().exec();
+    const withReactions = await this.reactions.distinct('artworkId').exec();
+    const withCounts = await this.artworks
+      .find({ reactionTotal: { $gt: 0 } }, { _id: 1 })
+      .lean()
+      .exec();
     const toRecount = new Map<string, Types.ObjectId>();
     for (const id of [...withReactions, ...withCounts.map((a) => a._id)]) toRecount.set(id.toHexString(), id);
     for (const id of toRecount.values()) await this.sync(id);

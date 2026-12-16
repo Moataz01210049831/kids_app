@@ -9,7 +9,9 @@
         <img class="child__avatar" [src]="avatar().src" alt="" [style.background]="avatar().tint" />
         <span class="child__text">
           <span class="child__name">{{ artwork().artist.name }}</span>
-          <span class="child__age">{{ artwork().artist.age }}</span>
+          @if (artwork().artist.age) {
+            <span class="child__age">{{ artwork().artist.age }}</span>
+          }
         </span>
       </div>
       <h3 class="title">{{ artwork().title }}</h3>
@@ -33,7 +35,34 @@
     <p class="badge" [class]="'badge badge--' + badge().tone">
       <ion-icon [name]="badge().icon" aria-hidden="true" /> {{ badge().label }}
     </p>
-    <button type="button" class="act act--no" [disabled]="busy()" (click)="remove.emit()">
+    @if (reactions() > 0) {
+      <p class="reactions"><ion-icon name="heart" aria-hidden="true" /> {{ reactions() }} تشجيعًا</p>
+    }
+  </div>
+  @if (rejection(); as reason) {
+    <p class="reason">السبب: {{ reason }}</p>
+  }
+
+  <div class="acts">
+    @if (state() === 'pending') {
+      <button type="button" class="act act--yes" [disabled]="busy()" (click)="approve.emit()">
+        <ion-icon name="checkmark-circle-outline" aria-hidden="true" /> موافقة ونشر
+      </button>
+      <button type="button" class="act act--no" [disabled]="busy()" (click)="reject.emit()">
+        <ion-icon name="close-circle-outline" aria-hidden="true" /> عدم النشر
+      </button>
+    } @else if (state() === 'published') {
+      <button type="button" class="act act--no" [disabled]="busy()" (click)="unpublish.emit()">
+        <ion-icon name="eye-off-outline" aria-hidden="true" /> إيقاف النشر
+      </button>
+    }
+    <button
+      type="button"
+      class="act act--ghost"
+      [disabled]="busy()"
+      [attr.aria-label]="'حذف ' + artwork().title"
+      (click)="remove.emit()"
+    >
       @if (busy()) {
         <ion-spinner name="crescent" />
       } @else {

@@ -6,7 +6,15 @@ import { readJson, writeJson } from './storage';
  */
 const LEGACY_PROFILES_KEY = 'children.profiles';
 /** Obsolete: removed without asking (they hold no user content). */
-const OBSOLETE_KEYS = ['children.activeId', 'parent.pinHash', 'session.parent'] as const;
+const OBSOLETE_KEYS = [
+  'children.activeId',
+  'parent.pinHash',
+  'session.parent',
+  // Mock notifications and the sample feed's likes and saves (replaced by the real API in Phase 5).
+  'children.notifications',
+  'artworks.liked',
+  'artworks.saved',
+] as const;
 
 /** Removes the old local PIN, the mock "active child" and the mock parent session. */
 export function removeObsoleteLocalData(): void {

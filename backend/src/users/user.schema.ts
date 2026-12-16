@@ -25,6 +25,10 @@ export class User {
   @Prop({ type: Date, default: null })
   emailVerifiedAt: Date | null;
 
+  /** Closed beta: when this account redeemed a valid invitation code (null = never). */
+  @Prop({ type: Date, default: null })
+  betaAccessAt: Date | null;
+
   // Progressive login throttling (see UsersService.recordFailedLogin).
   @Prop({ default: 0, select: false })
   failedLoginCount: number;

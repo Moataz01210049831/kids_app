@@ -35,6 +35,12 @@ export function toActiveChild(child: ApiChildSelf): ChildProfile {
   };
 }
 
+/** The invitation code as typed (the server ignores spaces, dashes and letter case); omitted when empty. */
+function invite(input: { inviteCode?: string }): { inviteCode?: string } {
+  const code = input.inviteCode?.trim();
+  return code ? { inviteCode: code } : {};
+}
+
 /** Maps an HTTP failure from the session endpoints to a backend-neutral AuthError. */
 export function toAuthError(error: unknown): AuthError {
   if (error instanceof AuthError) return error;
@@ -44,7 +50,9 @@ export function toAuthError(error: unknown): AuthError {
     case 0:
       return new AuthError('network');
     case 400:
-      return new AuthError('invalid-input');
+      return new AuthError(body.code === 'invalid_invite_code' ? 'invalid-invite-code' : 'invalid-input');
+    case 403:
+      return new AuthError(body.code === 'beta_access_required' ? 'invite-required' : 'unknown');
     case 401:
       return new AuthError(body.code === 'invalid_credentials' ? 'invalid-credentials' : 'session-expired');
     case 404:
@@ -131,12 +139,12 @@ export class RestAuthRepository implements AuthRepository, AccessTokenSource, De
   }
 
   async register(input: AuthRegisterInput): Promise<AuthUser> {
-    const body = { name: input.name.trim(), email: input.email.trim(), password: input.password };
+    const body = { name: input.name.trim(), email: input.email.trim(), password: input.password, ...invite(input) };
     return this.authenticate(this.http.post<ApiParentSession>(`${this.api}/auth/register`, body));
   }
 
   async login(input: AuthLoginInput): Promise<AuthUser> {
-    const body = { email: input.email.trim(), password: input.password };
+    const body = { email: input.email.trim(), password: input.password, ...invite(input) };
     return this.authenticate(this.http.post<ApiParentSession>(`${this.api}/auth/login`, body));
   }
 

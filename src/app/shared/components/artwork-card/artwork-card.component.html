@@ -1,23 +1,17 @@
 <a class="card" [routerLink]="link()">
   <span class="card__media">
-    <img class="card__img" [src]="artwork().imageUrl" [alt]="artwork().title" loading="lazy" />
-    <app-like-badge class="card__likes" [count]="artwork().likes" [liked]="liked()" />
+    <app-artwork-image class="card__img" [artwork]="artwork()" variant="thumbnail" />
+    <app-like-badge
+      class="card__likes"
+      [count]="artwork().reactions.total"
+      [liked]="artwork().reactions.mine.length > 0"
+    />
   </span>
   <span class="card__body">
     <img class="card__avatar" [src]="avatar().src" alt="" [style.background]="avatar().tint" />
     <span class="card__text">
       <span class="card__title">{{ artwork().title }}</span>
-      <span class="card__meta">{{ artwork().artist.name }} • {{ artwork().artist.age }}</span>
+      <span class="card__meta">{{ artwork().isMine ? 'رسمتك' : artwork().artist.name }}</span>
     </span>
   </span>
 </a>
-<button
-  type="button"
-  class="card__save"
-  [class.card__save--on]="saved()"
-  [attr.aria-pressed]="saved()"
-  [attr.aria-label]="'حفظ ' + artwork().title"
-  (click)="saveToggled.emit()"
->
-  <ion-icon [name]="saved() ? 'bookmark' : 'bookmark-outline'" aria-hidden="true" />
-</button>

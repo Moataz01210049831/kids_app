@@ -1,28 +1,30 @@
 <form class="dialog" novalidate (submit)="$event.preventDefault(); submit()">
   <span class="dialog__icon dialog__icon--danger" aria-hidden="true"><ion-icon name="close" /></span>
-  <h2 class="dialog__title">رفض «{{ artworkTitle }}»</h2>
-  <p class="dialog__text">اكتب سببًا لطيفًا، سيظهر لـ {{ childName }} ليعرف كيف يحسّن رسمته.</p>
+  <h2 class="dialog__title">عدم نشر «{{ artworkTitle }}»</h2>
+  <p class="dialog__text">اختر السبب، وسيظهر لـ {{ childName }} برسالة لطيفة ليعرف كيف يحسّن رسمته.</p>
 
-  <div class="dialog__chips">
-    @for (text of quickReasons; track text) {
-      <button type="button" class="dialog__chip" [class.dialog__chip--on]="reason.value === text" (click)="pick(text)">
-        {{ text }}
+  <div class="dialog__chips" role="radiogroup" aria-label="سبب عدم النشر">
+    @for (r of reasons; track r.id) {
+      <button
+        type="button"
+        role="radio"
+        class="dialog__chip"
+        [class.dialog__chip--on]="reason() === r.id"
+        [attr.aria-checked]="reason() === r.id"
+        (click)="reason.set(r.id)"
+      >
+        {{ r.label }}
       </button>
     }
   </div>
-
-  <mat-form-field appearance="outline" class="app-field dialog__field" subscriptSizing="dynamic">
-    <mat-label>سبب الرفض</mat-label>
-    <textarea matInput rows="3" [formControl]="reason" [maxlength]="maxLength"></textarea>
-  </mat-form-field>
-  @if (reason.touched && reason.invalid) {
-    <p class="dialog__error">
-      {{ reason.hasError('maxlength') ? 'السبب ' + maxLength + ' حرفًا على الأكثر' : 'اكتب سبب الرفض' }}
-    </p>
+  @if (forChild(); as text) {
+    <p class="dialog__text">سيقرأ طفلك: «{{ text }}»</p>
+  } @else if (touched()) {
+    <p class="dialog__error">اختر سببًا</p>
   }
 
   <div class="dialog__actions">
-    <app-button type="submit" variant="danger-outline" icon="close">رفض الرسمة</app-button>
+    <app-button type="submit" variant="danger-outline" icon="close">عدم النشر</app-button>
     <app-button variant="ghost" (pressed)="cancel()">إلغاء</app-button>
   </div>
 </form>

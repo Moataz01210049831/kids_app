@@ -100,7 +100,7 @@ export class SessionsService implements OnModuleInit {
     if (result.modifiedCount > 0) this.logger.log(`Upgraded ${result.modifiedCount} session(s) to session modes`);
   }
 
-  async create(userId: Types.ObjectId, role: UserRole): Promise<IssuedSession> {
+  async create(userId: Types.ObjectId, role: UserRole, betaAccess = false): Promise<IssuedSession> {
     const secret = newRefreshSecret();
     const now = Date.now();
     const absoluteExpiresAt = new Date(now + this.maxMs);
@@ -111,6 +111,7 @@ export class SessionsService implements OnModuleInit {
       generation: 0,
       childId: null,
       parentActiveAt: new Date(now),
+      betaAccess,
       tokenHash: hashRefreshSecret(secret),
       previousTokenHashes: [],
       expiresAt: new Date(Math.min(now + this.ttlMs, absoluteExpiresAt.getTime())),

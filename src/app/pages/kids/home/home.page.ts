@@ -3,9 +3,18 @@ import { RouterLink } from '@angular/router';
 import { IonContent, IonIcon } from '@ionic/angular';
 
 import { APP_ROUTES, artworkRoute } from '../../../core/constants/app-brand';
-import { ArtworkStore } from '../../../core/state/artwork.store';
 import { ChildrenStore } from '../../../core/state/children.store';
-import { LikeBadgeComponent, RaysComponent, StateViewComponent, TopBarComponent } from '../../../shared';
+import { ExploreStore } from '../../../core/state/explore.store';
+import {
+  ArtworkImageComponent,
+  LikeBadgeComponent,
+  RaysComponent,
+  StateViewComponent,
+  TopBarComponent,
+} from '../../../shared';
+
+/** How many of the most-cheered published artworks the carousel shows. */
+const POPULAR_COUNT = 5;
 
 interface HomeTile {
   label: string;
@@ -16,28 +25,33 @@ interface HomeTile {
 
 @Component({
   selector: 'app-kid-home',
-  imports: [RouterLink, IonContent, IonIcon, LikeBadgeComponent, RaysComponent, StateViewComponent, TopBarComponent],
+  imports: [
+    RouterLink,
+    IonContent,
+    IonIcon,
+    ArtworkImageComponent,
+    LikeBadgeComponent,
+    RaysComponent,
+    StateViewComponent,
+    TopBarComponent,
+  ],
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomePage {
-  private readonly artworks = inject(ArtworkStore);
+  private readonly explore = inject(ExploreStore);
   private readonly children = inject(ChildrenStore);
 
   protected readonly routes = APP_ROUTES;
   protected readonly artworkRoute = artworkRoute;
   protected readonly childName = computed(() => this.children.activeChild()?.nickname ?? '');
 
-  /** Featured artworks from the (mock) API; likes stay live through the store. */
-  protected readonly feed = resource({ loader: () => this.artworks.fetchPublished() });
-  protected readonly featured = computed(() => {
-    if (!this.feed.hasValue()) return [];
-    return this.feed
-      .value()
-      .filter((a) => a.featured)
-      .map((a) => this.artworks.find(a.id) ?? a);
+  /** The most-cheered published artworks (Explore API, checked again on every visit). */
+  protected readonly feed = resource({
+    loader: () => this.explore.load('home', { sort: 'popular', limit: POPULAR_COUNT }),
   });
+  protected readonly featured = computed(() => this.explore.items('home'));
   protected readonly activeSlide = signal(0);
 
   protected readonly tiles: readonly HomeTile[] = [
@@ -51,8 +65,8 @@ export class HomePage {
     { label: 'التحديات', image: 'assets/images/home/tile-challenges.jpg', link: APP_ROUTES.challenges, tone: 'peach' },
   ];
 
-  protected isLiked(id: string): boolean {
-    return this.artworks.isLiked(id);
+  ionViewWillEnter(): void {
+    if (this.explore.loaded('home')) void this.explore.revalidate().catch(() => undefined);
   }
 
   /** Scroll-snap carousel: the dot follows the slide in view (scrollLeft is negative in RTL). */

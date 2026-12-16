@@ -24,6 +24,10 @@ export function authErrorMessage(error: unknown): string {
       return 'انتهت الجلسة، سجّل الدخول مرة أخرى';
     case 'child-unavailable':
       return 'ملف الطفل هذا لم يعد متاحًا';
+    case 'invite-required':
+      return 'التطبيق في مرحلة تجريبية مغلقة: اكتب رمز الدعوة الذي وصلك';
+    case 'invalid-invite-code':
+      return 'رمز الدعوة غير صحيح، تأكد منه وحاول مرة أخرى';
     default:
       return 'حدث خطأ غير متوقع، حاول مرة أخرى';
   }

@@ -18,7 +18,9 @@
     "test:all": "npm run test && npm run test:e2e",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "package": "npm run build && node scripts/package.mjs",
-    "artworks:reconcile": "node dist/artworks/reconcile.cli.js"
+    "artworks:reconcile": "node dist/artworks/reconcile.cli.js",
+    "invite:hash": "node scripts/invite-hash.mjs",
+    "operator:key": "node scripts/operator-key.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",

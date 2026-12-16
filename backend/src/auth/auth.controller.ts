@@ -1,8 +1,10 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiBadRequestResponse,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiTags,
@@ -10,6 +12,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import type { Request } from 'express';
 
 import { AuthService } from './auth.service';
 import type { AccountPrincipal } from './auth.types';
@@ -28,8 +31,11 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: 60 * MINUTE } })
   @ApiCreatedResponse({ type: AuthResponseDto, description: 'Parent account created and signed in' })
   @ApiConflictResponse({ description: 'Email already registered (code: email_taken)' })
-  register(@Body() body: RegisterDto): Promise<AuthResponseDto> {
-    return this.auth.register(body);
+  @ApiForbiddenResponse({ description: 'Closed beta: invitation code missing (code: beta_access_required)' })
+  @ApiBadRequestResponse({ description: 'Wrong invitation code (code: invalid_invite_code)' })
+  @ApiTooManyRequestsResponse({ description: 'Too many wrong codes (code: invite_code_throttled)' })
+  register(@Body() body: RegisterDto, @Req() request: Request): Promise<AuthResponseDto> {
+    return this.auth.register(body, request.ip ?? 'unknown');
   }
 
   @Public()
@@ -38,9 +44,12 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: MINUTE } })
   @ApiOkResponse({ type: AuthResponseDto })
   @ApiUnauthorizedResponse({ description: 'Incorrect email or password (code: invalid_credentials)' })
-  @ApiTooManyRequestsResponse({ description: 'Too many attempts (code: login_throttled, Retry-After header)' })
-  login(@Body() body: LoginDto): Promise<AuthResponseDto> {
-    return this.auth.login(body);
+  @ApiTooManyRequestsResponse({ description: 'Too many attempts (code: login_throttled / invite_code_throttled)' })
+  @ApiForbiddenResponse({
+    description: 'Closed beta: this account needs an invitation code (code: beta_access_required)',
+  })
+  login(@Body() body: LoginDto, @Req() request: Request): Promise<AuthResponseDto> {
+    return this.auth.login(body, request.ip ?? 'unknown');
   }
 
   @Public()

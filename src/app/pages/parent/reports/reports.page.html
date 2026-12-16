@@ -4,11 +4,13 @@
 
     @if (loader.isLoading()) {
     <app-state-view kind="loading" />
+    } @else if (loader.error()) {
+    <app-state-view kind="error" message="تعذّر تحميل التقرير" actionLabel="إعادة المحاولة" (action)="loader.reload()" />
     } @else {
     <div class="stats">
       <app-stat-card icon="images-outline" [value]="stats().published" label="منشورة" />
-      <app-stat-card icon="lock-closed-outline" [value]="stats().pending" label="رسومات خاصة" />
-      <app-stat-card icon="star-outline" tone="yellow" [value]="stats().badges" label="شارات" />
+      <app-stat-card icon="hourglass-outline" [value]="stats().pending" label="بانتظار موافقتك" />
+      <app-stat-card icon="heart-outline" tone="yellow" [value]="stats().reactions" label="تشجيعًا" />
     </div>
 
     <section class="list">
@@ -18,9 +20,8 @@
         <div class="bars">
           <p class="bar">
             <span>الإبداعات</span
-            ><span class="bar__track"
-              ><span class="bar__fill" [style.width.%]="percent(s.published + s.pending)"></span></span
-            ><b>{{ s.published + s.pending }}</b>
+            ><span class="bar__track"><span class="bar__fill" [style.width.%]="percent(s.total)"></span></span
+            ><b>{{ s.total }}</b>
           </p>
           <p class="bar">
             <span>التشجيعات</span

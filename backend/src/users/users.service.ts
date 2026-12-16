@@ -25,6 +25,7 @@ export interface NewParent {
   name: string;
   email: string;
   passwordHash: string;
+  betaAccessAt?: Date | null;
 }
 
 @Injectable()
@@ -120,6 +121,7 @@ export class UsersService implements OnModuleInit {
         passwordHash: input.passwordHash,
         role: 'parent',
         emailVerifiedAt: null,
+        betaAccessAt: input.betaAccessAt ?? null,
       });
     } catch (error) {
       if (isDuplicateKey(error)) throw new EmailTakenError();
@@ -165,6 +167,13 @@ export class UsersService implements OnModuleInit {
 
   async updatePasswordHash(id: Types.ObjectId, passwordHash: string): Promise<void> {
     await this.users.updateOne({ _id: id }, { $set: { passwordHash } }).exec();
+  }
+
+  /** Closed beta: the account redeemed a valid invitation code (kept when codes are rotated). */
+  async grantBetaAccess(id: Types.ObjectId): Promise<Date> {
+    const at = new Date();
+    await this.users.updateOne({ _id: id, betaAccessAt: null }, { $set: { betaAccessAt: at } }).exec();
+    return at;
   }
 
   async resetFailedLogins(id: Types.ObjectId): Promise<void> {

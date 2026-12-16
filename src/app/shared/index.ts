@@ -22,6 +22,7 @@ export * from './components/child-notifications/child-notifications.component';
 export * from './components/child-profile-card/child-profile-card.component';
 export * from './components/image-viewer/image-viewer.component';
 export * from './components/stat-card/stat-card.component';
+export * from './dialogs/approve-dialog.component';
 export * from './dialogs/edit-artwork-dialog.component';
 export * from './dialogs/parent-password-dialog.component';
 export * from './dialogs/reject-dialog.component';

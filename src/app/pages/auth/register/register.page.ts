@@ -6,6 +6,7 @@ import { MatInput } from '@angular/material/input';
 import { IonContent, IonIcon, NavController, ToastController } from '@ionic/angular';
 
 import { authErrorMessage } from '../../../core/auth/auth-error-messages';
+import { INVITE_CODE_PATTERN } from '../../../core/auth/invite-code';
 import { APP_ROUTES } from '../../../core/constants/app-brand';
 import { SessionStore } from '../../../core/state/session.store';
 import {
@@ -21,6 +22,7 @@ interface RegisterModel {
   email: string;
   password: string;
   confirmPassword: string;
+  inviteCode: string;
   acceptedTerms: boolean;
 }
 
@@ -57,6 +59,7 @@ export class RegisterPage {
     email: '',
     password: '',
     confirmPassword: '',
+    inviteCode: '',
     acceptedTerms: false,
   });
 
@@ -72,6 +75,11 @@ export class RegisterPage {
     required(p.confirmPassword, { message: 'أعد كتابة كلمة المرور' });
     validate(p.confirmPassword, ({ value, valueOf }) =>
       value() && value() !== valueOf(p.password) ? { kind: 'mismatch', message: 'كلمتا المرور غير متطابقتين' } : null,
+    );
+    validate(p.inviteCode, ({ value }) =>
+      !value().trim() || INVITE_CODE_PATTERN.test(value().trim())
+        ? null
+        : { kind: 'inviteCode', message: 'رمز الدعوة حروف إنجليزية وأرقام فقط' },
     );
     validate(p.acceptedTerms, ({ value }) =>
       value() ? null : { kind: 'terms', message: 'يجب الموافقة على الشروط والخصوصية' },
@@ -89,9 +97,9 @@ export class RegisterPage {
   protected async onSubmit(event: Event): Promise<void> {
     event.preventDefault();
     await submit(this.form, async () => {
-      const { name, email, password } = this.model();
+      const { name, email, password, inviteCode } = this.model();
       try {
-        await this.session.register({ name, email, password });
+        await this.session.register({ name, email, password, inviteCode });
       } catch (error) {
         const toast = await this.toasts.create({
           message: authErrorMessage(error),

@@ -178,6 +178,44 @@ export class EnvironmentVariables {
   @Max(4)
   IMAGE_PROCESSING_CONCURRENCY = 1;
 
+  // ---------- Publication & closed beta ----------
+
+  /** Publication requests one child can send per hour. */
+  @Transform(({ value }) => (value === undefined || value === '' ? 5 : Number(value)))
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  PUBLICATION_REQUESTS_PER_HOUR = 5;
+
+  /**
+   * Closed beta: registration (and the first login of older accounts) needs an invitation code.
+   * Unset = required in production, not required elsewhere.
+   */
+  @Transform(toBoolean)
+  @IsOptional()
+  @IsBoolean()
+  INVITE_CODE_REQUIRED?: boolean;
+
+  /**
+   * Comma-separated scrypt hashes of the valid invitation codes (`npm run invite:hash`). Only hashes
+   * live on the server; rotating codes = change this value and restart the app (no new APK).
+   */
+  @ValidateIf(
+    (env: EnvironmentVariables) =>
+      !!env.INVITE_CODE_HASHES || (env.NODE_ENV === NodeEnv.Production && env.INVITE_CODE_REQUIRED !== false),
+  )
+  @IsString()
+  @Matches(/^\s*\$scrypt\$v=1\$\S+(\s*,\s*\$scrypt\$v=1\$\S+)*\s*$/, {
+    message: 'INVITE_CODE_HASHES must be a comma-separated list of hashes from `npm run invite:hash`',
+  })
+  INVITE_CODE_HASHES?: string;
+
+  /** sha256 (hex) of the operator key for the /operator endpoints (`npm run operator:key`). Unset = disabled. */
+  @IsOptional()
+  @IsString()
+  @Matches(/^[a-f0-9]{64}$/, { message: 'OPERATOR_KEY_HASH must be 64 lowercase hex characters' })
+  OPERATOR_KEY_HASH?: string;
+
   @IsString()
   @Matches(/^[\w.:-]{3,64}$/)
   JWT_ISSUER = 'creativity-world-api';
@@ -212,6 +250,10 @@ const ENV_KEYS: readonly (keyof EnvironmentVariables)[] = [
   'ARTWORK_MAX_MB_PER_PARENT',
   'ARTWORK_STORAGE_MAX_MB',
   'IMAGE_PROCESSING_CONCURRENCY',
+  'PUBLICATION_REQUESTS_PER_HOUR',
+  'INVITE_CODE_REQUIRED',
+  'INVITE_CODE_HASHES',
+  'OPERATOR_KEY_HASH',
   'JWT_ISSUER',
   'JWT_AUDIENCE',
 ];

@@ -70,9 +70,8 @@ interface ArtworkBody {
   category: string;
   image: { width: number; height: number; bytes: number; mimeType: string };
   thumbnail: { width: number; height: number; bytes: number; mimeType: string };
-  visibility: string;
-  parentApproval: string;
-  moderation: string;
+  publication: { state: string; revision: number; contentVersion: number; blocked: boolean };
+  reactions: { counts: Record<string, number>; total: number };
 }
 
 describe('Artworks (e2e)', () => {
@@ -231,9 +230,8 @@ describe('Artworks (e2e)', () => {
         title: 'صاروخ في الفضاء',
         description: '',
         category: 'drawing',
-        visibility: 'private',
-        parentApproval: 'pending',
-        moderation: 'pending',
+        publication: { state: 'private', revision: 0, contentVersion: 1, blocked: false, publishedAt: null },
+        reactions: { counts: {}, total: 0 },
         image: { width: 2048, height: 1024, mimeType: 'image/webp' },
         thumbnail: { width: 480, height: 240, mimeType: 'image/webp' },
       });
@@ -514,9 +512,9 @@ describe('Artworks (e2e)', () => {
       }).expect(200);
       expect(res.body).toMatchObject({ title: 'بيتي الجميل', description: 'سطر أول\nسطر ثاني', category: 'coloring' });
       await call('patch', `/child-session/artworks/${art.id}`, kid.accessToken, { visibility: 'public' }).expect(400);
-      await call('patch', `/child-session/artworks/${art.id}`, kid.accessToken, { parentApproval: 'approved' }).expect(
-        400,
-      );
+      await call('patch', `/child-session/artworks/${art.id}`, kid.accessToken, {
+        publication: { state: 'published' },
+      }).expect(400);
       await call('patch', `/child-session/artworks/${art.id}`, kid.accessToken, { title: 'a\u0007b' }).expect(400);
     });
   });

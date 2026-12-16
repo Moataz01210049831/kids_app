@@ -1,11 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  HttpException,
-  HttpStatus,
-  Injectable,
-  Logger,
-} from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { type Model, Types } from 'mongoose';
@@ -150,7 +143,12 @@ export class PublicationService {
     const filter = this.parentFilter(account, artworkId);
     const updated = await this.apply(
       { ...filter, 'publication.state': 'published' },
-      { action: 'unpublish', actor: 'parent', to: 'unpublished', set: { unpublishedAt: new Date(), unpublishedBy: 'parent' } },
+      {
+        action: 'unpublish',
+        actor: 'parent',
+        to: 'unpublished',
+        set: { unpublishedAt: new Date(), unpublishedBy: 'parent' },
+      },
     );
     return updated ?? Promise.reject(await this.whyNot(filter));
   }
@@ -209,11 +207,7 @@ export class PublicationService {
       .findOneAndUpdate(
         { ...filter, 'publication.blocked': false },
         [
-          ...transitionPipeline({
-            action: 'operator_remove',
-            actor: 'operator',
-            to: { $cond: [shared, 'unpublished', '$publication.state'] },
-          }),
+          // Evaluated on the state before the transition below changes it.
           {
             $set: {
               'publication.blocked': true,
@@ -221,6 +215,11 @@ export class PublicationService {
               'publication.unpublishedAt': { $cond: [shared, { $literal: new Date() }, '$publication.unpublishedAt'] },
             },
           },
+          ...transitionPipeline({
+            action: 'operator_remove',
+            actor: 'operator',
+            to: { $cond: [shared, 'unpublished', '$publication.state'] },
+          }),
         ],
         { returnDocument: 'after', updatePipeline: true },
       )
@@ -239,7 +238,12 @@ export class PublicationService {
     const filter = idFilter(artworkId);
     const updated = await this.apply(
       { ...filter, 'publication.blocked': true },
-      { action: 'operator_restore', actor: 'operator', to: { $ifNull: ['$publication.state', 'private'] }, set: { blocked: false } },
+      {
+        action: 'operator_restore',
+        actor: 'operator',
+        to: { $ifNull: ['$publication.state', 'private'] },
+        set: { blocked: false },
+      },
     );
     if (updated) {
       this.logger.warn(`Artwork ${artworkId} unblocked by the operator`);

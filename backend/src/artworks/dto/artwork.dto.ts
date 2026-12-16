@@ -153,6 +153,27 @@ export class ImageInfoDto {
 }
 
 /** What clients see: no storage keys, paths or URLs (images are fetched by artwork id). */
+export class PublicationDto {
+  @ApiProperty({ enum: PUBLICATION_STATES }) state: PublicationState;
+  @ApiProperty({ description: 'Send it back with a parent decision (stale decisions are refused)' })
+  revision: number;
+  @ApiProperty({ description: 'Increases with every edit of title, description or category' })
+  contentVersion: number;
+  @ApiProperty({ type: String, nullable: true }) requestedAt: string | null;
+  @ApiProperty({ type: String, nullable: true }) decidedAt: string | null;
+  @ApiProperty({ type: String, nullable: true }) publishedAt: string | null;
+  @ApiProperty({ type: String, nullable: true }) unpublishedAt: string | null;
+  @ApiProperty({ enum: [...REJECTION_REASONS, null], nullable: true }) rejectionReason: RejectionReason | null;
+  @ApiProperty({ enum: ['parent', 'operator', null], nullable: true }) unpublishedBy: 'parent' | 'operator' | null;
+  @ApiProperty({ description: 'Removed by the operator: can no longer be published' }) blocked: boolean;
+}
+
+export class ReactionCountsDto {
+  @ApiProperty({ description: 'Count per reaction type', example: { love: 3, star: 1 } })
+  counts: Partial<Record<ReactionType, number>>;
+  @ApiProperty() total: number;
+}
+
 export class ArtworkDto {
   @ApiProperty() id: string;
   @ApiProperty() childId: string;
@@ -161,8 +182,8 @@ export class ArtworkDto {
   @ApiProperty({ enum: ARTWORK_CATEGORIES }) category: ArtworkCategory;
   @ApiProperty({ type: ImageInfoDto }) image: ImageInfoDto;
   @ApiProperty({ type: ImageInfoDto }) thumbnail: ImageInfoDto;
-  @ApiProperty({ type: () => PublicationDto }) publication: PublicationDto;
-  @ApiProperty({ type: () => ReactionCountsDto }) reactions: ReactionCountsDto;
+  @ApiProperty({ type: PublicationDto }) publication: PublicationDto;
+  @ApiProperty({ type: ReactionCountsDto }) reactions: ReactionCountsDto;
   @ApiProperty() createdAt: string;
   @ApiProperty() updatedAt: string;
 }
@@ -187,27 +208,6 @@ export class ArtworkUsageDto {
 }
 
 // ---------- Publication ----------
-
-export class PublicationDto {
-  @ApiProperty({ enum: PUBLICATION_STATES }) state: PublicationState;
-  @ApiProperty({ description: 'Send it back with a parent decision (stale decisions are refused)' })
-  revision: number;
-  @ApiProperty({ description: 'Increases with every edit of title, description or category' })
-  contentVersion: number;
-  @ApiProperty({ type: String, nullable: true }) requestedAt: string | null;
-  @ApiProperty({ type: String, nullable: true }) decidedAt: string | null;
-  @ApiProperty({ type: String, nullable: true }) publishedAt: string | null;
-  @ApiProperty({ type: String, nullable: true }) unpublishedAt: string | null;
-  @ApiProperty({ enum: [...REJECTION_REASONS, null], nullable: true }) rejectionReason: RejectionReason | null;
-  @ApiProperty({ enum: ['parent', 'operator', null], nullable: true }) unpublishedBy: 'parent' | 'operator' | null;
-  @ApiProperty({ description: 'Removed by the operator: can no longer be published' }) blocked: boolean;
-}
-
-export class ReactionCountsDto {
-  @ApiProperty({ description: 'Count per reaction type', example: { love: 3, star: 1 } })
-  counts: Partial<Record<ReactionType, number>>;
-  @ApiProperty() total: number;
-}
 
 /** A parent decision names the revision and content it was made on. */
 export class DecisionDto {
@@ -326,11 +326,6 @@ export class ExploreArtworkDto {
 export class ExplorePageDto {
   @ApiProperty({ type: [ExploreArtworkDto] }) items: ExploreArtworkDto[];
   @ApiProperty({ type: String, nullable: true }) nextCursor: string | null;
-}
-
-export class ReactionTypeParam {
-  @IsIn(REACTION_TYPES)
-  type: ReactionType;
 }
 
 export class ReportDto {

@@ -9,6 +9,10 @@ import { AuthProbeController, ProbeController } from './probe.controller';
 
 export const TEST_JWT_SECRET = 'test-only-secret-0123456789-abcdefghijklmnop';
 export const TEST_DB_NAME = 'creativity_world_test';
+/** Test-only invitation code and its hash (npm run invite:hash). Never used outside the tests. */
+export const TEST_INVITE_CODE = 'ABCD-2345-XYZ';
+export const TEST_INVITE_HASH =
+  '$scrypt$v=1$ln=15,r=8,p=3$e1CuZ6uc3cc+Ou2aJa4X/g==$CIBONBbha3nFaep9a/k3isG/vybaQT2NvxMMFwqYqV4=';
 
 /**
  * Builds the app exactly like main.ts (same configureApp), plus test-only probe routes.

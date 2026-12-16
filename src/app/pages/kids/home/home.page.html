@@ -12,15 +12,15 @@
       </div>
     </section>
 
-    <!-- Featured artworks -->
-    <section class="featured" aria-label="إبداعات مميزة">
-      @if (feed.isLoading() && !feed.hasValue()) {
-      <app-state-view class="featured__state" kind="loading" title="نجهّز الإبداعات المميزة..." />
-      } @else if (feed.error()) {
+    <!-- Most-cheered artworks -->
+    <section class="featured" aria-label="الإبداعات الأكثر تشجيعًا">
+      @if (feed.isLoading() && !featured().length) {
+      <app-state-view class="featured__state" kind="loading" title="نجهّز الإبداعات..." />
+      } @else if (feed.error() && !featured().length) {
       <app-state-view
         class="featured__state"
         kind="error"
-        message="تعذّر تحميل الإبداعات المميزة"
+        message="تعذّر تحميل الإبداعات"
         actionLabel="إعادة المحاولة"
         (action)="feed.reload()"
       />
@@ -29,21 +29,21 @@
         class="featured__state"
         kind="empty"
         icon="star-outline"
-        title="لا توجد إبداعات مميزة بعد"
-        message="شارك رسمتك وقد تصبح مميزة هنا!"
+        title="لا توجد إبداعات منشورة بعد"
+        message="اطلب نشر رسمتك لتظهر هنا!"
       />
       } @else {
       <div #track class="carousel" (scroll)="onCarouselScroll(track)">
         @for (art of featured(); track art.id) {
         <a class="feature" [routerLink]="artworkRoute(art.id)">
           <span class="feature__text">
-            <span class="feature__pill"><ion-icon name="star" aria-hidden="true" /> إبداع مميز</span>
+            <span class="feature__pill"><ion-icon name="star" aria-hidden="true" /> الأكثر تشجيعًا</span>
             <span class="feature__title">{{ art.title }}</span>
-            <span class="feature__by">بواسطة: {{ art.artist.name }}</span>
-            <app-like-badge [count]="art.likes" [liked]="isLiked(art.id)" />
+            <span class="feature__by">بواسطة: {{ art.isMine ? 'أنت' : art.artist.name }}</span>
+            <app-like-badge [count]="art.reactions.total" [liked]="art.reactions.mine.length > 0" />
           </span>
           <span class="feature__media">
-            <img [src]="art.imageUrl" [alt]="art.title" />
+            <app-artwork-image class="feature__img" [artwork]="art" variant="thumbnail" />
             <ion-icon class="feature__star" name="star" aria-hidden="true" />
           </span>
         </a>

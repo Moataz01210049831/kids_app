@@ -5,6 +5,7 @@ import type { AppRequest } from '../../common/http-request';
 import { ChildrenService } from '../../children/children.service';
 import { AUTH_ERRORS, type AppRole, type Principal } from '../auth.types';
 import { ALLOW_LOCKED_PARENT, IS_PUBLIC, ROLES } from '../decorators';
+import { InviteCodesService } from '../invite-codes.service';
 import { SessionsService } from '../sessions.service';
 import { TokenExpired, TokensService } from '../tokens.service';
 
@@ -34,6 +35,7 @@ export class AccessGuard implements CanActivate {
     private readonly tokens: TokensService,
     private readonly sessions: SessionsService,
     private readonly children: ChildrenService,
+    private readonly invites: InviteCodesService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -58,6 +60,10 @@ export class AccessGuard implements CanActivate {
     const owner = verified.kind === 'account' ? verified.claims.sub : verified.claims.pid;
     if (!session || session.userId.toHexString() !== owner) {
       throw unauthorized('Session ended. Please sign in again.', AUTH_ERRORS.sessionRevoked);
+    }
+    // Closed beta: sessions of accounts without a redeemed invitation code (e.g. older sessions) end.
+    if (this.invites.required && !session.betaAccess) {
+      throw unauthorized('An invitation code is required. Please sign in again.', AUTH_ERRORS.betaAccessRequired);
     }
     const expectedMode = verified.kind === 'account' ? 'parent' : 'child';
     if (session.mode !== expectedMode || session.generation !== claims.gen) {

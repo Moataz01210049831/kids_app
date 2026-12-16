@@ -210,7 +210,10 @@ export class ChildrenService implements OnModuleInit {
   }
 
   async inactiveChildIds(): Promise<Types.ObjectId[]> {
-    const rows = await this.children.find({ status: { $ne: 'active' } }, { _id: 1 }).lean().exec();
+    const rows = await this.children
+      .find({ status: { $ne: 'active' } }, { _id: 1 })
+      .lean()
+      .exec();
     return rows.map((c) => c._id);
   }
 

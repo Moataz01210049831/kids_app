@@ -4,13 +4,14 @@ import { IonContent, IonIcon, ToastController } from '@ionic/angular';
 
 import { artworkErrorMessage } from '../../../core/artworks/artwork-error-messages';
 import { APP_ROUTES, artworkRoute } from '../../../core/constants/app-brand';
-import { ageGroupById, avatarById } from '../../../core/constants/catalog';
+import { ageGroupById, avatarById, rejectionReasonById } from '../../../core/constants/catalog';
 import { statusBadge } from '../../../core/domain/artwork-status';
+import type { Artwork } from '../../../core/models';
 import { ChildrenStore } from '../../../core/state/children.store';
 import { MyArtworksStore } from '../../../core/state/my-artworks.store';
 import { ArtworkImageComponent, ButtonComponent, StateViewComponent, TopBarComponent } from '../../../shared';
 
-/** The child's own space: their private artworks, from the API. */
+/** The child's own space: their artworks and where each one is in sharing, from the API. */
 @Component({
   selector: 'app-me',
   imports: [
@@ -46,6 +47,12 @@ export class MePage {
   protected readonly mine = this.artworks.items;
   protected readonly hasMore = this.artworks.hasMore;
   protected readonly loadingMore = signal(false);
+
+  /** The kind words the child reads when the parent did not approve sharing. */
+  protected rejection(art: Artwork): string | null {
+    const p = art.publication;
+    return p?.state === 'rejected' && p.rejectionReason ? rejectionReasonById(p.rejectionReason).forChild : null;
+  }
 
   ionViewWillEnter(): void {
     if (this.artworks.loaded()) this.loader.reload();

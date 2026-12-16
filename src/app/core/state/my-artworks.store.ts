@@ -49,7 +49,7 @@ export class MyArtworksStore {
 
   readonly items = computed<Artwork[]>(() => {
     const child = this.device.activeChild();
-    return (this.current()?.items ?? []).map((a) => toArtwork(a, artistOf(child, a.childId)));
+    return (this.current()?.items ?? []).map((a) => toArtwork(a, artistOf(child, a.childId), 'own'));
   });
   readonly loaded = computed(() => (this.current()?.items ?? null) !== null);
   readonly hasMore = computed(() => !!this.current()?.nextCursor);
@@ -108,22 +108,47 @@ export class MyArtworksStore {
     if (listed) return listed;
     const api = await this.repo.getMine(id);
     if (this.session.scope() !== scope) throw new ArtworkError('session-expired');
-    return toArtwork(api, artistOf(this.device.activeChild(), api.childId));
+    return toArtwork(api, artistOf(this.device.activeChild(), api.childId), 'own');
   }
 
   find(id: string): Artwork | undefined {
     return this.items().find((a) => a.id === id);
   }
 
+  /**
+   * Edits title, description or category. A shared (or pending) artwork goes back to waiting for the
+   * parent: the server takes it out of Explore in the same step.
+   */
   async update(id: string, changes: ArtworkChanges): Promise<Artwork> {
     const scope = this.requireScope();
-    const api = await this.repo.updateMine(id, changes);
-    if (this.session.scope() === scope) {
-      this.gallery.update((g) =>
-        g.scope === scope && g.items ? { ...g, items: g.items.map((a) => (a.id === id ? api : a)) } : g,
-      );
-    }
-    return toArtwork(api, artistOf(this.device.activeChild(), api.childId));
+    return this.replace(scope, await this.repo.updateMine(id, changes));
+  }
+
+  /** Asks the parent to share the artwork in Explore. Throws ArtworkError (rate-limited, blocked...). */
+  async requestPublication(id: string): Promise<Artwork> {
+    const scope = this.requireScope();
+    return this.replace(scope, await this.repo.requestPublication(id));
+  }
+
+  /** Takes a pending request back (the artwork stays private). */
+  async withdrawPublication(id: string): Promise<Artwork> {
+    const scope = this.requireScope();
+    return this.replace(scope, await this.repo.withdrawPublication(id));
+  }
+
+  /** Fresh copy from the server (e.g. after a conflict), replacing the listed one. */
+  async refresh(id: string): Promise<Artwork> {
+    const scope = this.requireScope();
+    return this.replace(scope, await this.repo.getMine(id));
+  }
+
+  /** Applies a server answer, unless the session changed while it was on its way. */
+  private replace(scope: string, api: ApiArtwork): Artwork {
+    if (this.session.scope() !== scope) throw new ArtworkError('session-expired');
+    this.gallery.update((g) =>
+      g.scope === scope && g.items ? { ...g, items: g.items.map((a) => (a.id === api.id ? api : a)) } : g,
+    );
+    return toArtwork(api, artistOf(this.device.activeChild(), api.childId), 'own');
   }
 
   async remove(id: string): Promise<void> {

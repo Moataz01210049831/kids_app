@@ -15,7 +15,7 @@ import {
   TopBarComponent,
 } from '../../../shared';
 
-/** How many of the newest artworks the dashboard previews. */
+/** How many artworks waiting for approval the dashboard previews. */
 const PREVIEW_COUNT = 3;
 
 @Component({
@@ -42,11 +42,20 @@ export class ParentDashboardPage {
   protected readonly parentMode = inject(ParentModeService);
 
   protected readonly routes = APP_ROUTES;
-  protected readonly loader = resource({ loader: () => this.review.load() });
+  protected readonly loader = resource({ loader: () => this.review.load('pending') });
 
   protected readonly summaries = this.review.childSummaries;
   protected readonly stats = this.review.stats;
-  protected readonly preview = computed(() => this.review.ownArtworks().slice(0, PREVIEW_COUNT));
+  protected readonly preview = computed(() =>
+    this.review
+      .ownArtworks()
+      .filter((a) => a.publication?.state === 'pending')
+      .slice(0, PREVIEW_COUNT),
+  );
+
+  ionViewWillEnter(): void {
+    if (!this.loader.isLoading()) this.loader.reload();
+  }
 
   protected readonly menu = [
     { label: 'تقرير نشاط الأطفال', icon: 'bar-chart-outline', link: APP_ROUTES.reports },

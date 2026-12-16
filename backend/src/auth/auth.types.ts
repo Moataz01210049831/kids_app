@@ -61,6 +61,10 @@ export const AUTH_ERRORS = {
   invalidRefreshToken: 'invalid_refresh_token',
   refreshTokenReused: 'refresh_token_reused',
   forbiddenRole: 'forbidden_role',
+  /** Closed beta: the account (or this older session) has not redeemed an invitation code. */
+  betaAccessRequired: 'beta_access_required',
+  invalidInviteCode: 'invalid_invite_code',
+  inviteCodeThrottled: 'invite_code_throttled',
 } as const;
 
 export const CHILD_ERRORS = {

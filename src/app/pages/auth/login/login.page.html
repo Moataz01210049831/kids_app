@@ -68,6 +68,31 @@
           <app-field-error [state]="form.password()" />
         </div>
 
+        @if (needsInvite()) {
+        <div>
+          <mat-form-field
+            appearance="outline"
+            class="app-field"
+            subscriptSizing="dynamic"
+            [class.app-field--invalid]="form.inviteCode().touched() && form.inviteCode().invalid()"
+          >
+            <ion-icon matPrefix name="key-outline" aria-hidden="true" />
+            <input
+              matInput
+              [formField]="form.inviteCode"
+              placeholder="رمز الدعوة"
+              aria-label="رمز الدعوة"
+              aria-describedby="invite-hint"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+            />
+          </mat-form-field>
+          <p id="invite-hint" class="invite-hint">التطبيق في مرحلة تجريبية مغلقة: اكتب رمز الدعوة الذي وصلك.</p>
+          <app-field-error [state]="form.inviteCode()" />
+        </div>
+        }
+
         <button type="button" class="forgot" (click)="forgotPassword()">نسيت كلمة المرور؟</button>
 
         <div class="actions">

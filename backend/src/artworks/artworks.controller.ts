@@ -155,7 +155,12 @@ export class ParentArtworksController {
     @Query() query: ParentListArtworksQuery,
   ): Promise<ArtworkPageDto> {
     if (query.childId) await this.artworks.assertChildOf(query.childId, account.userId);
-    return this.artworks.list({ parentId: account.userId, childId: query.childId }, query.cursor, query.limit);
+    return this.artworks.list(
+      { parentId: account.userId, childId: query.childId },
+      query.cursor,
+      query.limit,
+      query.state,
+    );
   }
 
   @Get('usage')

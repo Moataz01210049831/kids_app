@@ -70,26 +70,6 @@ export interface ChildProfileInput {
 /** Artwork categories reuse the interest ids (الرسم / التلوين / القصص). */
 export type ArtworkCategoryId = InterestId;
 
-/**
- * Public status, derived from the two independent reviews below (see artworkStatus()):
- * approved only when the parent approved it AND platform moderation passed it.
- */
-export type ArtworkStatus = 'pending_review' | 'approved' | 'rejected';
-
-/** The parent's decision on their own child's artwork. */
-export type ParentDecision = 'pending' | 'approved' | 'rejected';
-
-/** Platform content moderation, run separately from the parent's approval. */
-export type ModerationStatus = 'pending' | 'passed' | 'flagged';
-
-export interface ArtworkReview {
-  parent: ParentDecision;
-  moderation: ModerationStatus;
-  /** Shown to the child when the parent rejects the artwork. */
-  rejectionReason?: string;
-  parentReviewedAt?: string;
-}
-
 export interface ArtworkCategory {
   id: ArtworkCategoryId;
   label: string;
@@ -97,39 +77,33 @@ export interface ArtworkCategory {
   icon: string;
 }
 
-export interface ArtworkArtist {
-  /** Owning child profile id; null for other children's (mock) work. */
-  childId: string | null;
-  name: string;
-  /** Age group label shown on cards, e.g. "8 سنوات". */
-  age: string;
-  avatarId: AvatarId;
-}
+/**
+ * Where an artwork is in sharing: private → (child asks) pending → (parent approves) published.
+ * The parent can also reject (rejected) or take a published artwork down (unpublished). Only the
+ * server changes it; the app shows it.
+ */
+export type PublicationState = 'private' | 'pending' | 'published' | 'rejected' | 'unpublished';
 
-/** 'private': the child's own artwork from the API (visible to the child and their parent only). */
-export type ArtworkVisibility = 'private' | 'public';
+/** Predefined reasons only: the child reads a kind, ready-made explanation (no free text). */
+export type RejectionReasonId = 'unclear_image' | 'personal_info' | 'not_suitable' | 'needs_finishing';
 
-export interface Artwork {
-  id: string;
-  title: string;
-  description: string;
-  category: ArtworkCategoryId;
-  /**
-   * Bundled showcase image (assets/...). Empty for private artworks: their images are only ever loaded
-   * with the session's token (see ArtworkImageComponent), never through a URL.
-   */
-  imageUrl: string;
-  /** Set for artworks from the API; showcase (sample) artworks have none. */
-  visibility?: ArtworkVisibility;
-  /** Stored image size (API artworks). */
-  image?: { width: number; height: number };
-  artist: ArtworkArtist;
-  likes: number;
-  /** Derived from `review` (see artworkStatus()); never set directly. */
-  status: ArtworkStatus;
-  review: ArtworkReview;
-  featured: boolean;
-  createdAt: string;
+/** Why a child reports a shared artwork (predefined; no free text). */
+export type ReportReasonId = 'inappropriate' | 'personal_info' | 'scary' | 'not_artwork' | 'other';
+
+export interface ArtworkPublication {
+  state: PublicationState;
+  /** Sent back with a parent decision; the server refuses decisions on an older revision. */
+  revision: number;
+  /** Increases with every edit of title, description or category. */
+  contentVersion: number;
+  requestedAt: string | null;
+  decidedAt: string | null;
+  publishedAt: string | null;
+  unpublishedAt: string | null;
+  rejectionReason: RejectionReasonId | null;
+  unpublishedBy: 'parent' | 'operator' | null;
+  /** Removed from Explore by the platform operator: it can't be shared again. */
+  blocked: boolean;
 }
 
 /** Predefined positive reactions. Children can't type free text, which keeps the space safe. */
@@ -141,37 +115,73 @@ export interface Reaction {
   emoji: string;
 }
 
-export interface ArtworkReaction {
-  id: string;
-  reactionId: ReactionId;
-  childName: string;
-  avatarId: AvatarId;
-  createdAt: string;
+/** Counts per reaction (never who sent them) and the ones the active child sent. */
+export interface ArtworkReactions {
+  counts: Partial<Record<ReactionId, number>>;
+  total: number;
+  mine: ReactionId[];
 }
 
-export type ArtworkSort = 'latest' | 'popular' | 'featured';
+/**
+ * Which API an artwork (and its image) comes from:
+ * - own: the active child's own artwork (child session);
+ * - family: one of the parent's children's artworks (parent session);
+ * - explore: a published artwork as other children see it (child session).
+ */
+export type ArtworkSource = 'own' | 'family' | 'explore';
 
-// ---------- Parent area ----------
+export interface ArtworkArtist {
+  /** The child's id: only for the family's own artworks (never sent by Explore). */
+  childId: string | null;
+  /** The nickname chosen by the parent (the only name ever shown). */
+  name: string;
+  /** Age group label: only in the parent's own view, never in Explore. */
+  age?: string;
+  avatarId: AvatarId;
+}
 
-export type ChildNotificationKind = 'artwork-approved' | 'artwork-rejected';
+export interface Artwork {
+  id: string;
+  title: string;
+  description: string;
+  category: ArtworkCategoryId;
+  source: ArtworkSource;
+  /** Stored image size. Images are only ever loaded with the session's token (ArtworkImageComponent). */
+  image: { width: number; height: number };
+  artist: ArtworkArtist;
+  /** The family's own artworks only (Explore artworks are published by definition). */
+  publication: ArtworkPublication | null;
+  reactions: ArtworkReactions;
+  /** The active child's own artwork (also when it shows up in Explore). */
+  isMine: boolean;
+  createdAt: string;
+  publishedAt: string | null;
+}
 
-/** Message shown to a child (bell in the child area). */
+export type ArtworkSort = 'recent' | 'popular';
+
+// ---------- Notifications (local indicators only) ----------
+
+export type ChildNotificationKind =
+  'artwork-published' | 'artwork-rejected' | 'artwork-unpublished' | 'artwork-removed';
+
+/** Derived on the device from the child's own artworks; nothing is pushed or stored on a server. */
 export interface ChildNotification {
   id: string;
-  childId: string;
   kind: ChildNotificationKind;
   artworkId: string;
   artworkTitle: string;
-  /** Rejection reason written by the parent (rejections only). */
-  reason?: string;
+  reason?: RejectionReasonId;
   createdAt: string;
   read: boolean;
 }
 
-export type ReviewFilter = 'pending' | 'approved' | 'rejected';
+// ---------- Parent area ----------
 
 export interface ParentStats {
+  /** Waiting for the parent's decision. */
   pending: number;
   published: number;
-  badges: number;
+  /** Reactions received on what is published now. */
+  reactions: number;
 }

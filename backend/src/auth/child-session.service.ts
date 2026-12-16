@@ -64,6 +64,7 @@ export class ChildSessionService {
   /** Child-mode refresh only: never returns parent tokens. Ends the session if the child is gone. */
   async refresh(refreshToken: string): Promise<ChildSessionResponseDto> {
     const issued = await rotateOr401(() => this.sessions.rotate(refreshToken, 'child'));
+    this.auth.assertBetaAccess(issued.session);
     const { userId, childId } = issued.session;
     const child = childId ? await this.children.getForParent(userId, childId.toHexString()).catch(() => null) : null;
     if (!child || child.status !== 'active') {

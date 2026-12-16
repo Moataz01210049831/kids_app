@@ -5,6 +5,7 @@ import { EmailTakenError, UsersService } from '../users/users.service';
 
 import { AUTH_ERRORS, type AccountPrincipal } from './auth.types';
 import type { AuthResponseDto, LoginDto, RegisterDto, UserDto } from './dto/auth.dto';
+import { InviteCodesService } from './invite-codes.service';
 import { PasswordHasher } from './password-hasher.service';
 import {
   InvalidRefreshTokenError,
@@ -55,14 +56,21 @@ export class AuthService {
     private readonly sessions: SessionsService,
     private readonly hasher: PasswordHasher,
     private readonly tokens: TokensService,
+    private readonly invites: InviteCodesService,
   ) {}
 
   /** Creates a parent account (never any other role) and signs it in. */
-  async register(input: RegisterDto): Promise<AuthResponseDto> {
+  async register(input: RegisterDto, clientAddress = 'unknown'): Promise<AuthResponseDto> {
+    // Closed beta: the invitation code is checked before anything is created.
+    let betaAccessAt: Date | null = null;
+    if (this.invites.required) {
+      await this.invites.redeem(input.inviteCode, clientAddress);
+      betaAccessAt = new Date();
+    }
     const passwordHash = await this.hasher.hash(input.password);
     let user: UserDocument;
     try {
-      user = await this.users.createParent({ name: input.name, email: input.email, passwordHash });
+      user = await this.users.createParent({ name: input.name, email: input.email, passwordHash, betaAccessAt });
     } catch (error) {
       if (error instanceof EmailTakenError) {
         throw new ConflictException({ message: 'This email is already registered', code: AUTH_ERRORS.emailTaken });
@@ -76,13 +84,18 @@ export class AuthService {
    * Same 401 for an unknown email and a wrong password (and about the same time, via a dummy hash).
    * After 5 failures the account is throttled progressively (30 s, 1 min, 2 min ... 15 min).
    */
-  async login(input: LoginDto): Promise<AuthResponseDto> {
+  async login(input: LoginDto, clientAddress = 'unknown'): Promise<AuthResponseDto> {
     const user = await this.users.findForLogin(input.email);
     if (!user) {
       await this.hasher.verifyDummy(input.password);
       throw invalidCredentials();
     }
     await this.checkPassword(user, input.password);
+    // Accounts from before the closed beta (or created while codes were off) redeem a code once.
+    if (this.invites.required && !user.betaAccessAt) {
+      await this.invites.redeem(input.inviteCode, clientAddress);
+      user.betaAccessAt = await this.users.grantBetaAccess(user._id);
+    }
     return this.issue(user);
   }
 
@@ -101,6 +114,7 @@ export class AuthService {
   /** Parent-mode refresh only: a child-mode session's refresh token can never obtain parent tokens. */
   async refresh(refreshToken: string): Promise<AuthResponseDto> {
     const issued = await rotateOr401(() => this.sessions.rotate(refreshToken, 'parent'));
+    this.assertBetaAccess(issued.session);
     const user = await this.users.findById(issued.session.userId);
     if (!user) {
       await this.sessions.revokeAllForUser(issued.session.userId, 'account_missing');
@@ -150,8 +164,14 @@ export class AuthService {
     };
   }
 
+  /** Sessions started before the account had beta access must sign in again (with a code). */
+  assertBetaAccess(session: { betaAccess?: boolean }): void {
+    if (this.invites.required && !session.betaAccess) throw sessionEnded(AUTH_ERRORS.betaAccessRequired);
+  }
+
   private async issue(user: UserDocument): Promise<AuthResponseDto> {
-    return this.parentResponse(user, await this.sessions.create(user._id, user.role));
+    const betaAccess = !!user.betaAccessAt;
+    return this.parentResponse(user, await this.sessions.create(user._id, user.role, betaAccess));
   }
 
   private async checkPassword(user: UserDocument, password: string, message?: string): Promise<void> {

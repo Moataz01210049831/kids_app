@@ -8,6 +8,8 @@ import type {
   Interest,
   Reaction,
   ReactionId,
+  RejectionReasonId,
+  ReportReasonId,
 } from '../models';
 
 // Listed in reading order (RTL): the first item shows on the right.
@@ -65,3 +67,54 @@ export const REACTIONS: readonly Reaction[] = [
 export function reactionById(id: ReactionId): Reaction {
   return REACTIONS.find((r) => r.id === id) ?? REACTIONS[0];
 }
+
+/** Predefined rejection reasons: what the parent picks, and the kind words the child reads. */
+export const REJECTION_REASONS: readonly { id: RejectionReasonId; label: string; forChild: string }[] = [
+  {
+    id: 'unclear_image',
+    label: 'الصورة غير واضحة',
+    forChild: 'الصورة غير واضحة، جرّب تصويرها مرة أخرى في مكان فيه نور.',
+  },
+  {
+    id: 'personal_info',
+    label: 'فيها معلومات شخصية',
+    forChild: 'فيها اسم أو معلومة شخصية، ارسمها من غيرها لتبقى في أمان.',
+  },
+  { id: 'not_suitable', label: 'غير مناسبة للنشر', forChild: 'هذه الرسمة غير مناسبة للنشر، شارك رسمة أخرى.' },
+  { id: 'needs_finishing', label: 'تحتاج إلى إكمال', forChild: 'رسمتك جميلة! أكملها ثم اطلب نشرها مرة أخرى.' },
+];
+
+export function rejectionReasonById(id: RejectionReasonId): (typeof REJECTION_REASONS)[number] {
+  return REJECTION_REASONS.find((r) => r.id === id) ?? REJECTION_REASONS[0];
+}
+
+/** Why a child reports a shared artwork (predefined: children never type free text). */
+export const REPORT_REASONS: readonly { id: ReportReasonId; label: string }[] = [
+  { id: 'inappropriate', label: 'غير لائقة' },
+  { id: 'personal_info', label: 'فيها معلومات شخصية' },
+  { id: 'scary', label: 'مخيفة' },
+  { id: 'not_artwork', label: 'ليست رسمة' },
+  { id: 'other', label: 'سبب آخر' },
+];
+
+/**
+ * The privacy notice the parent accepts before publishing. The server records the version; change it
+ * together with PUBLICATION_NOTICE_VERSION on the server when the text changes.
+ */
+export const PUBLICATION_NOTICE = {
+  version: 1,
+  title: 'قبل النشر: تأكد من الخصوصية',
+  intro:
+    'ستظهر الرسمة لكل الأطفال في التطبيق باسم طفلك المستعار وصورته الرمزية فقط. تأكد أن الصورة والعنوان والوصف لا تحتوي على:',
+  items: [
+    'صور شخصية أو وجوه حقيقية',
+    'الاسم الحقيقي الكامل',
+    'أرقام هواتف',
+    'عنوان المنزل',
+    'اسم المدرسة',
+    'أي معلومات أخرى تدل على هوية طفلك أو مكانه',
+  ],
+  checkbox: 'راجعت الصورة والعنوان والوصف، ولا تحتوي على أي معلومات شخصية',
+  revocation:
+    'يمكنك إيقاف النشر في أي وقت، فتختفي الرسمة من الاستكشاف فورًا. لكن لا يمكن حذف ما سبق أن ظهر على أجهزة أخرى.',
+} as const;

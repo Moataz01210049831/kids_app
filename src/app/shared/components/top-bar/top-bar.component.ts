@@ -1,3 +1,4 @@
+import type { OnInit } from '@angular/core';
 import { ChangeDetectionStrategy, Component, booleanAttribute, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonIcon, ModalController } from '@ionic/angular';
@@ -28,7 +29,7 @@ import { RaysComponent } from '../rays/rays.component';
   styleUrl: './top-bar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class TopBarComponent {
+export class TopBarComponent implements OnInit {
   readonly start = input<'avatar' | 'back' | 'parent' | 'none'>('avatar');
   readonly backHref = input<string>(APP_ROUTES.kidHome);
   readonly showBell = input(true, { transform: booleanAttribute });
@@ -51,6 +52,11 @@ export class TopBarComponent {
     const child = this.children.activeChild();
     return child ? { name: child.nickname, avatar: avatarById(child.avatarId) } : null;
   });
+
+  ngOnInit(): void {
+    // The child's messages come from their own gallery: load it once if no screen has yet.
+    if (this.bell() === 'child' && this.showBell()) void this.notifications.refresh();
+  }
 
   protected async onBell(): Promise<void> {
     if (this.bell() === 'custom') {
