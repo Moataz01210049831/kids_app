@@ -80,6 +80,38 @@ export class UsersService implements OnModuleInit {
   }
 
   /** Public registration: the role is always `parent`, whatever the caller sends. */
+  /** Reserves artwork bytes against the account quota, atomically. False when it would exceed it. */
+  async reserveArtworkBytes(id: Types.ObjectId | string, bytes: number, maxBytes: number): Promise<boolean> {
+    const result = await this.users
+      .updateOne(
+        {
+          _id: id,
+          $or: [{ artworkBytes: { $lte: maxBytes - bytes } }, { artworkBytes: { $exists: false } }],
+        },
+        { $inc: { artworkBytes: bytes } },
+      )
+      .exec();
+    return result.modifiedCount === 1 && bytes <= maxBytes;
+  }
+
+  async releaseArtworkBytes(id: Types.ObjectId | string, bytes: number): Promise<void> {
+    await this.users.updateOne({ _id: id }, { $inc: { artworkBytes: -bytes } }).exec();
+  }
+
+  async setArtworkBytes(id: Types.ObjectId | string, bytes: number): Promise<void> {
+    await this.users.updateOne({ _id: id }, { $set: { artworkBytes: bytes } }).exec();
+  }
+
+  /** Account artwork usage in bytes. */
+  async artworkBytes(id: Types.ObjectId | string): Promise<number> {
+    const user = await this.users.findById(id).select('+artworkBytes').lean<{ artworkBytes?: number }>().exec();
+    return user?.artworkBytes ?? 0;
+  }
+
+  async allUserIds(): Promise<Types.ObjectId[]> {
+    return (await this.users.find({}, { _id: 1 }).lean<{ _id: Types.ObjectId }[]>().exec()).map((u) => u._id);
+  }
+
   async createParent(input: NewParent): Promise<UserDocument> {
     try {
       return await this.users.create({

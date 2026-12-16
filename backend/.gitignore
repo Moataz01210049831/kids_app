@@ -7,3 +7,6 @@ coverage/
 .env
 .env.*
 !.env.example
+
+# Local artwork uploads (development)
+.data/

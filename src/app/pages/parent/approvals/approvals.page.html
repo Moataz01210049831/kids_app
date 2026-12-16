@@ -1,27 +1,22 @@
 <ion-content [fullscreen]="true" class="parent-content">
   <div class="page">
     <app-page-header
-      title="مراجعة الإبداعات"
-      subtitle="راجع إبداعات أطفالك قبل نشرها في المنصة."
+      title="رسومات أطفالي"
+      subtitle="كل رسومات أطفالك خاصة: لا يراها أحد غيرك وغير صاحبها."
       [backHref]="dashboardRoute"
     />
 
-    <ion-segment class="tabs" [value]="filter()" (ionChange)="onFilter($event.detail.value)">
-      @for (tab of tabs(); track tab.id) {
-      <ion-segment-button class="tabs__btn" [value]="tab.id" layout="icon-start">
-        <ion-icon [name]="tab.icon" aria-hidden="true" />
-        <ion-label>{{ tab.label }}</ion-label>
-      </ion-segment-button>
-      }
-    </ion-segment>
+    @if (usage(); as u) {
+    <p class="usage">المساحة المستخدمة: {{ u.used }} من {{ u.limit }} م.ب</p>
+    }
 
     <section class="list" aria-live="polite">
       @if (loader.isLoading()) {
-      <app-state-view kind="loading" title="نحضّر الإبداعات..." />
+      <app-state-view kind="loading" title="نحضّر الرسومات..." />
       } @else if (loader.error()) {
       <app-state-view
         kind="error"
-        message="تعذّر تحميل الإبداعات"
+        message="تعذّر تحميل الرسومات"
         actionLabel="إعادة المحاولة"
         (action)="loader.reload()"
       />
@@ -30,11 +25,19 @@
         [artwork]="art"
         [busy]="actions.busyId() === art.id"
         (preview)="actions.preview(art)"
-        (approve)="actions.approve(art)"
-        (reject)="actions.reject(art)"
+        (remove)="actions.remove(art)"
       />
       } @empty {
-      <app-state-view kind="empty" [icon]="empty().icon" [title]="empty().title" [message]="empty().message" />
+      <app-state-view
+        kind="empty"
+        icon="images-outline"
+        title="لا توجد رسومات بعد"
+        message="تظهر هنا رسومات أطفالك بعد أن يحفظوها."
+      />
+      } @if (hasMore()) {
+      <app-button class="more" variant="outline" [loading]="loadingMore()" (pressed)="loadMore()">
+        عرض المزيد
+      </app-button>
       } }
     </section>
   </div>

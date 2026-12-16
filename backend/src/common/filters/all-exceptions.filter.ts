@@ -10,6 +10,10 @@ export interface ErrorBody {
   message: string | string[];
   /** Machine-readable reason, e.g. invalid_credentials, token_expired (auth errors). */
   code?: string;
+  /** Which limit was hit (quota errors: child, parent or storage). */
+  scope?: string;
+  /** Publication conflicts: the artwork's current publication state. */
+  state?: string;
   /** Seconds until the client may retry (429). Also sent as the Retry-After header. */
   retryAfterSeconds?: number;
   requestId?: string;
@@ -59,7 +63,21 @@ export function toErrorBody(exception: unknown, request: Pick<AppRequest, 'id' |
     if (typeof payload === 'string') {
       return { statusCode, error: humanize(fallback), message: payload, ...base };
     }
-    const fields = payload as { error?: unknown; message?: unknown; code?: unknown; retryAfterSeconds?: unknown };
+    const fields = payload as {
+      error?: unknown;
+      message?: unknown;
+      code?: unknown;
+      scope?: unknown;
+      state?: unknown;
+      retryAfterSeconds?: unknown;
+    };
+    // Multer's "File too large" carries no code; give every 413 a stable one.
+    const code =
+      typeof fields.code === 'string'
+        ? fields.code
+        : statusCode === HttpStatus.PAYLOAD_TOO_LARGE
+          ? 'payload_too_large'
+          : undefined;
     const message =
       typeof fields.message === 'string' || Array.isArray(fields.message) ? fields.message : exception.message;
     const error = typeof fields.error === 'string' ? fields.error : humanize(fallback);
@@ -67,7 +85,9 @@ export function toErrorBody(exception: unknown, request: Pick<AppRequest, 'id' |
       statusCode,
       error,
       message: withoutQuery(message as string | string[]),
-      ...(typeof fields.code === 'string' ? { code: fields.code } : {}),
+      ...(code ? { code } : {}),
+      ...(typeof fields.scope === 'string' ? { scope: fields.scope } : {}),
+      ...(typeof fields.state === 'string' ? { state: fields.state } : {}),
       ...(typeof fields.retryAfterSeconds === 'number' ? { retryAfterSeconds: fields.retryAfterSeconds } : {}),
       ...base,
     };

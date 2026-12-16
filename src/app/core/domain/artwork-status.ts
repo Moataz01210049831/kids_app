@@ -18,6 +18,8 @@ export interface StatusBadge {
 
 /** What a child/parent sees about where an artwork is in the review process. */
 export function statusBadge(artwork: Artwork): StatusBadge {
+  // This phase stores artworks privately (approval and publishing come later).
+  if (artwork.visibility === 'private') return { label: 'رسمة خاصة', icon: 'lock-closed-outline', tone: 'pending' };
   const { parent, moderation } = artwork.review;
   if (parent === 'rejected') return { label: 'لم يوافق ولي الأمر', icon: 'close-circle', tone: 'rejected' };
   if (moderation === 'flagged')

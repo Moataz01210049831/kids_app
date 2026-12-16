@@ -135,6 +135,49 @@ export class EnvironmentVariables {
   @Max(50)
   MAX_CHILDREN_PER_PARENT = 20;
 
+  // ---------- Artworks ----------
+
+  /**
+   * Persistent directory for artwork images. Must be outside the deployment folder and public_html so
+   * redeploys never delete uploads and files are never served statically. Required in production.
+   */
+  @ValidateIf((env: EnvironmentVariables) => env.NODE_ENV === NodeEnv.Production || !!env.ARTWORK_STORAGE_PATH)
+  @IsString()
+  @MinLength(2, { message: 'ARTWORK_STORAGE_PATH is required in production (absolute path outside the app folder)' })
+  ARTWORK_STORAGE_PATH?: string;
+
+  @Transform(({ value }) => (value === undefined || value === '' ? 10 : Number(value)))
+  @IsInt()
+  @Min(1)
+  @Max(25)
+  ARTWORK_MAX_UPLOAD_MB = 10;
+
+  @Transform(({ value }) => (value === undefined || value === '' ? 300 : Number(value)))
+  @IsInt()
+  @Min(1)
+  @Max(10000)
+  ARTWORK_MAX_PER_CHILD = 300;
+
+  @Transform(({ value }) => (value === undefined || value === '' ? 500 : Number(value)))
+  @IsInt()
+  @Min(1)
+  @Max(100000)
+  ARTWORK_MAX_MB_PER_PARENT = 500;
+
+  /** Cap on all stored artwork bytes (protects the hosting disk quota). */
+  @Transform(({ value }) => (value === undefined || value === '' ? 5120 : Number(value)))
+  @IsInt()
+  @Min(1)
+  @Max(1000000)
+  ARTWORK_STORAGE_MAX_MB = 5120;
+
+  /** Images processed at the same time (each one can use ~100-200 MB of memory at the size limits). */
+  @Transform(({ value }) => (value === undefined || value === '' ? 1 : Number(value)))
+  @IsInt()
+  @Min(1)
+  @Max(4)
+  IMAGE_PROCESSING_CONCURRENCY = 1;
+
   @IsString()
   @Matches(/^[\w.:-]{3,64}$/)
   JWT_ISSUER = 'creativity-world-api';
@@ -163,6 +206,12 @@ const ENV_KEYS: readonly (keyof EnvironmentVariables)[] = [
   'SESSION_MAX_DAYS',
   'PARENT_IDLE_LOCK_MINUTES',
   'MAX_CHILDREN_PER_PARENT',
+  'ARTWORK_STORAGE_PATH',
+  'ARTWORK_MAX_UPLOAD_MB',
+  'ARTWORK_MAX_PER_CHILD',
+  'ARTWORK_MAX_MB_PER_PARENT',
+  'ARTWORK_STORAGE_MAX_MB',
+  'IMAGE_PROCESSING_CONCURRENCY',
   'JWT_ISSUER',
   'JWT_AUDIENCE',
 ];

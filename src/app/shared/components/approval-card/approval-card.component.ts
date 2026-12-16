@@ -5,16 +5,17 @@ import { avatarById } from '../../../core/constants/catalog';
 import { statusBadge } from '../../../core/domain/artwork-status';
 import type { Artwork } from '../../../core/models';
 import { TimeAgoPipe } from '../../pipes/time-ago.pipe';
+import { ArtworkImageComponent } from '../artwork-image/artwork-image.component';
 
 /**
- * An artwork waiting for (or past) the parent's review.
- * - default: preview, child, title, description, date, approve/reject buttons.
- * - compact: thumbnail with small approve/reject buttons (dashboard preview).
- * Approve/reject only show while the parent's decision is pending; otherwise the status badge shows.
+ * One of the parent's children's artworks.
+ * - default: preview, child, title, description, date, status and a delete button.
+ * - compact: thumbnail only (dashboard preview).
+ * Approving and publishing come in a later phase; for now every artwork is private.
  */
 @Component({
   selector: 'app-approval-card',
-  imports: [IonIcon, IonSpinner, TimeAgoPipe],
+  imports: [IonIcon, IonSpinner, TimeAgoPipe, ArtworkImageComponent],
   templateUrl: './approval-card.component.html',
   styleUrl: './approval-card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,14 +24,12 @@ import { TimeAgoPipe } from '../../pipes/time-ago.pipe';
 export class ApprovalCardComponent {
   readonly artwork = input.required<Artwork>();
   readonly compact = input(false, { transform: booleanAttribute });
-  /** A decision for this artwork is being sent. */
+  /** This artwork is being deleted. */
   readonly busy = input(false);
 
-  readonly approve = output<void>();
-  readonly reject = output<void>();
+  readonly remove = output<void>();
   readonly preview = output<void>();
 
   protected readonly avatar = computed(() => avatarById(this.artwork().artist.avatarId));
-  protected readonly isPending = computed(() => this.artwork().review.parent === 'pending');
   protected readonly badge = computed(() => statusBadge(this.artwork()));
 }

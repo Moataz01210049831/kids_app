@@ -15,13 +15,14 @@
     </header>
 
     <section class="sheet">
-      @if (submitted(); as art) {
-      <!-- Success: sent for parent review -->
+      @if (saved(); as art) {
+      <!-- Success: saved in the child's private gallery -->
       <div class="done" role="status">
-        <img class="done__img" [src]="art.imageUrl" [alt]="art.title" />
-        <h2 class="done__title">تم إرسال رسمتك للمراجعة! 🎉</h2>
-        <p class="done__text">ستظهر «{{ art.title }}» لأصدقائك بعد موافقة ولي الأمر ومراجعة المحتوى.</p>
-        <app-button icon="images-outline" (pressed)="goToMyArtworks()">عرض إبداعاتي</app-button>
+        <img class="done__img" [src]="art.previewUrl" [alt]="art.title" />
+        <h2 class="done__title">اتحفظت رسمتك في معرضك! 🎉</h2>
+        <p class="done__text">«{{ art.title }}» محفوظة في إبداعاتي، ولا يراها غيرك أنت وولي أمرك.</p>
+        <app-button icon="eye-outline" (pressed)="openSaved()">عرض الرسمة</app-button>
+        <app-button variant="outline" icon="images-outline" (pressed)="goToMyArtworks()">عرض إبداعاتي</app-button>
         <app-button variant="outline" icon="add" (pressed)="startOver()">إضافة رسمة أخرى</app-button>
       </div>
       } @else {
@@ -35,7 +36,13 @@
           @if (model().imageUrl) {
           <div class="preview">
             <img class="preview__img" [src]="model().imageUrl" alt="معاينة الرسمة" />
-            <button type="button" class="preview__remove" aria-label="إزالة الصورة" (click)="removeImage()">
+            <button
+              type="button"
+              class="preview__remove"
+              aria-label="إزالة الصورة"
+              [disabled]="progress() !== null"
+              (click)="removeImage()"
+            >
               <ion-icon name="close" aria-hidden="true" />
             </button>
           </div>
@@ -49,14 +56,24 @@
           <p class="upload__hint">يمكنك تصوير رسمة جديدة أو اختيار صورة من جهازك</p>
           }
           <div class="upload__actions">
-            <button type="button" class="pick pick--soft" [disabled]="picking()" (click)="pick('gallery')">
+            <button
+              type="button"
+              class="pick pick--soft"
+              [disabled]="picking() || progress() !== null"
+              (click)="pick('gallery')"
+            >
               @if (picking() === 'gallery') {
               <ion-spinner name="crescent" />
               } @else {
               <ion-icon name="image-outline" aria-hidden="true" />
               } {{ model().imageUrl ? 'تغيير الصورة' : 'اختيار من الجهاز' }}
             </button>
-            <button type="button" class="pick pick--outline" [disabled]="picking()" (click)="pick('camera')">
+            <button
+              type="button"
+              class="pick pick--outline"
+              [disabled]="picking() || progress() !== null"
+              (click)="pick('camera')"
+            >
               @if (picking() === 'camera') {
               <ion-spinner name="crescent" />
               } @else {
@@ -119,15 +136,30 @@
           <app-field-error [state]="form.category()" />
         </div>
 
-        <app-notice class="notice">ستنتظر رسمتك موافقة ولي الأمر قبل نشرها</app-notice>
+        <app-notice class="notice">رسمتك هتتحفظ في معرضك الخاص، ولا يراها غيرك أنت وولي أمرك</app-notice>
 
         @if (submitError(); as message) {
         <p class="submit-error" role="alert">{{ message }}</p>
-        }
-
-        <app-button class="submit" type="submit" size="lg" icon="paper-plane-outline" [loading]="form().submitting()">
-          إرسال للمراجعة
+        } @if (progress() !== null) {
+        <div class="progress" role="status" aria-live="polite">
+          <div
+            class="progress__bar"
+            role="progressbar"
+            aria-label="تقدّم رفع الرسمة"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="progress()"
+          >
+            <span class="progress__fill" [style.width.%]="progress()"></span>
+          </div>
+          <p class="progress__text">{{ progress()! >= 95 ? 'نجهّز رسمتك...' : 'نرفع رسمتك... ' + progress() + '%' }}</p>
+          <app-button variant="outline" icon="close" (pressed)="cancelUpload()">إلغاء الرفع</app-button>
+        </div>
+        } @else {
+        <app-button class="submit" type="submit" size="lg" icon="cloud-upload-outline">
+          {{ submitError() ? 'إعادة المحاولة' : 'حفظ في معرضي' }}
         </app-button>
+        }
       </form>
       }
     </section>

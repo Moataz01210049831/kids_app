@@ -23,3 +23,17 @@ export function legacyChildProfileCount(): number {
 export function clearLegacyChildProfiles(): void {
   writeJson(LEGACY_PROFILES_KEY, null);
 }
+
+/** Artworks the mock store kept on the device (image as a data URL or a device path). */
+const LEGACY_ARTWORKS_KEY = 'artworks.own';
+
+/** How many mock artworks are still stored locally (0 when none). They are never uploaded. */
+export function legacyArtworkCount(): number {
+  const value = readJson<unknown>(LEGACY_ARTWORKS_KEY, null);
+  return Array.isArray(value) ? value.length : 0;
+}
+
+/** Deletes the mock artworks from this device only (never anything on the server). */
+export function clearLegacyArtworks(): void {
+  writeJson(LEGACY_ARTWORKS_KEY, null);
+}

@@ -14,4 +14,7 @@ export class ReadinessStatusDto {
 
   @ApiProperty({ example: 'up' })
   database: 'up';
+
+  @ApiProperty({ example: 'up', description: 'Artwork storage folder writable' })
+  storage: 'up';
 }

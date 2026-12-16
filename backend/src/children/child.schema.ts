@@ -39,6 +39,21 @@ export class Child {
   @Prop({ type: String, required: true, enum: CHILD_STATUSES, default: 'active' })
   status: ChildStatus;
 
+  /** Artworks of this child, reserved atomically (per-child quota). */
+  @Prop({ default: 0, select: false })
+  artworksCount: number;
+
+  /** Bytes of this child's artwork files (usage per child). */
+  @Prop({ default: 0, select: false })
+  artworkBytes: number;
+
+  /** Publication requests in the current one-hour window (rate limit, see ChildrenService). */
+  @Prop({ type: Date, default: null, select: false })
+  publicationWindowAt: Date | null;
+
+  @Prop({ default: 0, select: false })
+  publicationWindowCount: number;
+
   createdAt: Date;
   updatedAt: Date;
 }

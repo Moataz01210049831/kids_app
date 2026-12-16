@@ -47,7 +47,7 @@ describe('API (development, database up)', () => {
   describe('health', () => {
     it('reports the database as ready', async () => {
       const res = await http.get(`${BASE}/v1/health/ready`).expect(200);
-      expect(res.body).toEqual({ status: 'ok', database: 'up' });
+      expect(res.body).toEqual({ status: 'ok', database: 'up', storage: 'up' });
     });
 
     it('is not rate limited', async () => {

@@ -118,6 +118,24 @@ describe('authInterceptor', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('reads the error code from Blob bodies (image requests) before deciding', async () => {
+    const result = firstValueFrom(http.get(`${API}/artworks/a1/image`, { responseType: 'blob' }));
+    await flushMicrotasks();
+    backend
+      .expectOne(`${API}/artworks/a1/image`)
+      .flush(new Blob([JSON.stringify({ code: 'token_expired' })], { type: 'application/json' }), {
+        status: 401,
+        statusText: 'Unauthorized',
+      });
+    await flushMicrotasks();
+    await flushMicrotasks();
+    const retry = backend.expectOne(`${API}/artworks/a1/image`);
+    expect(retry.request.headers.get('Authorization')).toBe('Bearer access-2');
+    retry.flush(new Blob(['img']));
+    expect(await result).toBeInstanceOf(Blob);
+    expect(tokens.endSession).not.toHaveBeenCalled();
+  });
+
   it('retries once with the current token when the request raced a mode switch', async () => {
     tokens.isCurrentAccessToken.mockReturnValue(false);
     tokens.getAccessToken.mockResolvedValueOnce('access-1').mockResolvedValueOnce('child-access-1');

@@ -1,3 +1,7 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
 import { createServer } from 'node:net';
 
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -36,6 +40,7 @@ describe('API (production, database down at startup)', () => {
     app = await createTestApp({
       NODE_ENV: 'production',
       MONGODB_URI: `mongodb://127.0.0.1:${port}`,
+      ARTWORK_STORAGE_PATH: mkdtempSync(path.join(tmpdir(), 'artworks-prod-')),
       API_BASE_PATH: BASE,
       CORS_ORIGINS: 'https://localhost',
       SWAGGER_ENABLED: 'true',

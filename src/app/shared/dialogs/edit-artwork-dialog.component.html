@@ -1,0 +1,42 @@
+<form class="dialog" novalidate (submit)="$event.preventDefault(); submit()">
+  <span class="dialog__icon" aria-hidden="true"><ion-icon name="create-outline" /></span>
+  <h2 class="dialog__title">تعديل الرسمة</h2>
+
+  <mat-form-field appearance="outline" class="app-field dialog__field" subscriptSizing="dynamic">
+    <mat-label>اسم الرسمة</mat-label>
+    <input matInput [formControl]="title" [maxlength]="titleMax" />
+  </mat-form-field>
+  @if (title.touched && title.invalid) {
+    <p class="dialog__error">
+      {{ title.hasError('maxlength') ? 'اسم الرسمة ' + titleMax + ' حرفًا على الأكثر' : 'اكتب اسمًا لرسمتك' }}
+    </p>
+  }
+
+  <mat-form-field appearance="outline" class="app-field dialog__field" subscriptSizing="dynamic">
+    <mat-label>الوصف (اختياري)</mat-label>
+    <textarea matInput rows="3" [formControl]="description" [maxlength]="descriptionMax"></textarea>
+  </mat-form-field>
+  @if (description.touched && description.invalid) {
+    <p class="dialog__error">الوصف {{ descriptionMax }} حرف على الأكثر</p>
+  }
+
+  <div class="dialog__chips" role="radiogroup" aria-label="التصنيف">
+    @for (c of categories; track c.id) {
+      <button
+        type="button"
+        role="radio"
+        class="dialog__chip"
+        [class.dialog__chip--on]="category() === c.id"
+        [attr.aria-checked]="category() === c.id"
+        (click)="category.set(c.id)"
+      >
+        <ion-icon [name]="c.icon" aria-hidden="true" /> {{ c.label }}
+      </button>
+    }
+  </div>
+
+  <div class="dialog__actions">
+    <app-button type="submit" icon="checkmark">حفظ التعديلات</app-button>
+    <app-button variant="ghost" (pressed)="cancel()">إلغاء</app-button>
+  </div>
+</form>

@@ -1,22 +1,25 @@
 import { TestBed } from '@angular/core/testing';
+import { firstValueFrom, last } from 'rxjs';
 
-import { ArtworkStore } from '../state/artwork.store';
+import { ArtworkError } from '../repositories/artwork.repository';
 import { ChildrenStore } from '../state/children.store';
-import { NotificationsStore } from '../state/notifications.store';
+import { MyArtworksStore } from '../state/my-artworks.store';
 import { SessionStore } from '../state/session.store';
+import { MockArtworkRepository } from '../testing/mock-artwork.repository';
+import { MockAuthRepository } from '../testing/mock-auth.repository';
 
-import { NotOwnArtworkError, ParentReviewService } from './parent-review.service';
+import { ParentReviewService } from './parent-review.service';
+
+const PASSWORD = 'secret123';
 
 describe('ParentReviewService', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    vi.useFakeTimers();
-  });
-  afterEach(() => vi.useRealTimers());
+  beforeEach(() => localStorage.clear());
 
+  /** A parent whose child uploaded two artworks, back in the parent area. */
   async function setup() {
-    // The parent area: an unlocked parent session with one child profile.
-    await TestBed.inject(SessionStore).register({ name: 'أب', email: 'a@b.co', password: 'secret123' });
+    const session = TestBed.inject(SessionStore);
+    const auth = TestBed.inject(MockAuthRepository);
+    await session.register({ name: 'أب', email: 'a@b.co', password: PASSWORD });
     const children = TestBed.inject(ChildrenStore);
     const child = await children.add({
       nickname: 'ليان',
@@ -24,59 +27,65 @@ describe('ParentReviewService', () => {
       avatarId: 'girl-2',
       interests: [],
     });
+    await children.select(child.id);
+    TestBed.tick();
+    const mine = TestBed.inject(MyArtworksStore);
+    for (const title of ['شمس', 'قمر']) {
+      await firstValueFrom(
+        mine
+          .upload({
+            title,
+            description: '',
+            category: 'drawing',
+            clientUploadId: crypto.randomUUID(),
+            image: new Blob(['x'], { type: 'image/png' }),
+          })
+          .pipe(last()),
+      );
+    }
+    await auth.exitChild(PASSWORD);
+    TestBed.tick();
     const service = TestBed.inject(ParentReviewService);
-    const loading = service.load();
-    await vi.runAllTimersAsync();
-    await loading;
-    return { service, child, store: TestBed.inject(ArtworkStore), notifications: TestBed.inject(NotificationsStore) };
+    await service.load();
+    return { service, child, auth, session, repo: TestBed.inject(MockArtworkRepository) };
   }
 
-  async function settle<T>(promise: Promise<T>): Promise<T> {
-    await vi.runAllTimersAsync();
-    return promise;
-  }
-
-  it('lists only the parent own children artworks', async () => {
-    const { service } = await setup();
-    expect(service.ownArtworks().length).toBeGreaterThan(0);
-    expect(service.ownArtworks().every((a) => a.artist.childId !== null)).toBe(true);
-    // Public mock artworks of other children are never part of the review.
-    expect(service.ownArtworks().some((a) => a.id === 'rainbow-house')).toBe(false);
+  it("lists the children's private artworks with the child's name and counts", async () => {
+    const { service, child } = await setup();
+    expect(service.ownArtworks().map((a) => a.title)).toEqual(['قمر', 'شمس']);
+    expect(service.ownArtworks().every((a) => a.artist.name === 'ليان' && a.visibility === 'private')).toBe(true);
+    expect(service.childSummaries()).toEqual([
+      expect.objectContaining({ child: expect.objectContaining({ id: child.id }), pending: 2 }),
+    ]);
+    expect(service.stats().pending).toBe(2);
+    expect(service.usage()?.usedBytes).toBe(2200);
   });
 
-  it('refuses to review artworks of other children', async () => {
-    const { service } = await setup();
-    await expect(service.approve('rainbow-house')).rejects.toBeInstanceOf(NotOwnArtworkError);
+  it('deletes an artwork and updates the counts', async () => {
+    const { service, repo } = await setup();
+    const id = service.ownArtworks()[0].id;
+    await service.remove(id);
+    expect(service.ownArtworks().map((a) => a.id)).not.toContain(id);
+    expect(service.stats().pending).toBe(1);
+    expect(service.usage()?.usedBytes).toBe(1100);
+    expect(repo.all).toHaveLength(1);
   });
 
-  it('approves, updates stats and notifies the child; public only after moderation', async () => {
-    const { service, store, notifications, child } = await setup();
-    const art = service.pending().find((a) => a.review.moderation === 'pending')!;
-    const pendingBefore = service.stats().pending;
-
-    await settle(service.approve(art.id));
-
-    expect(service.stats().pending).toBe(pendingBefore - 1);
-    expect(store.find(art.id)?.status).toBe('pending_review');
-    // The child sees the notification in child mode.
-    await TestBed.inject(ChildrenStore).select(child.id);
-    expect(notifications.forActiveChild()[0]).toMatchObject({ kind: 'artwork-approved', artworkId: art.id });
-
-    store.applyModeration(art.id, 'passed');
-    expect(store.published().some((a) => a.id === art.id)).toBe(true);
+  it("never shows another account's artworks", async () => {
+    const { session } = await setup();
+    await session.signOut();
+    await session.register({ name: 'أم', email: 'c@d.co', password: PASSWORD });
+    TestBed.tick();
+    const service = TestBed.inject(ParentReviewService);
+    expect(service.ownArtworks()).toEqual([]);
+    await service.load();
+    expect(service.ownArtworks()).toEqual([]);
+    expect(service.stats().pending).toBe(0);
   });
 
-  it('rejects with a reason that the child receives', async () => {
-    const { service, notifications, child } = await setup();
-    const art = service.pending()[0];
-
-    await expect(service.reject(art.id, '   ')).rejects.toThrow('reason-required');
-    await settle(service.reject(art.id, 'الصورة غير واضحة'));
-
-    expect(service.rejected().map((a) => a.id)).toContain(art.id);
-    expect(service.rejected()[0].review.rejectionReason).toBe('الصورة غير واضحة');
-    await TestBed.inject(ChildrenStore).select(child.id);
-    expect(notifications.unreadCount()).toBe(1);
-    expect(notifications.forActiveChild()[0]).toMatchObject({ kind: 'artwork-rejected', reason: 'الصورة غير واضحة' });
+  it('reports a locked parent area instead of showing stale data', async () => {
+    const { service, repo } = await setup();
+    repo.failWith = new ArtworkError('parent-locked');
+    await expect(service.load()).rejects.toMatchObject({ code: 'parent-locked' });
   });
 });

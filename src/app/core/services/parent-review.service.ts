@@ -1,195 +1,145 @@
-import { Injectable, computed, inject } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 
-import { ageGroupById } from '../constants/catalog';
-import { artworkStatus } from '../domain/artwork-status';
-import type { Artwork, ArtworkReview, ChildProfile, ParentStats, ReviewFilter } from '../models';
-import { ArtworkStore } from '../state/artwork.store';
+import type { ApiArtwork, ApiArtworkUsage } from '../artworks/artwork-api.types';
+import { ArtworkImageCache } from '../artworks/artwork-image-cache';
+import { ArtworkSession } from '../artworks/artwork-session';
+import { artistOf, toArtwork } from '../artworks/to-artwork';
+import type { Artwork, ChildProfile, ParentStats } from '../models';
+import { ARTWORK_REPOSITORY, ArtworkError } from '../repositories/artwork.repository';
 import { ChildrenStore } from '../state/children.store';
-import { NotificationsStore } from '../state/notifications.store';
 
-/** Simulated network latency for the mock API. */
-const MOCK_LATENCY_MS = 450;
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
-export class NotOwnArtworkError extends Error {
-  constructor() {
-    super('not-own-artwork');
-  }
-}
+const PAGE_SIZE = 30;
 
 export interface ChildSummary {
   child: ChildProfile;
+  /** Public artworks (publishing comes in a later phase: always 0 for now). */
   published: number;
+  /** Private artworks (all of them wait for the parent approval phase). */
   pending: number;
   reactions: number;
 }
 
+interface ParentGallery {
+  scope: string;
+  items: ApiArtwork[] | null;
+  nextCursor: string | null;
+  usage: ApiArtworkUsage | null;
+}
+
 /**
- * Parent review of their own children's artworks (business rules live here, not in pages).
- * - Only artworks of the signed-in parent's children are listed or changed.
- * - The parent's decision is stored separately from platform moderation; an approved artwork
- *   becomes public only after moderation passes too.
- * - The child is notified of every decision.
- * TODO: swap the mock for HttpClient calls (see API_ENDPOINTS).
+ * The parent's view of their own children's artworks, from the API: browse, preview and delete.
+ * The server only ever returns this account's children's artworks (the parent id comes from the
+ * session). Approval and publishing are later phases: every artwork is private for now.
+ *
+ * Data is tied to the account + parent mode it was loaded for, like every other cache.
  */
 @Injectable({ providedIn: 'root' })
 export class ParentReviewService {
-  private readonly artworks = inject(ArtworkStore);
+  private readonly repo = inject(ARTWORK_REPOSITORY);
+  private readonly session = inject(ArtworkSession);
   private readonly children = inject(ChildrenStore);
-  private readonly notifications = inject(NotificationsStore);
-  private demoSeeded = false;
+  private readonly images = inject(ArtworkImageCache);
 
-  private readonly ownChildIds = computed(() => new Set(this.children.children().map((c) => c.id)));
+  private readonly gallery = signal<ParentGallery>({ scope: '', items: null, nextCursor: null, usage: null });
+  private readonly current = computed(() => {
+    const gallery = this.gallery();
+    return this.session.audience() === 'parent' && gallery.scope === this.session.scope() ? gallery : null;
+  });
 
   /** The parent's children's artworks, newest first. */
-  readonly ownArtworks = computed(() =>
-    this.artworks
-      .all()
-      .filter((a) => a.artist.childId !== null && this.ownChildIds().has(a.artist.childId))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-  );
+  readonly ownArtworks = computed<Artwork[]>(() => {
+    const byId = new Map(this.children.children().map((c) => [c.id, c]));
+    return (this.current()?.items ?? []).map((a) => toArtwork(a, artistOf(byId.get(a.childId), a.childId)));
+  });
+  readonly hasMore = computed(() => !!this.current()?.nextCursor);
+  readonly usage = computed(() => this.current()?.usage ?? null);
 
+  /** Waiting for the parent's approval (the approval itself comes in a later phase). */
   readonly pending = computed(() => this.ownArtworks().filter((a) => a.review.parent === 'pending'));
-  /** Approved by the parent (published, or still in platform moderation). */
-  readonly approved = computed(() =>
-    this.ownArtworks().filter((a) => a.review.parent === 'approved' && a.review.moderation !== 'flagged'),
-  );
-  readonly rejected = computed(() => this.ownArtworks().filter((a) => a.status === 'rejected'));
 
-  readonly childSummaries = computed<ChildSummary[]>(() =>
-    this.children.children().map((child) => {
-      const mine = this.ownArtworks().filter((a) => a.artist.childId === child.id);
-      return {
-        child,
-        published: mine.filter((a) => a.status === 'approved').length,
-        pending: mine.filter((a) => a.review.parent === 'pending').length,
-        reactions: mine.reduce((sum, a) => sum + this.artworks.reactionsFor(a.id).length, 0),
-      };
-    }),
-  );
+  readonly childSummaries = computed<ChildSummary[]>(() => {
+    const counts = new Map((this.usage()?.children ?? []).map((c) => [c.childId, c.artworksCount]));
+    return this.children.children().map((child) => ({
+      child,
+      published: 0,
+      pending: counts.get(child.id) ?? 0,
+      reactions: 0,
+    }));
+  });
 
   readonly stats = computed<ParentStats>(() => ({
-    pending: this.pending().length,
-    published: this.ownArtworks().filter((a) => a.status === 'approved').length,
-    badges: this.childSummaries().reduce((sum, s) => sum + badgesFor(s), 0),
+    pending: this.childSummaries().reduce((sum, s) => sum + s.pending, 0),
+    published: 0,
+    badges: 0,
   }));
 
-  byFilter(filter: ReviewFilter): Artwork[] {
-    return filter === 'pending' ? this.pending() : filter === 'approved' ? this.approved() : this.rejected();
+  constructor() {
+    effect(() => {
+      const scope = this.session.scope();
+      untracked(() => {
+        if (this.gallery().scope !== scope) this.gallery.set({ scope, items: null, nextCursor: null, usage: null });
+      });
+    });
   }
 
-  /** Mock "GET /api/parent/artworks". */
+  /** Children (with names), the newest artworks and the usage. Throws on failure (no mock fallback). */
   async load(): Promise<void> {
-    await wait(MOCK_LATENCY_MS);
-    this.seedDemoArtworks();
+    const scope = this.requireScope();
+    const [, page, usage] = await Promise.all([
+      this.children.loadChildren(),
+      this.repo.listForParent({ limit: PAGE_SIZE }),
+      this.repo.usage(),
+    ]);
+    if (this.session.scope() !== scope) return;
+    this.gallery.set({ scope, items: page.items, nextCursor: page.nextCursor, usage });
   }
 
-  async approve(id: string): Promise<Artwork> {
-    const artwork = this.assertOwn(id);
-    await wait(MOCK_LATENCY_MS);
-    const updated = this.artworks.applyParentDecision(artwork.id, 'approved');
-    if (!updated) throw new NotOwnArtworkError();
-    this.notifications.notify({
-      childId: artwork.artist.childId ?? '',
-      kind: 'artwork-approved',
-      artworkId: artwork.id,
-      artworkTitle: artwork.title,
+  async loadMore(): Promise<void> {
+    const scope = this.requireScope();
+    const cursor = this.current()?.nextCursor;
+    if (!cursor) return;
+    const page = await this.repo.listForParent({ cursor, limit: PAGE_SIZE });
+    if (this.session.scope() !== scope) return;
+    this.gallery.update((g) => {
+      if (g.scope !== scope) return g;
+      const seen = new Set((g.items ?? []).map((a) => a.id));
+      return {
+        ...g,
+        items: [...(g.items ?? []), ...page.items.filter((a) => !seen.has(a.id))],
+        nextCursor: page.nextCursor,
+      };
     });
-    return updated;
   }
 
-  async reject(id: string, reason: string): Promise<Artwork> {
-    const artwork = this.assertOwn(id);
-    const trimmed = reason.trim();
-    if (!trimmed) throw new Error('reason-required');
-    await wait(MOCK_LATENCY_MS);
-    const updated = this.artworks.applyParentDecision(artwork.id, 'rejected', trimmed);
-    if (!updated) throw new NotOwnArtworkError();
-    this.notifications.notify({
-      childId: artwork.artist.childId ?? '',
-      kind: 'artwork-rejected',
-      artworkId: artwork.id,
-      artworkTitle: artwork.title,
-      reason: trimmed,
+  /** Permanently deletes one of the children's artworks (the page confirms first). */
+  async remove(id: string): Promise<void> {
+    const scope = this.requireScope();
+    const artwork = this.current()?.items?.find((a) => a.id === id);
+    await this.repo.removeForParent(id);
+    this.images.forget(id);
+    if (this.session.scope() !== scope) return;
+    this.gallery.update((g) => {
+      if (g.scope !== scope) return g;
+      const bytes = artwork ? artwork.image.bytes + artwork.thumbnail.bytes : 0;
+      const usage =
+        g.usage && artwork
+          ? {
+              ...g.usage,
+              usedBytes: Math.max(0, g.usage.usedBytes - bytes),
+              children: g.usage.children.map((c) =>
+                c.childId === artwork.childId
+                  ? { ...c, artworksCount: Math.max(0, c.artworksCount - 1), bytes: Math.max(0, c.bytes - bytes) }
+                  : c,
+              ),
+            }
+          : g.usage;
+      return { ...g, items: (g.items ?? []).filter((a) => a.id !== id), usage };
     });
-    return updated;
   }
 
-  private assertOwn(id: string): Artwork {
-    const artwork = this.ownArtworks().find((a) => a.id === id);
-    if (!artwork) throw new NotOwnArtworkError();
-    return artwork;
+  private requireScope(): string {
+    const scope = this.session.scope();
+    if (!scope || this.session.audience() !== 'parent') throw new ArtworkError('session-expired');
+    return scope;
   }
-
-  /**
-   * Mock only: gives the parent's children a few submissions so the review flow can be tried.
-   * Remove once the API returns real data.
-   */
-  private seedDemoArtworks(): void {
-    const kids = this.children.children();
-    if (this.demoSeeded || kids.length === 0 || this.ownArtworks().length > 0) return;
-    this.demoSeeded = true;
-
-    const samples: { title: string; description: string; image: string; minutesAgo: number; review: ArtworkReview }[] =
-      [
-        {
-          title: 'رحلة إلى الفضاء',
-          description: 'صاروخي يطير بين النجوم والكواكب.',
-          image: 'space-trip',
-          minutesAgo: 10,
-          review: { parent: 'pending', moderation: 'passed' },
-        },
-        {
-          title: 'بيتي الجميل',
-          description: 'بيتنا والشجرة الكبيرة والشمس.',
-          image: 'garden-house',
-          minutesAgo: 25,
-          review: { parent: 'pending', moderation: 'pending' },
-        },
-        {
-          title: 'قطتي اللطيفة',
-          description: 'قطتي تلعب بين الزهور.',
-          image: 'cute-cat',
-          minutesAgo: 40,
-          review: { parent: 'pending', moderation: 'passed' },
-        },
-        {
-          title: 'غروب على البحر',
-          description: 'الشمس تغرب والمركب يبحر.',
-          image: 'sunset-sea',
-          minutesAgo: 60 * 26,
-          review: { parent: 'approved', moderation: 'passed' },
-        },
-      ];
-
-    const now = Date.now();
-    this.artworks.importArtworks(
-      samples.map((sample, i) => {
-        const child = kids[i % kids.length];
-        return {
-          id: `demo-${child.id}-${i}`,
-          title: sample.title,
-          description: sample.description,
-          category: 'drawing',
-          imageUrl: `assets/images/artworks/${sample.image}.jpg`,
-          artist: {
-            childId: child.id,
-            name: child.nickname,
-            age: ageGroupById(child.ageGroup).short,
-            avatarId: child.avatarId,
-          },
-          likes: sample.review.parent === 'approved' ? 12 : 0,
-          status: artworkStatus(sample.review),
-          review: sample.review,
-          featured: false,
-          createdAt: new Date(now - sample.minutesAgo * 60_000).toISOString(),
-        } satisfies Artwork;
-      }),
-    );
-  }
-}
-
-/** Mock achievements: first published artwork, 3 published, and 5 reactions received. */
-function badgesFor(summary: ChildSummary): number {
-  return (summary.published >= 1 ? 1 : 0) + (summary.published >= 3 ? 1 : 0) + (summary.reactions >= 5 ? 1 : 0);
 }

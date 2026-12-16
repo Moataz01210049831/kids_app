@@ -106,12 +106,23 @@ export interface ArtworkArtist {
   avatarId: AvatarId;
 }
 
+/** 'private': the child's own artwork from the API (visible to the child and their parent only). */
+export type ArtworkVisibility = 'private' | 'public';
+
 export interface Artwork {
   id: string;
   title: string;
   description: string;
   category: ArtworkCategoryId;
+  /**
+   * Bundled showcase image (assets/...). Empty for private artworks: their images are only ever loaded
+   * with the session's token (see ArtworkImageComponent), never through a URL.
+   */
   imageUrl: string;
+  /** Set for artworks from the API; showcase (sample) artworks have none. */
+  visibility?: ArtworkVisibility;
+  /** Stored image size (API artworks). */
+  image?: { width: number; height: number };
   artist: ArtworkArtist;
   likes: number;
   /** Derived from `review` (see artworkStatus()); never set directly. */

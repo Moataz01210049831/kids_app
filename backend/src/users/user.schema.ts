@@ -39,6 +39,10 @@ export class User {
   @Prop({ default: 0, select: false })
   childrenCount: number;
 
+  /** Bytes of all artwork files of this account (images + thumbnails), reserved atomically (quota). */
+  @Prop({ default: 0, select: false })
+  artworkBytes: number;
+
   createdAt: Date;
   updatedAt: Date;
 }

@@ -1,29 +1,7 @@
 @if (compact()) {
   <button type="button" class="thumb" [attr.aria-label]="'معاينة ' + artwork().title" (click)="preview.emit()">
-    <img [src]="artwork().imageUrl" [alt]="artwork().title" loading="lazy" />
+    <app-artwork-image class="thumb__img" [artwork]="artwork()" variant="thumbnail" />
   </button>
-  @if (isPending()) {
-    <div class="mini-actions">
-      <button
-        type="button"
-        class="mini mini--ok"
-        [disabled]="busy()"
-        [attr.aria-label]="'موافقة على ' + artwork().title"
-        (click)="approve.emit()"
-      >
-        <ion-icon name="checkmark" aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        class="mini mini--no"
-        [disabled]="busy()"
-        [attr.aria-label]="'رفض ' + artwork().title"
-        (click)="reject.emit()"
-      >
-        <ion-icon name="close" aria-hidden="true" />
-      </button>
-    </div>
-  }
 } @else {
   <div class="row">
     <div class="info">
@@ -46,31 +24,22 @@
       [attr.aria-label]="'معاينة ' + artwork().title + ' بحجم كامل'"
       (click)="preview.emit()"
     >
-      <img [src]="artwork().imageUrl" [alt]="artwork().title" loading="lazy" />
+      <app-artwork-image class="media__img" [artwork]="artwork()" variant="thumbnail" />
       <span class="media__zoom" aria-hidden="true"><ion-icon name="expand-outline" /></span>
     </button>
   </div>
 
-  @if (isPending()) {
-    <div class="actions">
-      <button type="button" class="act act--ok" [disabled]="busy()" (click)="approve.emit()">
-        @if (busy()) {
-          <ion-spinner name="crescent" />
-        } @else {
-          <ion-icon name="checkmark" aria-hidden="true" />
-        }
-        موافقة
-      </button>
-      <button type="button" class="act act--no" [disabled]="busy()" (click)="reject.emit()">
-        <ion-icon name="close" aria-hidden="true" /> رفض
-      </button>
-    </div>
-  } @else {
+  <div class="foot">
     <p class="badge" [class]="'badge badge--' + badge().tone">
       <ion-icon [name]="badge().icon" aria-hidden="true" /> {{ badge().label }}
     </p>
-    @if (artwork().review.rejectionReason; as reason) {
-      <p class="reason">السبب: {{ reason }}</p>
-    }
-  }
+    <button type="button" class="act act--no" [disabled]="busy()" (click)="remove.emit()">
+      @if (busy()) {
+        <ion-spinner name="crescent" />
+      } @else {
+        <ion-icon name="trash-outline" aria-hidden="true" />
+      }
+      حذف
+    </button>
+  </div>
 }

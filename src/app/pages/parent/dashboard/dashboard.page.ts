@@ -15,7 +15,7 @@ import {
   TopBarComponent,
 } from '../../../shared';
 
-/** How many pending artworks the dashboard previews. */
+/** How many of the newest artworks the dashboard previews. */
 const PREVIEW_COUNT = 3;
 
 @Component({
@@ -46,8 +46,7 @@ export class ParentDashboardPage {
 
   protected readonly summaries = this.review.childSummaries;
   protected readonly stats = this.review.stats;
-  protected readonly pending = this.review.pending;
-  protected readonly preview = computed(() => this.pending().slice(0, PREVIEW_COUNT));
+  protected readonly preview = computed(() => this.review.ownArtworks().slice(0, PREVIEW_COUNT));
 
   protected readonly menu = [
     { label: 'تقرير نشاط الأطفال', icon: 'bar-chart-outline', link: APP_ROUTES.reports },

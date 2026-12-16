@@ -221,7 +221,7 @@ export class NewChildPage {
     if (!child || this.busy()) return;
     const confirmed = await this.confirm(
       'حذف الملف نهائيًا',
-      `سيُحذف ملف «${child.nickname}» نهائيًا ولا يمكن التراجع عن ذلك.`,
+      `سيُحذف ملف «${child.nickname}» وكل رسوماته نهائيًا ولا يمكن التراجع عن ذلك.`,
       'حذف نهائي',
     );
     if (!confirmed) return;

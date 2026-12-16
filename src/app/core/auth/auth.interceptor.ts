@@ -24,10 +24,11 @@ const withBearer = (req: HttpRequest<unknown>, token: string | null) =>
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const api = inject(API_BASE_URL);
-  const tokens = inject(ACCESS_TOKEN_SOURCE, { optional: true });
-  if (!tokens || !req.url.startsWith(`${api}/`) || PUBLIC_AUTH_PATHS.some((p) => req.url.startsWith(api + p))) {
+  const source = inject(ACCESS_TOKEN_SOURCE, { optional: true });
+  if (!source || !req.url.startsWith(`${api}/`) || PUBLIC_AUTH_PATHS.some((p) => req.url.startsWith(api + p))) {
     return next(req);
   }
+  const tokens = source;
   const router = inject(Router);
 
   const signedOut = (error: unknown) =>
@@ -46,22 +47,41 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     }),
     catchError((error: unknown) => {
       if (!(error instanceof HttpErrorResponse) || error.status !== 401) return throwError(() => error);
-      const code = (error.error as { code?: string } | null)?.code;
-      if (code === 'parent_locked') {
-        tokens.markParentLocked();
-        return throwError(() => error);
-      }
-      if (code === 'token_expired') {
-        return from(tokens.refreshAccessToken()).pipe(
-          switchMap((fresh) => (fresh ? next(withBearer(req, fresh)) : signedOut(error))),
-        );
-      }
-      if (used && !tokens.isCurrentAccessToken(used)) {
-        return from(tokens.getAccessToken()).pipe(
-          switchMap((current) => (current ? next(withBearer(req, current)) : throwError(() => error))),
-        );
-      }
-      return signedOut(error);
+      return from(errorCode(error)).pipe(switchMap((code) => on401(error, code)));
     }),
   );
+
+  function on401(error: HttpErrorResponse, code: string | undefined) {
+    if (code === 'parent_locked') {
+      tokens.markParentLocked();
+      return throwError(() => error);
+    }
+    if (code === 'token_expired') {
+      return from(tokens.refreshAccessToken()).pipe(
+        switchMap((fresh) => (fresh ? next(withBearer(req, fresh)) : signedOut(error))),
+      );
+    }
+    if (used && !tokens.isCurrentAccessToken(used)) {
+      return from(tokens.getAccessToken()).pipe(
+        switchMap((current) => (current ? next(withBearer(req, current)) : throwError(() => error))),
+      );
+    }
+    return signedOut(error);
+  }
 };
+
+/**
+ * The error's machine-readable code. Blob requests (artwork images) get their JSON error body as a
+ * Blob, which must be read first: otherwise an expired token would look like an ended session.
+ */
+export async function errorCode(error: HttpErrorResponse): Promise<string | undefined> {
+  const body: unknown = error.error;
+  if (typeof Blob !== 'undefined' && body instanceof Blob) {
+    try {
+      return (JSON.parse(await body.text()) as { code?: string }).code;
+    } catch {
+      return undefined;
+    }
+  }
+  return (body as { code?: string } | null)?.code;
+}

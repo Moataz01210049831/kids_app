@@ -1,0 +1,526 @@
+{
+  "info": {
+    "name": "عالم الإبداع — Artworks (Phase 4)",
+    "description": "Set baseUrl (e.g. http://localhost:3000/v1 or https://moatazhelwa.com/creativity-api/v1), parentToken (POST /auth/login → accessToken) and childToken (POST /children/:id/session → accessToken). Ownership is never sent: it comes from the token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/v1"
+    },
+    {
+      "key": "parentToken",
+      "value": ""
+    },
+    {
+      "key": "childToken",
+      "value": ""
+    },
+    {
+      "key": "childId",
+      "value": ""
+    },
+    {
+      "key": "artworkId",
+      "value": ""
+    },
+    {
+      "key": "clientUploadId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Child",
+      "item": [
+        {
+          "name": "Upload artwork (201 new / 200 retry)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{childToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/child-session/artworks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "child-session",
+                "artworks"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "title",
+                  "value": "صاروخ في الفضاء",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "رحلتي إلى القمر",
+                  "type": "text"
+                },
+                {
+                  "key": "category",
+                  "value": "drawing",
+                  "type": "text"
+                },
+                {
+                  "key": "clientUploadId",
+                  "value": "{{$randomUUID}}",
+                  "type": "text",
+                  "description": "Keep the same value when retrying the same artwork"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"artworkId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List my artworks",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{childToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/child-session/artworks?limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "child-session",
+                "artworks"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Next page",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{childToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/child-session/artworks?limit=20&cursor=<nextCursor>",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "child-session",
+                "artworks"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "cursor",
+                  "value": "<nextCursor>"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get artwork",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{childToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/child-session/artworks/{{artworkId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "child-session",
+                "artworks",
+                "{{artworkId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Edit artwork",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{childToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/child-session/artworks/{{artworkId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "child-session",
+                "artworks",
+                "{{artworkId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"صاروخ جديد\",\n  \"category\": \"coloring\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Image (webp)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{childToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/child-session/artworks/{{artworkId}}/image",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "child-session",
+                "artworks",
+                "{{artworkId}}",
+                "image"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Thumbnail (webp)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{childToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/child-session/artworks/{{artworkId}}/thumbnail",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "child-session",
+                "artworks",
+                "{{artworkId}}",
+                "thumbnail"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete artwork (204)",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{childToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/child-session/artworks/{{artworkId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "child-session",
+                "artworks",
+                "{{artworkId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Parent",
+      "item": [
+        {
+          "name": "All my children's artworks",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{parentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/artworks?limit=30",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "artworks"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "30"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "One child's artworks",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{parentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/artworks?childId={{childId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "artworks"
+              ],
+              "query": [
+                {
+                  "key": "childId",
+                  "value": "{{childId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Storage usage",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{parentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/artworks/usage",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "artworks",
+                "usage"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get artwork",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{parentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/artworks/{{artworkId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "artworks",
+                "{{artworkId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Image (webp)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{parentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/artworks/{{artworkId}}/image",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "artworks",
+                "{{artworkId}}",
+                "image"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Thumbnail (webp)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{parentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/artworks/{{artworkId}}/thumbnail",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "artworks",
+                "{{artworkId}}",
+                "thumbnail"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete artwork (204)",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{parentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/artworks/{{artworkId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "artworks",
+                "{{artworkId}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

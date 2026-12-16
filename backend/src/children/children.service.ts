@@ -66,6 +66,10 @@ export function childInactive(): ConflictException {
 export class ChildrenService implements OnModuleInit {
   private readonly logger = new Logger(ChildrenService.name);
   private readonly maxChildren: number;
+  /** Run after a child is deleted (artworks register here, which avoids a circular module import). */
+  private readonly removalHooks: ((parentId: string, childId: string) => Promise<void>)[] = [];
+  /** Run after a child is deactivated or reactivated (keeps the artworks' status copy in step). */
+  private readonly statusHooks: ((childId: string, active: boolean) => Promise<void>)[] = [];
 
   constructor(
     @InjectModel(Child.name) private readonly children: Model<Child>,
@@ -167,15 +171,166 @@ export class ChildrenService implements OnModuleInit {
       .exec();
     if (!child) throw childNotFound();
     if (status === 'inactive') await this.sessions.revokeForChild(child._id, 'child_deactivated');
+    for (const hook of this.statusHooks) {
+      // A failure only delays the denormalized copy: shared artwork reads check the child itself.
+      await hook(child._id.toHexString(), status === 'active').catch((error: Error) =>
+        this.logger.error(`Child status hook failed: ${error.name}`),
+      );
+    }
     return child;
   }
 
-  /** Permanent deletion (the app asks the parent to confirm first). Ends the child's sessions. */
+  onChildStatusChanged(hook: (childId: string, active: boolean) => Promise<void>): void {
+    this.statusHooks.push(hook);
+  }
+
+  /**
+   * Nickname, avatar and status of children, for showing published artworks. Never the date of birth.
+   * Children missing from the result don't exist any more.
+   */
+  async publicProfiles(
+    ids: (Types.ObjectId | string)[],
+  ): Promise<Map<string, { displayName: string; avatarId: string; active: boolean }>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.children
+      .find({ _id: { $in: ids } }, { displayName: 1, avatarId: 1, status: 1 })
+      .lean<{ _id: Types.ObjectId; displayName: string; avatarId: string; status: ChildStatus }[]>()
+      .exec();
+    return new Map(
+      rows.map((c) => [
+        c._id.toHexString(),
+        { displayName: c.displayName, avatarId: c.avatarId, active: c.status === 'active' },
+      ]),
+    );
+  }
+
+  /** Is this child (of any parent) active right now? Read from the child record itself. */
+  async isActive(childId: Types.ObjectId | string): Promise<boolean> {
+    return (await this.children.exists({ _id: childId, status: 'active' }).exec()) !== null;
+  }
+
+  async inactiveChildIds(): Promise<Types.ObjectId[]> {
+    const rows = await this.children.find({ status: { $ne: 'active' } }, { _id: 1 }).lean().exec();
+    return rows.map((c) => c._id);
+  }
+
+  /**
+   * Takes one publication request from the child's hourly allowance, atomically (a fixed one-hour
+   * window): concurrent requests can't pass the limit. False when the allowance is used up.
+   */
+  async consumePublicationRequest(childId: string, max: number, now = new Date()): Promise<boolean> {
+    const cutoff = new Date(now.getTime() - 60 * 60 * 1000);
+    const expired = { $lte: [{ $ifNull: ['$publicationWindowAt', null] }, cutoff] };
+    const result = await this.children
+      .updateOne(
+        {
+          _id: childId,
+          $or: [
+            { publicationWindowAt: null },
+            { publicationWindowAt: { $lte: cutoff } },
+            { publicationWindowCount: { $lt: max } },
+          ],
+        },
+        [
+          {
+            $set: {
+              publicationWindowAt: { $cond: [expired, now, '$publicationWindowAt'] },
+              publicationWindowCount: {
+                $cond: [expired, 1, { $add: [{ $ifNull: ['$publicationWindowCount', 0] }, 1] }],
+              },
+            },
+          },
+        ],
+        { updatePipeline: true },
+      )
+      .exec();
+    return result.modifiedCount === 1;
+  }
+
+  /** Gives a request back when it changed nothing (e.g. the artwork was in the wrong state). */
+  async refundPublicationRequest(childId: string): Promise<void> {
+    await this.children
+      .updateOne({ _id: childId, publicationWindowCount: { $gt: 0 } }, { $inc: { publicationWindowCount: -1 } })
+      .exec();
+  }
+
+  /**
+   * Permanent deletion (the app asks the parent to confirm first). Ends the child's sessions, then runs
+   * the removal hooks (deletes the child's artworks and their files). A hook failure is logged, not
+   * returned: the child is gone either way, and leftover files are removed by the orphan sweeper.
+   */
   async remove(parentId: Id, childId: string): Promise<void> {
     if (!Types.ObjectId.isValid(childId)) throw childNotFound();
     const deleted = await this.children.findOneAndDelete({ _id: childId, parentId }).exec();
     if (!deleted) throw childNotFound();
     await this.users.releaseChildSlot(parentId);
     await this.sessions.revokeForChild(deleted._id, 'child_deleted');
+    for (const hook of this.removalHooks) {
+      await hook(String(parentId), deleted._id.toHexString()).catch((error: Error) =>
+        this.logger.error(`Child removal cleanup failed: ${error.name}`),
+      );
+    }
+  }
+
+  onChildRemoved(hook: (parentId: string, childId: string) => Promise<void>): void {
+    this.removalHooks.push(hook);
+  }
+
+  /** True if the child exists (any status) and belongs to the parent. */
+  async isChildOf(childId: string, parentId: Id): Promise<boolean> {
+    if (!Types.ObjectId.isValid(childId)) return false;
+    return (await this.children.exists({ _id: childId, parentId }).exec()) !== null;
+  }
+
+  /**
+   * Reserves one artwork slot and its bytes on an active child, atomically: concurrent uploads can't
+   * pass the per-child limit, and an upload can't land on a deactivated child.
+   * Returns 'ok', 'inactive' (missing, not theirs, or deactivated) or 'limit'.
+   */
+  async reserveArtwork(
+    parentId: Id,
+    childId: string,
+    bytes: number,
+    max: number,
+  ): Promise<'ok' | 'inactive' | 'limit'> {
+    const reserved = await this.children
+      .updateOne(
+        {
+          _id: childId,
+          parentId,
+          status: 'active',
+          $or: [{ artworksCount: { $lt: max } }, { artworksCount: { $exists: false } }],
+        },
+        { $inc: { artworksCount: 1, artworkBytes: bytes } },
+      )
+      .exec();
+    if (reserved.modifiedCount === 1) return 'ok';
+    return (await this.isActiveChildOf(childId, String(parentId))) ? 'limit' : 'inactive';
+  }
+
+  async releaseArtwork(childId: string, bytes: number, count = 1): Promise<void> {
+    await this.children.updateOne({ _id: childId }, { $inc: { artworksCount: -count, artworkBytes: -bytes } }).exec();
+  }
+
+  /** Sets the counters to the true values (used by the reconcile tool). */
+  async setArtworkUsage(childId: Types.ObjectId, count: number, bytes: number): Promise<void> {
+    await this.children.updateOne({ _id: childId }, { $set: { artworksCount: count, artworkBytes: bytes } }).exec();
+  }
+
+  /** Artwork counters of every child of the parent (usage per child). */
+  artworkUsage(parentId: Id): Promise<{ _id: Types.ObjectId; artworksCount?: number; artworkBytes?: number }[]> {
+    return this.children
+      .find({ parentId }, { _id: 1, artworksCount: 1, artworkBytes: 1 })
+      .sort({ createdAt: 1, _id: 1 })
+      .lean<{ _id: Types.ObjectId; artworksCount?: number; artworkBytes?: number }[]>()
+      .exec();
+  }
+
+  /** Every child id (reconciliation). */
+  async allChildIds(): Promise<{ _id: Types.ObjectId; parentId: Types.ObjectId }[]> {
+    return this.children
+      .find({}, { _id: 1, parentId: 1 })
+      .lean<{ _id: Types.ObjectId; parentId: Types.ObjectId }[]>()
+      .exec();
   }
 }

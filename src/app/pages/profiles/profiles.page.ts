@@ -7,7 +7,12 @@ import { APP_ROUTES } from '../../core/constants/app-brand';
 import { ageGroupById, avatarById } from '../../core/constants/catalog';
 import { AuthError } from '../../core/repositories/auth.repository';
 import { ChildrenStore } from '../../core/state/children.store';
-import { clearLegacyChildProfiles, legacyChildProfileCount } from '../../core/state/legacy-local-data';
+import {
+  clearLegacyArtworks,
+  clearLegacyChildProfiles,
+  legacyArtworkCount,
+  legacyChildProfileCount,
+} from '../../core/state/legacy-local-data';
 import { SessionStore } from '../../core/state/session.store';
 import { LogoComponent, ParentModeService, RaysComponent, StateViewComponent } from '../../shared';
 
@@ -139,16 +144,27 @@ export class ProfilesPage {
    * account: the parent is told and decides whether to delete them from this device.
    */
   private async offerLegacyCleanup(): Promise<void> {
-    const count = legacyChildProfileCount();
-    if (count === 0) return;
+    const profiles = legacyChildProfileCount();
+    const artworks = legacyArtworkCount();
+    if (profiles === 0 && artworks === 0) return;
+    const found = [profiles > 0 ? 'ملفات أطفال تجريبية' : '', artworks > 0 ? 'رسومات تجريبية' : '']
+      .filter(Boolean)
+      .join(' و');
     const alert = await this.alerts.create({
       header: 'ملفات تجريبية قديمة',
       message:
-        'وجدنا ملفات أطفال تجريبية محفوظة على هذا الجهاز من نسخة سابقة من التطبيق. ' +
+        `وجدنا ${found} محفوظة على هذا الجهاز من نسخة سابقة من التطبيق. ` +
         'لن تُرفع إلى حسابك ولن تُربط به. هل تريد حذفها من هذا الجهاز؟',
       buttons: [
         { text: 'لاحقًا', role: 'cancel' },
-        { text: 'حذف من الجهاز', role: 'destructive', handler: () => clearLegacyChildProfiles() },
+        {
+          text: 'حذف من الجهاز',
+          role: 'destructive',
+          handler: () => {
+            clearLegacyChildProfiles();
+            clearLegacyArtworks();
+          },
+        },
       ],
     });
     await alert.present();

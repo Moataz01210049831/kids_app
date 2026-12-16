@@ -15,9 +15,18 @@
 
     <section class="list" aria-labelledby="mine-title">
       <h2 id="mine-title" class="list__title">إبداعاتي</h2>
-      @for (art of mine(); track art.id) {
+      @if (loader.isLoading() && !mine().length) {
+      <app-state-view kind="loading" title="نحضّر رسوماتك..." />
+      } @else if (loader.error() && !mine().length) {
+      <app-state-view
+        kind="error"
+        message="تعذّر تحميل رسوماتك"
+        actionLabel="إعادة المحاولة"
+        (action)="loader.reload()"
+      />
+      } @else { @for (art of mine(); track art.id) {
       <a class="item" [routerLink]="artworkRoute(art.id)">
-        <img class="item__img" [src]="art.imageUrl" [alt]="art.title" />
+        <app-artwork-image class="item__img" [artwork]="art" variant="thumbnail" />
         <span class="item__text">
           <span class="item__title">{{ art.title }}</span>
           @let badge = statusBadge(art);
@@ -25,20 +34,19 @@
             <ion-icon [name]="badge.icon" aria-hidden="true" />
             {{ badge.label }}
           </span>
-          @if (art.review.rejectionReason; as reason) {
-          <span class="item__reason">{{ reason }}</span>
-          }
         </span>
       </a>
       } @empty {
       <app-state-view
         kind="empty"
         icon="color-palette-outline"
-        title="لم تشارك أي رسمة بعد"
+        title="لم تحفظ أي رسمة بعد"
         message="ابدأ بأول إبداع لك!"
       />
       <app-button icon="add" [routerLink]="routes.create">أضف إبداعك</app-button>
-      }
+      } @if (hasMore()) {
+      <app-button variant="outline" [loading]="loadingMore()" (pressed)="loadMore()">عرض المزيد</app-button>
+      } }
     </section>
   </div>
 </ion-content>
