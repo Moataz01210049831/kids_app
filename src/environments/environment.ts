@@ -6,7 +6,8 @@ export const environment = {
   production: false,
   authBackend: 'rest' as AuthBackend,
   /** NestJS API run locally (`cd backend && npm run start:dev`). */
-  apiBaseUrl: 'http://localhost:3000/v1',
+  // TEMPORARY: browser test against production. Revert to 'http://localhost:3000/v1' afterwards.
+  apiBaseUrl: 'https://moatazhelwa.com/creativity-api/v1',
   /** Kept for reference only; Firebase is not initialized while authBackend is 'rest'. */
   firebase: FIREBASE_CONFIG,
 };

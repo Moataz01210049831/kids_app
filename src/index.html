@@ -26,9 +26,50 @@
     <!-- add to homescreen for ios -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+
+    <!-- Splash: painted before the app loads, removed by main.ts once it is ready -->
+    <style>
+      #app-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 100000;
+        overflow: hidden;
+        background: #fef3e4;
+        transition: opacity 0.35s ease;
+      }
+      #app-splash .app-splash__bg,
+      #app-splash .app-splash__art {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #app-splash .app-splash__bg {
+        object-fit: cover;
+        filter: blur(28px) saturate(1.1);
+        transform: scale(1.15);
+        opacity: 0.55;
+      }
+      #app-splash .app-splash__art {
+        object-fit: contain;
+      }
+      #app-splash.app-splash--hide {
+        opacity: 0;
+        pointer-events: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #app-splash {
+          transition: none;
+        }
+      }
+    </style>
   </head>
 
   <body>
+    <div id="app-splash" aria-hidden="true">
+      <img class="app-splash__bg" src="assets/splash/splash.webp" alt="" />
+      <img class="app-splash__art" src="assets/splash/splash.webp" alt="" fetchpriority="high" />
+    </div>
     <app-root></app-root>
   </body>
 </html>
