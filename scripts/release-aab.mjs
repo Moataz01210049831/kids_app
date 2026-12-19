@@ -30,8 +30,10 @@ if (missing.length > 0) {
 
 // Android Studio's bundled JDK, when JAVA_HOME isn't set.
 const env = { ...process.env };
-const studioJdk = 'C:/Program Files/Android/Android Studio/jbr';
-if (!env.JAVA_HOME && isWindows && existsSync(studioJdk)) env.JAVA_HOME = studioJdk;
+const studioJdk = ['Android Studio', 'Android Studio1']
+  .map((dir) => `C:/Program Files/Android/${dir}/jbr`)
+  .find((jdk) => existsSync(join(jdk, 'lib', 'jvm.cfg')));
+if (!env.JAVA_HOME && isWindows && studioJdk) env.JAVA_HOME = studioJdk;
 
 function run(command, args, cwd = root) {
   console.log(`\n> ${command} ${args.join(' ')}`);

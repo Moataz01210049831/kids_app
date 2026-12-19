@@ -1,75 +1,225 @@
 @use '../../../../theme/tokens' as t;
 
+$bar-padding: 6px;
+$indicator-bg: #f1eafd;
+$create-size: 58px;
+$bump-size: 80px;
+// Slight overshoot: a gentle bounce, not a spring.
+$ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);
+$ease-out: cubic-bezier(0.2, 0, 0, 1);
+
 :host {
+  --dir: 1;
   display: block;
   padding: 0 t.$space-2 calc(var(--ion-safe-area-bottom, 0px) + #{t.$space-2});
 }
 
+:host-context([dir='rtl']) {
+  --dir: -1;
+}
+
 .nav {
+  position: relative;
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  align-items: end;
+  grid-template-columns: repeat(var(--count, 4), minmax(0, 1fr));
   max-width: t.$page-max-width - 2 * t.$space-2;
   height: t.$bottom-nav-height;
   margin: 0 auto;
-  padding: 6px;
-  border: 1px solid t.$color-border;
+  padding: $bar-padding;
   border-radius: t.$radius-xl;
   background: t.$color-white;
-  box-shadow: 0 -4px 24px rgba(42, 10, 110, 0.08);
+  // drop-shadow (not box-shadow) so the bar and the raised bump share one soft purple shadow.
+  filter: drop-shadow(0 -2px 10px rgba(106, 34, 194, 0.1)) drop-shadow(0 8px 18px rgba(106, 34, 194, 0.14));
 }
 
+/* ---------- Sliding active indicator ---------- */
+.nav__indicator {
+  position: absolute;
+  top: $bar-padding;
+  bottom: $bar-padding;
+  inset-inline-start: $bar-padding;
+  width: calc((100% - #{2 * $bar-padding}) / var(--count, 4));
+  border-radius: t.$radius-lg;
+  background: $indicator-bg;
+  transform: translateX(calc(var(--index, 0) * 100% * var(--dir)));
+  transition:
+    transform 280ms $ease-bounce,
+    opacity 200ms ease;
+}
+
+.nav__indicator--hidden {
+  opacity: 0;
+}
+
+/* ---------- Tabs ---------- */
 .nav__item {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  height: 100%;
+  min-width: 48px;
+  min-height: 48px;
   border-radius: t.$radius-lg;
   color: t.$color-ink;
   text-decoration: none;
-  transition: background 0.15s;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 200ms ease;
+
+  &:focus-visible {
+    outline: 3px solid t.$color-primary-border;
+    outline-offset: -3px;
+  }
 }
 
 .nav__icon {
   display: grid;
   place-items: center;
-  color: t.$color-primary-dark;
-  font-size: 27px;
+  color: t.$color-ink;
+  font-size: 26px;
+  transition:
+    color 200ms ease,
+    transform 200ms $ease-out;
 }
 
 .nav__label {
   font-size: 13px;
   font-weight: t.$font-weight-black;
+  line-height: 1.3;
   white-space: nowrap;
 }
 
-.nav__item--active {
-  background: #f1eafd;
-  color: t.$color-primary-dark;
+.nav__item:active .nav__icon {
+  transform: scale(0.9);
 }
 
-/* Raised round add button */
-.nav__item--primary {
-  justify-content: flex-end;
-  padding-bottom: 4px;
+.nav__item--active {
+  color: t.$color-primary-dark;
 
   .nav__icon {
-    width: 54px;
-    height: 54px;
-    margin-top: -30px;
-    margin-bottom: 2px;
-    border: 3px solid t.$color-white;
-    border-radius: 50%;
-    background: t.$gradient-primary;
-    box-shadow: t.$shadow-button;
-    color: t.$color-white;
-    font-size: 32px;
+    color: t.$color-primary-dark;
+    animation: nav-pop 260ms $ease-bounce;
+  }
+}
+
+@keyframes nav-pop {
+  0% {
+    transform: scale(0.86);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ---------- Raised "add" button in a curved bump ---------- */
+.nav__item--create {
+  justify-content: flex-end;
+  padding-bottom: 4px;
+}
+
+.nav__bump {
+  position: absolute;
+  top: -37px;
+  left: 50%;
+  width: $bump-size;
+  height: $bump-size;
+  border-radius: 50%;
+  background: t.$color-white;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.nav__create-btn {
+  position: absolute;
+  top: -29px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: $create-size;
+  height: $create-size;
+  border-radius: 50%;
+  background: t.$gradient-primary;
+  box-shadow: t.$shadow-button;
+  color: t.$color-white;
+  font-size: 34px;
+  transform: translateX(-50%);
+  transition:
+    transform 180ms $ease-out,
+    box-shadow 200ms ease;
+}
+
+.nav__item--create:active .nav__create-btn {
+  transform: translateX(-50%) scale(0.92);
+}
+
+.nav__item--create.nav__item--active .nav__create-btn {
+  box-shadow:
+    0 0 0 4px $indicator-bg,
+    t.$shadow-button;
+}
+
+/* Yellow rays around the button, like the ones next to the logo. */
+.nav__spark {
+  --angle: 0deg;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 9px;
+  margin: -4.5px 0 0 -2px;
+  border-radius: 2px;
+  background: t.$color-star;
+  transform: rotate(var(--angle)) translateY(-38px);
+}
+
+.nav__spark--1 {
+  --angle: -48deg;
+}
+
+.nav__spark--2 {
+  --angle: 42deg;
+}
+
+.nav__spark--3 {
+  --angle: 66deg;
+}
+
+// Two identical keyframes, alternated per press, so the animation restarts on every tap.
+.nav__item--burst-a .nav__spark {
+  animation: spark-a 300ms $ease-out;
+}
+
+.nav__item--burst-b .nav__spark {
+  animation: spark-b 300ms $ease-out;
+}
+
+@keyframes spark-a {
+  50% {
+    transform: rotate(var(--angle)) translateY(-45px) scaleY(1.4);
+  }
+}
+
+@keyframes spark-b {
+  50% {
+    transform: rotate(var(--angle)) translateY(-45px) scaleY(1.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav__indicator,
+  .nav__item,
+  .nav__icon,
+  .nav__create-btn {
+    transition: none;
   }
 
-  &.nav__item--active {
-    background: none;
+  .nav__item--active .nav__icon,
+  .nav__spark {
+    animation: none !important;
   }
 }
