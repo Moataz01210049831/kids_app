@@ -3,7 +3,7 @@
 // https://ionicframework.com/docs/theming/
 
 :root {
-  // Typography (Cairo is loaded in index.html)
+  // Typography (Cairo is self-hosted, see theme/_fonts.scss)
   --ion-font-family: 'Cairo', 'Tajawal', system-ui, sans-serif;
 
   // Ionic palette

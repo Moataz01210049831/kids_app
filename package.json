@@ -1,6 +1,6 @@
 {
   "name": "myApp",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "author": "Ionic Framework",
   "homepage": "https://ionicframework.com/",
   "scripts": {
@@ -16,10 +16,8 @@
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "ng test --no-watch",
     "test:unit:watch": "ng test --watch",
-    "test:rules": "node scripts/test-rules.mjs",
     "test:e2e": "playwright test",
-    "firebase:login": "firebase login",
-    "firebase:deploy:rules": "firebase deploy --only firestore:rules,firestore:indexes"
+    "release:aab": "node scripts/release-aab.mjs"
   },
   "private": true,
   "dependencies": {
@@ -27,7 +25,6 @@
     "@angular/common": "22.3.0",
     "@angular/compiler": "22.3.0",
     "@angular/core": "22.3.0",
-    "@angular/fire": "^22.0.0",
     "@angular/forms": "22.3.0",
     "@angular/material": "~22.3.0",
     "@angular/platform-browser": "22.3.0",
@@ -42,7 +39,6 @@
     "@ionic/angular": "^9.0.0",
     "@ionic/pwa-elements": "^3.4.0",
     "capacitor-secure-storage-plugin": "^0.15.0",
-    "firebase": "^13.5.0",
     "ionicons": "^8.1.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
@@ -53,7 +49,6 @@
     "@angular/compiler-cli": "22.3.0",
     "@angular/language-service": "22.3.0",
     "@capacitor/cli": "9.0.0",
-    "@firebase/rules-unit-testing": "^6.0.0",
     "@ionic/angular-toolkit": "^13.0.0",
     "@ionic/eslint-config": "^0.5.0",
     "@ionic/prettier-config": "^4.0.0",
@@ -61,7 +56,6 @@
     "@types/node": "^26.6.6",
     "angular-eslint": "22.6.0",
     "eslint": "^10.10.0",
-    "firebase-tools": "^15.39.0",
     "jsdom": "^31.0.0",
     "prettier": "^3.9.10",
     "typescript": "~6.0.0",

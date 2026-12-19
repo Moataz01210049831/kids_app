@@ -88,3 +88,8 @@ Thumbs.db
 /backend/release
 /backend/coverage
 /backend/.env
+
+# Android release signing (upload key + passwords)
+keystore.properties
+*.jks
+*.keystore

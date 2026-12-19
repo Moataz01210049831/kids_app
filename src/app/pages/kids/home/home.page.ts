@@ -62,7 +62,6 @@ export class HomePage {
       tone: 'blue',
     },
     { label: 'أضف إبداعك', image: 'assets/images/home/tile-create.jpg', link: APP_ROUTES.create, tone: 'purple' },
-    { label: 'التحديات', image: 'assets/images/home/tile-challenges.jpg', link: APP_ROUTES.challenges, tone: 'peach' },
   ];
 
   ionViewWillEnter(): void {

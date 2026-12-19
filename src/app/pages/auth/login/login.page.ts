@@ -94,15 +94,4 @@ export class LoginPage {
   protected goToRegister(): void {
     this.router.navigateByUrl(APP_ROUTES.register);
   }
-
-  /** TODO: password reset screen/API. */
-  protected async forgotPassword(): Promise<void> {
-    const toast = await this.toasts.create({
-      message: 'استعادة كلمة المرور ستتوفر قريباً',
-      duration: 2500,
-      position: 'top',
-      color: 'primary',
-    });
-    await toast.present();
-  }
 }

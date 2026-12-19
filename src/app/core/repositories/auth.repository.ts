@@ -56,7 +56,7 @@ export class AuthError extends Error {
 
 /**
  * Parent account authentication. Children never have their own credentials.
- * Implemented by RestAuthRepository (NestJS API, active) and FirebaseAuthRepository (kept, disabled).
+ * Implemented by RestAuthRepository (NestJS API).
  * Email verification and password reset can be added here later as optional capabilities.
  */
 export interface AuthRepository {

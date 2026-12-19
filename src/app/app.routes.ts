@@ -72,11 +72,7 @@ export const routes: Routes = [
         title: 'أضف إبداعك',
         loadComponent: () => import('./pages/kids/create/create.page').then((m) => m.CreateArtworkPage),
       },
-      {
-        path: 'challenges',
-        title: 'التحديات',
-        loadComponent: () => import('./pages/kids/challenges/challenges.page').then((m) => m.ChallengesPage),
-      },
+      // 'challenges' is hidden until that feature exists (pages/kids/challenges is a placeholder).
       {
         path: 'me',
         title: 'ملفي',
@@ -120,6 +116,6 @@ export const routes: Routes = [
       },
     ],
   },
-  // TODO: 'forgot-password' once that screen is designed.
+  // 'forgot-password' comes with the password-reset API.
   { path: '**', redirectTo: '' },
 ];

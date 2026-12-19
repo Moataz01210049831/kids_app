@@ -7,7 +7,8 @@
 
 .nav {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   align-items: end;
   max-width: t.$page-max-width - 2 * t.$space-2;
   height: t.$bottom-nav-height;

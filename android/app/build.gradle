@@ -1,5 +1,25 @@
 apply plugin: 'com.android.application'
 
+import groovy.json.JsonSlurper
+
+// versionName = package.json "version" (semver); versionCode = major*10000 + minor*100 + patch.
+// Bump package.json before every Play upload: Play rejects a versionCode it has already seen.
+def appVersion = new JsonSlurper().parse(rootProject.file('../package.json')).version as String
+def versionParts = appVersion.tokenize('-')[0].tokenize('.').collect { it as int }
+def appVersionCode = versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]
+
+// Release signing (upload key). android/keystore.properties is git-ignored and holds:
+//   storeFile=C:/path/outside/the/repo/upload-key.jks
+//   storePassword=...
+//   keyAlias=upload
+//   keyPassword=...
+// KEYSTORE_PROPERTIES (env) can point to another file, e.g. on a build machine.
+def keystorePropertiesFile = System.getenv('KEYSTORE_PROPERTIES') ? new File(System.getenv('KEYSTORE_PROPERTIES')) : rootProject.file('keystore.properties')
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+
 def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
 def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
 def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
@@ -8,13 +28,13 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "io.ionic.starter"
+    namespace = "com.moatazhelwa.creativityworld"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "io.ionic.starter"
+        applicationId "com.moatazhelwa.creativityworld"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode appVersionCode
+        versionName appVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,8 +42,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                storeFile file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
@@ -39,6 +70,14 @@ dependencies {
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+}
+
+// Never produce an unsigned or debug-signed release by accident.
+gradle.taskGraph.whenReady { graph ->
+    def wantsRelease = graph.allTasks.any { it.project == project && it.name.contains('Release') && (it.name.startsWith('bundle') || it.name.startsWith('assemble')) }
+    if (wantsRelease && !keystorePropertiesFile.exists()) {
+        throw new GradleException('Release signing: android/keystore.properties is missing (see docs/android-release.md).')
+    }
 }
 
 apply from: 'capacitor.build.gradle'
