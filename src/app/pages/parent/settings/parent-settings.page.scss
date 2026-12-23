@@ -67,3 +67,35 @@
     font-size: 20px;
   }
 }
+
+.legal {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.legal__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid t.$color-border;
+  border-radius: t.$radius-md;
+  background: t.$color-white;
+  color: t.$color-primary-dark;
+  font-size: 15px;
+  font-weight: t.$font-weight-bold;
+  text-decoration: none;
+
+  ion-icon {
+    flex: none;
+    font-size: 20px;
+  }
+}
+
+.legal__chevron {
+  margin-inline-start: auto;
+  color: t.$color-text-muted;
+}

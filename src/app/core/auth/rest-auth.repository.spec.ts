@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { API_BASE_URL } from '../api/api-config';
 import type { AuthError } from '../repositories/auth.repository';
+import { TEST_CONSENT } from '../testing/test-consent';
 
 import type { ApiChildSession, ApiParentSession } from './auth-api.types';
 import { RestAuthRepository } from './rest-auth.repository';
@@ -26,7 +27,14 @@ class MemoryStorage implements TokenStorage {
   }
 }
 
-const PARENT_USER = { uid: 'u1', email: 'a@b.co', displayName: 'أحمد', emailVerified: false };
+const PARENT_USER = {
+  uid: 'u1',
+  email: 'a@b.co',
+  displayName: 'أحمد',
+  emailVerified: false,
+  termsAccepted: true,
+  adultConfirmed: true,
+};
 
 const response = (n = 1, locked = false): ApiParentSession => ({
   user: {
@@ -36,6 +44,8 @@ const response = (n = 1, locked = false): ApiParentSession => ({
     role: 'parent',
     emailVerified: false,
     createdAt: '2026-12-12T00:00:00Z',
+    termsAccepted: true,
+    adultConfirmed: true,
   },
   accessToken: `access-${n}`,
   accessTokenExpiresIn: 900,
@@ -86,7 +96,7 @@ describe('RestAuthRepository', () => {
     req.flush(response());
     const user = await pending;
 
-    expect(user).toEqual({ uid: 'u1', email: 'a@b.co', displayName: 'أحمد', emailVerified: false });
+    expect(user).toEqual(PARENT_USER);
     expect(repo.user()).toEqual(user);
     expect(storage.value?.refreshToken).toBe('refresh-1');
     expect(JSON.stringify(storage.value)).not.toContain('access-1');
@@ -95,12 +105,53 @@ describe('RestAuthRepository', () => {
   });
 
   it('registers and signs in', async () => {
-    const pending = repo.register({ name: ' أحمد ', email: 'a@b.co', password: 'secret123' });
+    const pending = repo.register({ name: ' أحمد ', email: 'a@b.co', password: 'secret123', ...TEST_CONSENT });
     const req = http.expectOne(`${API}/auth/register`);
-    expect(req.request.body).toEqual({ name: 'أحمد', email: 'a@b.co', password: 'secret123' });
+    expect(req.request.body).toEqual({ name: 'أحمد', email: 'a@b.co', password: 'secret123', ...TEST_CONSENT });
     req.flush(response(), { status: 201, statusText: 'Created' });
     await pending;
     expect(repo.user()?.uid).toBe('u1');
+  });
+
+  it.each([
+    [403, { code: 'adult_required' }, 'adult-required'],
+    [400, { code: 'terms_outdated' }, 'terms-outdated'],
+  ])('maps a refused registration (HTTP %s) to %s', async (status, body, code) => {
+    const pending = repo.register({ name: 'أحمد', email: 'a@b.co', password: 'secret123', ...TEST_CONSENT });
+    http.expectOne(`${API}/auth/register`).flush(body, { status, statusText: 'Error' });
+    await expect(pending).rejects.toMatchObject({ code });
+    expect(repo.user()).toBeUndefined();
+    expect(storage.value).toBeNull();
+  });
+
+  it('accepts the current terms and keeps the updated account (memory and storage)', async () => {
+    const signIn = repo.login({ email: 'a@b.co', password: 'secret123' });
+    const legacy = response();
+    legacy.user = { ...legacy.user, termsAccepted: false, adultConfirmed: false };
+    http.expectOne(`${API}/auth/login`).flush(legacy);
+    await signIn;
+    expect(repo.user()?.termsAccepted).toBe(false);
+
+    const accepting = repo.acceptTerms({ termsVersion: TEST_CONSENT.termsVersion, birthYear: 1980 });
+    await flushMicrotasks();
+    const req = http.expectOne(`${API}/auth/terms`);
+    expect(req.request.headers.get('Authorization')).toBe('Bearer access-1');
+    expect(req.request.body).toEqual({ termsVersion: TEST_CONSENT.termsVersion, birthYear: 1980 });
+    req.flush(response().user);
+    await accepting;
+    expect(repo.user()).toEqual(PARENT_USER);
+    expect(storage.value?.user).toEqual(PARENT_USER);
+    expect(JSON.stringify(storage.value)).not.toContain('1980');
+  });
+
+  it('accepting the terms needs an unlocked parent area', async () => {
+    const signIn = repo.login({ email: 'a@b.co', password: 'secret123' });
+    http.expectOne(`${API}/auth/login`).flush(response(1, true));
+    await signIn;
+    await expect(repo.acceptTerms({ termsVersion: TEST_CONSENT.termsVersion })).rejects.toMatchObject({
+      code: 'session-expired',
+    });
+    http.expectNone(`${API}/auth/terms`);
   });
 
   it.each([

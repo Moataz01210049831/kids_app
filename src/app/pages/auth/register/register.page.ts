@@ -3,11 +3,15 @@ import { email, form, FormField, maxLength, minLength, required, submit, validat
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatFormField, MatPrefix, MatSuffix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
+import { RouterLink } from '@angular/router';
 import { IonContent, IonIcon, NavController, ToastController } from '@ionic/angular';
 
 import { authErrorMessage } from '../../../core/auth/auth-error-messages';
 import { INVITE_CODE_PATTERN } from '../../../core/auth/invite-code';
-import { APP_ROUTES } from '../../../core/constants/app-brand';
+import { APP_ROUTES, legalRoute } from '../../../core/constants/app-brand';
+import { birthYearError, parseBirthYear } from '../../../core/legal/age-gate';
+import { LEGAL_VERSION } from '../../../core/legal/legal-documents.generated';
+import { AuthError } from '../../../core/repositories/auth.repository';
 import { SessionStore } from '../../../core/state/session.store';
 import {
   AuthCardComponent,
@@ -23,6 +27,8 @@ interface RegisterModel {
   password: string;
   confirmPassword: string;
   inviteCode: string;
+  /** Neutral age gate: empty at first (no preset value), checked by the server, never stored. */
+  birthYear: string;
   acceptedTerms: boolean;
 }
 
@@ -31,6 +37,7 @@ interface RegisterModel {
   imports: [
     IonContent,
     IonIcon,
+    RouterLink,
     MatFormField,
     MatInput,
     MatPrefix,
@@ -53,6 +60,11 @@ export class RegisterPage {
   private readonly toasts = inject(ToastController);
 
   protected readonly startRoute = APP_ROUTES.start;
+  protected readonly termsLink = legalRoute('terms');
+  protected readonly privacyLink = legalRoute('privacy');
+  protected readonly guidelinesLink = legalRoute('community-guidelines');
+  /** The age gate refused: the form stays closed for this visit (neutral message, no account). */
+  protected readonly ageBlocked = signal(false);
 
   protected readonly model = signal<RegisterModel>({
     name: '',
@@ -60,6 +72,7 @@ export class RegisterPage {
     password: '',
     confirmPassword: '',
     inviteCode: '',
+    birthYear: '',
     acceptedTerms: false,
   });
 
@@ -81,8 +94,13 @@ export class RegisterPage {
         ? null
         : { kind: 'inviteCode', message: 'رمز الدعوة حروف إنجليزية وأرقام فقط' },
     );
+    required(p.birthYear, { message: 'اكتب سنة ميلادك' });
+    validate(p.birthYear, ({ value }) => {
+      const message = value().trim() ? birthYearError(value()) : null;
+      return message ? { kind: 'birthYear', message } : null;
+    });
     validate(p.acceptedTerms, ({ value }) =>
-      value() ? null : { kind: 'terms', message: 'يجب الموافقة على الشروط والخصوصية' },
+      value() ? null : { kind: 'terms', message: 'يجب الموافقة على شروط الاستخدام وسياسة الخصوصية' },
     );
   });
 
@@ -96,11 +114,23 @@ export class RegisterPage {
 
   protected async onSubmit(event: Event): Promise<void> {
     event.preventDefault();
+    if (this.ageBlocked()) return;
     await submit(this.form, async () => {
-      const { name, email, password, inviteCode } = this.model();
+      const { name, email, password, inviteCode, birthYear } = this.model();
       try {
-        await this.session.register({ name, email, password, inviteCode });
+        await this.session.register({
+          name,
+          email,
+          password,
+          inviteCode,
+          termsVersion: LEGAL_VERSION,
+          birthYear: parseBirthYear(birthYear) ?? 0,
+        });
       } catch (error) {
+        if (error instanceof AuthError && error.code === 'adult-required') {
+          this.ageBlocked.set(true);
+          return undefined;
+        }
         const toast = await this.toasts.create({
           message: authErrorMessage(error),
           duration: 3500,

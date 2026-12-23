@@ -87,6 +87,8 @@ export type ArtworkErrorCode =
   /** Publication: removed by the platform; it can't be shared again. */
   | 'blocked'
   | 'notice-outdated'
+  /** The parent account has not accepted the current Terms of Use yet: sharing waits for it. */
+  | 'terms-required'
   /** Too many publication requests in the last hour. */
   | 'rate-limited'
   | 'report-limit'

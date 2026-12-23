@@ -2,7 +2,7 @@ import { Injectable, computed, inject } from '@angular/core';
 
 import type { ParentAccount } from '../models';
 import { AUTH_REPOSITORY } from '../repositories/auth.repository';
-import type { AuthLoginInput, AuthRegisterInput } from '../repositories/auth.repository';
+import type { AcceptTermsInput, AuthLoginInput, AuthRegisterInput } from '../repositories/auth.repository';
 import { DEVICE_SESSION } from '../repositories/device-session';
 
 import { removeObsoleteLocalData } from './legacy-local-data';
@@ -30,6 +30,14 @@ export class SessionStore {
   readonly isRestoring = computed(() => this.auth.user() === undefined);
   readonly firstName = computed(() => this.parent()?.name.split(' ')[0] ?? '');
 
+  /**
+   * The account must accept the current Terms of Use / Privacy Policy before going on (accounts from
+   * before them, or a new version). Only when the server said so: unknown (offline start) is not a refusal.
+   */
+  readonly needsTermsAcceptance = computed(() => this.auth.user()?.termsAccepted === false);
+  /** The neutral age gate is still needed for this account (asked once, with the terms). */
+  readonly needsAdultConfirmation = computed(() => this.auth.user()?.adultConfirmed === false);
+
   readonly mode = this.device.mode;
   readonly isChildMode = computed(() => this.device.mode() === 'child');
   /** Parent mode with the parent area unlocked (the only state that allows parent-only screens). */
@@ -51,6 +59,11 @@ export class SessionStore {
   async login(input: LoginInput): Promise<ParentAccount> {
     await this.auth.login(input);
     return this.parent()!;
+  }
+
+  /** Throws AuthError (e.g. adult-required, terms-outdated, session-expired when the parent area is locked). */
+  async acceptTerms(input: AcceptTermsInput): Promise<void> {
+    await this.auth.acceptTerms(input);
   }
 
   /** Signs this device out completely (either mode, no password) and revokes the session on the server. */

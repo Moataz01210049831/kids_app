@@ -4,6 +4,7 @@ import { firstValueFrom, last } from 'rxjs';
 import { ArtworkError, type ArtworkUploadInput } from '../repositories/artwork.repository';
 import { MockArtworkRepository } from '../testing/mock-artwork.repository';
 import { MockAuthRepository } from '../testing/mock-auth.repository';
+import { TEST_CONSENT } from '../testing/test-consent';
 
 import { ChildrenStore } from './children.store';
 import { MyArtworksStore } from './my-artworks.store';
@@ -15,7 +16,7 @@ describe('MyArtworksStore', () => {
   beforeEach(() => localStorage.clear());
 
   async function setup() {
-    await TestBed.inject(SessionStore).register({ name: 'أب', email: 'a@b.co', password: PASSWORD });
+    await TestBed.inject(SessionStore).register({ name: 'أب', email: 'a@b.co', password: PASSWORD, ...TEST_CONSENT });
     const children = TestBed.inject(ChildrenStore);
     const first = await children.add({ nickname: 'معاذ', dateOfBirth: '2018-05-01', avatarId: 'boy', interests: [] });
     const second = await children.add({

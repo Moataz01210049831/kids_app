@@ -7,6 +7,7 @@ import { MyArtworksStore } from '../state/my-artworks.store';
 import { SessionStore } from '../state/session.store';
 import { MockArtworkRepository } from '../testing/mock-artwork.repository';
 import { MockAuthRepository } from '../testing/mock-auth.repository';
+import { TEST_CONSENT } from '../testing/test-consent';
 
 import { ParentReviewService } from './parent-review.service';
 
@@ -19,7 +20,7 @@ describe('ParentReviewService', () => {
   async function setup(request = 0) {
     const session = TestBed.inject(SessionStore);
     const auth = TestBed.inject(MockAuthRepository);
-    await session.register({ name: 'أب', email: 'a@b.co', password: PASSWORD });
+    await session.register({ name: 'أب', email: 'a@b.co', password: PASSWORD, ...TEST_CONSENT });
     const children = TestBed.inject(ChildrenStore);
     const child = await children.add({
       nickname: 'ليان',
@@ -78,7 +79,7 @@ describe('ParentReviewService', () => {
   it("never shows another account's artworks", async () => {
     const { session } = await setup();
     await session.signOut();
-    await session.register({ name: 'أم', email: 'c@d.co', password: PASSWORD });
+    await session.register({ name: 'أم', email: 'c@d.co', password: PASSWORD, ...TEST_CONSENT });
     TestBed.tick();
     const service = TestBed.inject(ParentReviewService);
     expect(service.ownArtworks()).toEqual([]);

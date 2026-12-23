@@ -26,6 +26,8 @@ export interface NewParent {
   email: string;
   passwordHash: string;
   betaAccessAt?: Date | null;
+  /** Accepted at registration together with the adult confirmation. */
+  termsVersion: string;
 }
 
 @Injectable()
@@ -122,6 +124,9 @@ export class UsersService implements OnModuleInit {
         role: 'parent',
         emailVerifiedAt: null,
         betaAccessAt: input.betaAccessAt ?? null,
+        termsVersion: input.termsVersion,
+        termsAcceptedAt: new Date(),
+        adultConfirmedAt: new Date(),
       });
     } catch (error) {
       if (isDuplicateKey(error)) throw new EmailTakenError();
@@ -174,6 +179,18 @@ export class UsersService implements OnModuleInit {
     const at = new Date();
     await this.users.updateOne({ _id: id, betaAccessAt: null }, { $set: { betaAccessAt: at } }).exec();
     return at;
+  }
+
+  /** Records acceptance of the current legal documents, and the adult confirmation when it was just given. */
+  acceptTerms(
+    id: Types.ObjectId | string,
+    termsVersion: string,
+    adultConfirmed: boolean,
+  ): Promise<UserDocument | null> {
+    const now = new Date();
+    const set: Record<string, unknown> = { termsVersion, termsAcceptedAt: now };
+    if (adultConfirmed) set['adultConfirmedAt'] = now;
+    return this.users.findByIdAndUpdate(id, { $set: set }, { returnDocument: 'after' }).exec();
   }
 
   async resetFailedLogins(id: Types.ObjectId): Promise<void> {

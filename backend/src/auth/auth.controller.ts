@@ -17,7 +17,15 @@ import type { Request } from 'express';
 import { AuthService } from './auth.service';
 import type { AccountPrincipal } from './auth.types';
 import { AllowLockedParent, CurrentAccount, Public, Roles } from './decorators';
-import { AuthResponseDto, LoginDto, PasswordDto, RefreshTokenDto, RegisterDto, UserDto } from './dto/auth.dto';
+import {
+  AcceptTermsDto,
+  AuthResponseDto,
+  LoginDto,
+  PasswordDto,
+  RefreshTokenDto,
+  RegisterDto,
+  UserDto,
+} from './dto/auth.dto';
 
 const MINUTE = 60_000;
 
@@ -31,8 +39,12 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: 60 * MINUTE } })
   @ApiCreatedResponse({ type: AuthResponseDto, description: 'Parent account created and signed in' })
   @ApiConflictResponse({ description: 'Email already registered (code: email_taken)' })
-  @ApiForbiddenResponse({ description: 'Closed beta: invitation code missing (code: beta_access_required)' })
-  @ApiBadRequestResponse({ description: 'Wrong invitation code (code: invalid_invite_code)' })
+  @ApiForbiddenResponse({
+    description: 'Under-18 birth year (code: adult_required) or closed beta code missing (code: beta_access_required)',
+  })
+  @ApiBadRequestResponse({
+    description: 'Outdated legal documents (code: terms_outdated) or wrong invitation code (code: invalid_invite_code)',
+  })
   @ApiTooManyRequestsResponse({ description: 'Too many wrong codes (code: invite_code_throttled)' })
   register(@Body() body: RegisterDto, @Req() request: Request): Promise<AuthResponseDto> {
     return this.auth.register(body, request.ip ?? 'unknown');
@@ -117,6 +129,21 @@ export class AuthController {
   @ApiNoContentResponse({ description: 'Every session of this account revoked' })
   async logoutAll(@CurrentAccount() principal: AccountPrincipal): Promise<void> {
     await this.auth.logoutAll(principal);
+  }
+
+  /** One-time acceptance of the current Terms of Use / Privacy Policy (needs an unlocked parent area). */
+  @Post('terms')
+  @Roles('parent', 'moderator')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: MINUTE } })
+  @ApiBearerAuth()
+  @ApiOkResponse({ type: UserDto })
+  @ApiBadRequestResponse({
+    description: 'Outdated documents (terms_outdated) or birth year missing (birth_year_required)',
+  })
+  @ApiForbiddenResponse({ description: 'Under-18 birth year (code: adult_required)' })
+  acceptTerms(@CurrentAccount() principal: AccountPrincipal, @Body() body: AcceptTermsDto): Promise<UserDto> {
+    return this.auth.acceptTerms(principal, body);
   }
 
   @Get('me')

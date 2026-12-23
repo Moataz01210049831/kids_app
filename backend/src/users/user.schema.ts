@@ -29,6 +29,17 @@ export class User {
   @Prop({ type: Date, default: null })
   betaAccessAt: Date | null;
 
+  /** Version of the Terms of Use / Privacy Policy / Community Guidelines this account accepted (null = never). */
+  @Prop({ type: String, default: null, maxlength: 20 })
+  termsVersion: string | null;
+
+  @Prop({ type: Date, default: null })
+  termsAcceptedAt: Date | null;
+
+  /** When the account holder confirmed being an adult (neutral age gate). The birth year itself is never stored. */
+  @Prop({ type: Date, default: null })
+  adultConfirmedAt: Date | null;
+
   // Progressive login throttling (see UsersService.recordFailedLogin).
   @Prop({ default: 0, select: false })
   failedLoginCount: number;

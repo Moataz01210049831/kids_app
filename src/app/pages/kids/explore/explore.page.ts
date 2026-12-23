@@ -14,7 +14,13 @@ import { artworkErrorMessage } from '../../../core/artworks/artwork-error-messag
 import { ARTWORK_CATEGORIES, categoryById } from '../../../core/constants/catalog';
 import type { ArtworkCategoryId, ArtworkSort } from '../../../core/models';
 import { ExploreStore } from '../../../core/state/explore.store';
-import { ArtworkCardComponent, ButtonComponent, StateViewComponent, TopBarComponent } from '../../../shared';
+import {
+  ArtworkCardComponent,
+  ButtonComponent,
+  SafetyTipComponent,
+  StateViewComponent,
+  TopBarComponent,
+} from '../../../shared';
 
 const SORTS: readonly { id: ArtworkSort; label: string; icon: string }[] = [
   { id: 'recent', label: 'الأحدث', icon: 'time-outline' },
@@ -33,6 +39,7 @@ const MAX_QUERY = 40;
 @Component({
   selector: 'app-explore',
   imports: [
+    SafetyTipComponent,
     IonContent,
     IonIcon,
     IonLabel,

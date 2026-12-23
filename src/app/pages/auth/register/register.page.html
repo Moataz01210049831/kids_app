@@ -141,15 +141,53 @@
           <app-field-error [state]="form.inviteCode()" />
         </div>
 
+        <div>
+          <mat-form-field
+            appearance="outline"
+            class="app-field"
+            subscriptSizing="dynamic"
+            [class.app-field--invalid]="form.birthYear().touched() && form.birthYear().invalid()"
+          >
+            <ion-icon matPrefix name="calendar-outline" aria-hidden="true" />
+            <input
+              matInput
+              [formField]="form.birthYear"
+              inputmode="numeric"
+              placeholder="سنة ميلادك (مثال: 1990)"
+              aria-label="سنة ميلاد صاحب الحساب"
+              aria-describedby="birth-year-hint"
+              autocomplete="bday-year"
+            />
+          </mat-form-field>
+          <p id="birth-year-hint" class="invite-hint">للتأكد من أن صاحب الحساب شخص بالغ. لا نحفظ سنة الميلاد.</p>
+          <app-field-error [state]="form.birthYear()" />
+        </div>
+
         <div class="terms">
           <mat-checkbox [checked]="model().acceptedTerms" (change)="setTerms($event.checked)">
-            <!-- TODO: link to the terms page once it exists -->
-            الموافقة على <span class="terms__link">الشروط والخصوصية</span>
+            قرأت وأوافق على الشروط والسياسات
           </mat-checkbox>
+          <p class="terms__docs">
+            <a class="terms__link" [routerLink]="termsLink">شروط الاستخدام</a>
+            <a class="terms__link" [routerLink]="privacyLink">سياسة الخصوصية</a>
+            <a class="terms__link" [routerLink]="guidelinesLink">إرشادات المجتمع</a>
+          </p>
           <app-field-error [state]="form.acceptedTerms()" />
         </div>
 
-        <app-button type="submit" size="lg" icon="person-add-outline" [loading]="form().submitting()">
+        @if (ageBlocked()) {
+        <p class="age-blocked" role="alert">
+          عذرًا، لا يمكن إنشاء الحساب. يُنشئ الحساب ويديره ولي الأمر أو شخص بالغ مسؤول عن الطفل.
+        </p>
+        }
+
+        <app-button
+          type="submit"
+          size="lg"
+          icon="person-add-outline"
+          [loading]="form().submitting()"
+          [disabled]="ageBlocked()"
+        >
           إنشاء حساب
         </app-button>
       </form>

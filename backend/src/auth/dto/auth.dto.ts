@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsEmail, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 import type { UserRole } from '../../users/user.schema';
 
@@ -39,6 +39,20 @@ export class RegisterDto {
   @MaxLength(40)
   @Matches(/^[A-Za-z0-9 -]{4,40}$/, { message: 'inviteCode has an invalid format' })
   inviteCode?: string;
+
+  @ApiProperty({ description: 'Version of the legal documents the user read and accepted', example: '2026-12-19' })
+  @IsString()
+  @MaxLength(20)
+  termsVersion: string;
+
+  @ApiProperty({
+    description: 'Neutral age gate: birth year of the account holder (checked, never stored)',
+    example: 1988,
+  })
+  @IsInt()
+  @Min(1900)
+  @Max(2100)
+  birthYear: number;
 }
 
 export class LoginDto {
@@ -79,6 +93,9 @@ export class UserDto {
   @ApiProperty({ enum: ['parent', 'moderator'] }) role: UserRole;
   @ApiProperty({ description: 'Always false until email verification exists' }) emailVerified: boolean;
   @ApiProperty() createdAt: string;
+  @ApiProperty({ description: 'The account accepted the current Terms of Use / Privacy Policy' })
+  termsAccepted: boolean;
+  @ApiProperty({ description: 'The account holder confirmed being an adult' }) adultConfirmed: boolean;
 }
 
 export class AuthResponseDto {
@@ -99,4 +116,19 @@ export class PasswordDto {
   @MinLength(1)
   @MaxLength(128)
   password: string;
+}
+
+/** Accepting the current legal documents (accounts created before them, or after a new version). */
+export class AcceptTermsDto {
+  @ApiProperty({ example: '2026-12-19' })
+  @IsString()
+  @MaxLength(20)
+  termsVersion: string;
+
+  @ApiPropertyOptional({ description: 'Needed once if the account never confirmed being an adult (never stored)' })
+  @IsOptional()
+  @IsInt()
+  @Min(1900)
+  @Max(2100)
+  birthYear?: number;
 }

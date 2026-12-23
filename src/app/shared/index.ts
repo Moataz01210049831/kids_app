@@ -31,3 +31,4 @@ export * from './services/parent-mode.service';
 export * from './services/review-actions.service';
 export * from './components/page-header/page-header.component';
 export * from './services/parent-activity.service';
+export * from './components/safety-tip/safety-tip.component';

@@ -14,9 +14,7 @@
   flex-direction: column;
   overflow: hidden;
   padding-top: max(var(--ion-safe-area-top, 0px), 5cqw);
-  background:
-    radial-gradient(ellipse 60cqw 26cqw at 50% 8cqw, #f4ecfe 0%, rgba(244, 236, 254, 0) 100%),
-    #e1d1fd;
+  background: radial-gradient(ellipse 60cqw 26cqw at 50% 8cqw, #f4ecfe 0%, rgba(244, 236, 254, 0) 100%), #e1d1fd;
 }
 
 .sky {
@@ -77,10 +75,37 @@
   margin: 1cqw 0 1.5cqw;
 }
 
+.terms__docs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 14px;
+  margin: 0 0 4px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--app-text-muted);
+}
+
 .terms__link {
+  display: inline-block;
+  min-height: 32px;
+  padding: 4px 2px;
   color: var(--app-brand-purple);
   font-weight: 800;
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.age-blocked {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fff4f4;
+  color: #9b1c31;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.6;
+  text-align: center;
 }
 
 /* ---------- Grass ---------- */

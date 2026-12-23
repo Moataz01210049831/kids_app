@@ -26,8 +26,26 @@ export const guestOnlyGuard: CanActivateFn = async () => {
 
 /** "Who is using the app?": any signed-in family, in either mode. */
 export const signedInGuard: CanActivateFn = () => {
-  if (inject(SessionStore).isSignedIn()) return true;
-  return inject(Router).parseUrl(APP_ROUTES.register);
+  const session = inject(SessionStore);
+  if (!session.isSignedIn()) return inject(Router).parseUrl(APP_ROUTES.register);
+  if (mustAcceptTerms(session)) return inject(Router).parseUrl(APP_ROUTES.terms);
+  return true;
+};
+
+/**
+ * Parent mode with an account that has not accepted the current legal documents: they come first
+ * (the server refuses sharing until then). Child mode is not interrupted; the parent sees it next time.
+ */
+function mustAcceptTerms(session: SessionStore): boolean {
+  return session.mode() === 'parent' && session.needsTermsAcceptance();
+}
+
+/** The acceptance screen itself: only while it is needed. */
+export const termsGuard: CanActivateFn = () => {
+  const session = inject(SessionStore);
+  if (!session.isSignedIn()) return inject(Router).parseUrl(APP_ROUTES.register);
+  if (mustAcceptTerms(session)) return true;
+  return inject(Router).parseUrl(APP_ROUTES.home);
 };
 
 /** The child area needs a child-mode session (started by the server). */
@@ -45,6 +63,7 @@ export const activeChildGuard: CanActivateFn = () => {
 export const parentGuard: CanActivateFn = () => {
   const session = inject(SessionStore);
   if (!session.isSignedIn()) return inject(Router).parseUrl(APP_ROUTES.register);
+  if (mustAcceptTerms(session)) return inject(Router).parseUrl(APP_ROUTES.terms);
   if (session.isParentUnlocked()) return true;
   return inject(Router).parseUrl(APP_ROUTES.home);
 };

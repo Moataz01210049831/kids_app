@@ -11,7 +11,7 @@ import { formatHash } from '../src/auth/password-hasher.service';
 import { Session } from '../src/auth/schemas/session.schema';
 import { User } from '../src/users/user.schema';
 
-import { createTestApp, TEST_DB_NAME, TEST_JWT_SECRET } from './create-test-app';
+import { createTestApp, TEST_CONSENT, TEST_DB_NAME, TEST_JWT_SECRET } from './create-test-app';
 
 const BASE = '/creativity-api/v1';
 const PASSWORD = 'correct horse battery';
@@ -52,7 +52,7 @@ describe('Auth (e2e)', () => {
     const res = await http
       .post(`${BASE}/auth/register`)
       .set('X-Forwarded-For', ip)
-      .send({ name: 'ولي أمر', email, password: PASSWORD })
+      .send({ name: 'ولي أمر', email, password: PASSWORD, ...TEST_CONSENT })
       .expect(201);
     return { email, ...res.body } as {
       email: string;
@@ -81,7 +81,7 @@ describe('Auth (e2e)', () => {
       const res = await http
         .post(`${BASE}/auth/register`)
         .set('X-Forwarded-For', freshIp())
-        .send({ name: '  أحمد  ', email: `  ${email.toUpperCase()} `, password: PASSWORD })
+        .send({ name: '  أحمد  ', email: `  ${email.toUpperCase()} `, password: PASSWORD, ...TEST_CONSENT })
         .expect(201);
 
       expect(res.body.user).toMatchObject({ name: 'أحمد', email, role: 'parent', emailVerified: false });
@@ -111,7 +111,7 @@ describe('Auth (e2e)', () => {
       const res = await http
         .post(`${BASE}/auth/register`)
         .set('X-Forwarded-For', freshIp())
-        .send({ name: 'Mallory', email, password: PASSWORD, role: 'moderator' })
+        .send({ name: 'Mallory', email, password: PASSWORD, role: 'moderator', ...TEST_CONSENT })
         .expect(400);
       expect(JSON.stringify(res.body.message)).toContain('role');
       expect(await users.countDocuments({ email })).toBe(0);
@@ -123,7 +123,7 @@ describe('Auth (e2e)', () => {
       const res = await http
         .post(`${BASE}/auth/register`)
         .set('X-Forwarded-For', freshIp())
-        .send({ name: 'Other', email: ` ${email.toUpperCase()}`, password: 'another password' })
+        .send({ name: 'Other', email: ` ${email.toUpperCase()}`, password: 'another password', ...TEST_CONSENT })
         .expect(409);
       expect(res.body).toMatchObject({ code: 'email_taken' });
       expect(await users.countDocuments({ email })).toBe(1);
@@ -131,10 +131,30 @@ describe('Auth (e2e)', () => {
 
     it('validates input', async () => {
       const send = (body: object) => http.post(`${BASE}/auth/register`).set('X-Forwarded-For', freshIp()).send(body);
-      await send({ name: 'A', email: freshEmail(), password: PASSWORD }).expect(400);
-      await send({ name: 'Valid', email: 'not-an-email', password: PASSWORD }).expect(400);
-      await send({ name: 'Valid', email: freshEmail(), password: 'short' }).expect(400);
-      await send({ name: 'Valid', email: freshEmail(), password: 'x'.repeat(129) }).expect(400);
+      await send({ name: 'A', email: freshEmail(), password: PASSWORD, ...TEST_CONSENT }).expect(400);
+      await send({ name: 'Valid', email: 'not-an-email', password: PASSWORD, ...TEST_CONSENT }).expect(400);
+      await send({ name: 'Valid', email: freshEmail(), password: 'short', ...TEST_CONSENT }).expect(400);
+      await send({ name: 'Valid', email: freshEmail(), password: 'x'.repeat(129), ...TEST_CONSENT }).expect(400);
+    });
+
+    it('needs the current legal documents and an adult birth year (neutral age gate)', async () => {
+      const send = (body: object) => http.post(`${BASE}/auth/register`).set('X-Forwarded-For', freshIp()).send(body);
+      const base = { name: 'ولي أمر', password: PASSWORD };
+      const email = freshEmail();
+      await send({ ...base, email, birthYear: 1985 }).expect(400);
+      await send({ ...base, email, termsVersion: TEST_CONSENT.termsVersion }).expect(400);
+      await send({ ...base, email, ...TEST_CONSENT, birthYear: 'old' }).expect(400);
+      await send({ ...base, email, ...TEST_CONSENT, birthYear: 1850 }).expect(400);
+      const outdated = await send({ ...base, email, ...TEST_CONSENT, termsVersion: '2000-01-01' }).expect(400);
+      expect(outdated.body.code).toBe('terms_outdated');
+      const minor = await send({ ...base, email, ...TEST_CONSENT, birthYear: new Date().getUTCFullYear() - 12 }).expect(
+        403,
+      );
+      expect(minor.body.code).toBe('adult_required');
+      // The refusal is neutral (says nothing about which age would pass).
+      expect(JSON.stringify(minor.body)).not.toMatch(/\b18\b|year|\bage\b/i);
+      expect(await users.countDocuments({ email })).toBe(0);
+      await send({ ...base, email, ...TEST_CONSENT, birthYear: new Date().getUTCFullYear() - 18 }).expect(201);
     });
 
     it('rate limits registrations per IP', async () => {
@@ -143,7 +163,7 @@ describe('Auth (e2e)', () => {
       await http
         .post(`${BASE}/auth/register`)
         .set('X-Forwarded-For', ip)
-        .send({ name: 'Flood', email: freshEmail(), password: PASSWORD })
+        .send({ name: 'Flood', email: freshEmail(), password: PASSWORD, ...TEST_CONSENT })
         .expect(429);
     });
   });

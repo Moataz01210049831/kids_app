@@ -11,6 +11,10 @@ export const APP_ROUTES = {
   register: '/register',
   login: '/login',
   newChild: '/children/new',
+  /** One-time acceptance of the current legal documents (accounts from before them, or a new version). */
+  terms: '/terms',
+  /** Privacy Policy, Terms of Use, Community Guidelines, Child Safety Standards (public, no sign-in). */
+  legal: '/legal',
   /** After sign-in: pick which child is using the app ("من يشاهد الآن؟"). */
   home: '/profiles',
   // Child area (bottom navigation)
@@ -28,5 +32,7 @@ export const APP_ROUTES = {
 } as const;
 
 export const editChildRoute = (id: string): string => `/children/${encodeURIComponent(id)}/edit`;
+
+export const legalRoute = (doc: string): string => `/legal/${encodeURIComponent(doc)}`;
 
 export const artworkRoute = (id: string): string => `${APP_ROUTES.explore}/${id}`;

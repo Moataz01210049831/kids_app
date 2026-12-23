@@ -66,6 +66,7 @@ export async function toArtworkError(error: unknown): Promise<ArtworkError> {
     case 401:
       return new ArtworkError(code === 'parent_locked' ? 'parent-locked' : 'session-expired');
     case 403:
+      if (code === 'terms_acceptance_required') return new ArtworkError('terms-required');
       return new ArtworkError(code === 'own_artwork' ? 'own-artwork' : 'session-expired');
     case 404:
       return new ArtworkError(code === 'child_not_found' ? 'child-unavailable' : 'not-found');

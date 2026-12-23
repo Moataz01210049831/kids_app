@@ -6,6 +6,8 @@ import { type Model, Types } from 'mongoose';
 import type { AccountPrincipal, ChildPrincipal } from '../../auth/auth.types';
 import { childInactive, ChildrenService } from '../../children/children.service';
 import type { EnvironmentVariables } from '../../config/env.validation';
+import { hasCurrentTerms, termsAcceptanceRequired } from '../../legal/terms';
+import { UsersService } from '../../users/users.service';
 import {
   Artwork,
   type ArtworkDocument,
@@ -49,6 +51,7 @@ export class PublicationService {
   constructor(
     @InjectModel(Artwork.name) private readonly artworks: Model<Artwork>,
     private readonly children: ChildrenService,
+    private readonly users: UsersService,
     config: ConfigService<EnvironmentVariables, true>,
   ) {
     this.requestsPerHour = config.get('PUBLICATION_REQUESTS_PER_HOUR', { infer: true });
@@ -58,6 +61,7 @@ export class PublicationService {
 
   async request(child: ChildPrincipal, artworkId: string): Promise<ArtworkDocument> {
     const filter = this.childFilter(child, artworkId);
+    await this.assertParentAcceptedTerms(child.parentId);
     if (!(await this.children.consumePublicationRequest(child.childId, this.requestsPerHour))) {
       throw new HttpException(
         {
@@ -103,6 +107,7 @@ export class PublicationService {
         code: PUBLICATION_ERRORS.noticeOutdated,
       });
     }
+    await this.assertParentAcceptedTerms(account.userId);
     const filter = this.parentFilter(account, artworkId);
     const current = await this.artworks.findOne(filter, { childId: 1 }).lean().exec();
     if (!current) throw artworkNotFound();
@@ -255,6 +260,12 @@ export class PublicationService {
   }
 
   // ---------- helpers ----------
+
+  /** Sharing (asking to publish, publishing) needs the family account to have accepted the current Terms. */
+  private async assertParentAcceptedTerms(parentId: string): Promise<void> {
+    const parent = await this.users.findById(parentId);
+    if (!parent || !hasCurrentTerms(parent)) throw termsAcceptanceRequired();
+  }
 
   private async apply(filter: Record<string, unknown>, transition: Transition): Promise<ArtworkDocument | null> {
     return this.artworks

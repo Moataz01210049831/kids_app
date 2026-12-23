@@ -2,13 +2,14 @@ import { TestBed } from '@angular/core/testing';
 
 import type { ChildProfileInput } from '../models';
 import { AuthError } from '../repositories/auth.repository';
+import { TEST_CONSENT } from '../testing/test-consent';
 
 import { ChildrenStore } from './children.store';
 import { SessionStore } from './session.store';
 
 describe('ChildrenStore', () => {
   const signUp = (email = 'a@b.co') =>
-    TestBed.inject(SessionStore).register({ name: 'أب', email, password: 'secret123' });
+    TestBed.inject(SessionStore).register({ name: 'أب', email, password: 'secret123', ...TEST_CONSENT });
   const input = (nickname: string, dateOfBirth = '2018-03-14'): ChildProfileInput => ({
     nickname,
     dateOfBirth,

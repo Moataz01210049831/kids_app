@@ -1,0 +1,17 @@
+{
+  "version": "2026-12-19",
+  "effectiveDate": {
+    "ar": "19 ديسمبر 2026",
+    "en": "December 19, 2026"
+  },
+  "appName": {
+    "ar": "عالم الإبداع",
+    "en": "Creativity World (عالم الإبداع)"
+  },
+  "documents": [
+    "privacy",
+    "terms",
+    "community-guidelines",
+    "child-safety"
+  ]
+}

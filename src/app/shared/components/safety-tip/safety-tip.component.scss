@@ -1,0 +1,65 @@
+@use '../../../../theme/tokens' as t;
+
+:host {
+  display: block;
+}
+
+.tip {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1.5px solid #ffe08a;
+  border-radius: t.$radius-lg;
+  background: t.$color-notice-bg;
+  color: t.$color-notice-text;
+}
+
+.tip__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: t.$font-weight-black;
+
+  ion-icon {
+    color: t.$color-notice-icon;
+    font-size: 22px;
+  }
+}
+
+.tip__list {
+  margin: 0;
+  padding-inline-start: 20px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.tip__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.tip__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: t.$color-notice-text;
+  font-size: 14px;
+  font-weight: t.$font-weight-bold;
+  text-underline-offset: 3px;
+}
+
+.tip__ok {
+  @include t.button-reset;
+  min-width: 88px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: t.$radius-pill;
+  background: t.$color-primary;
+  color: t.$color-white;
+  font-size: 15px;
+  font-weight: t.$font-weight-bold;
+}

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 
 import { AuthError } from '../repositories/auth.repository';
+import { TEST_CONSENT } from '../testing/test-consent';
 
 import { SessionStore } from './session.store';
 
@@ -23,7 +24,12 @@ describe('SessionStore', () => {
 
   it('registers a parent through the auth repository and signs in', async () => {
     const store = TestBed.inject(SessionStore);
-    await store.register({ name: '  محمد أحمد ', email: ' Parent@Example.com ', password: 'secret123' });
+    await store.register({
+      name: '  محمد أحمد ',
+      email: ' Parent@Example.com ',
+      password: 'secret123',
+      ...TEST_CONSENT,
+    });
 
     expect(store.isSignedIn()).toBe(true);
     expect(store.parent()).toEqual({ name: 'محمد أحمد', email: 'parent@example.com' });
@@ -33,7 +39,7 @@ describe('SessionStore', () => {
 
   it('passes auth errors through to the page', async () => {
     const store = TestBed.inject(SessionStore);
-    await store.register({ name: 'أب', email: 'a@b.co', password: 'secret123' });
+    await store.register({ name: 'أب', email: 'a@b.co', password: 'secret123', ...TEST_CONSENT });
     await store.signOut();
     expect(store.isSignedIn()).toBe(false);
 

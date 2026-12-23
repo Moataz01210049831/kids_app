@@ -1,0 +1,58 @@
+<ion-content [fullscreen]="true" class="legal-content">
+  <div class="page">
+    <app-page-header [title]="document()?.title ?? ui().index" [backHref]="backHref()" />
+
+    <div class="content">
+      <div class="toolbar">
+        <span class="toolbar__date">{{ ui().updated }}: {{ updated() }}</span>
+        <button type="button" class="toolbar__lang" [attr.lang]="lang() === 'ar' ? 'en' : 'ar'" (click)="toggleLang()">
+          {{ lang() === 'ar' ? 'English' : 'العربية' }}
+        </button>
+      </div>
+
+      <article class="doc" [attr.dir]="ui().dir" [attr.lang]="lang()">
+        @if (document(); as d) { @for (block of d.blocks; track $index) { @switch (block.type) { @case ('h2') {
+        <h2 class="doc__heading">{{ block.text }}</h2>
+        } @case ('p') {
+        <p class="doc__text">
+          @for (part of block.content; track $index) {
+          <ng-container *ngTemplateOutlet="inline; context: { $implicit: part }" />
+          }
+        </p>
+        } @case ('ul') {
+        <ul class="doc__list">
+          @for (item of block.items; track $index) {
+          <li>
+            @for (part of item; track $index) {
+            <ng-container *ngTemplateOutlet="inline; context: { $implicit: part }" />
+            }
+          </li>
+          }
+        </ul>
+        } } } } @else {
+        <nav class="index" [attr.aria-label]="ui().index">
+          @for (item of index(); track item.id) {
+          <a class="index__item" [routerLink]="item.link">
+            <ion-icon name="document-text-outline" aria-hidden="true" />
+            <span>{{ item.title }}</span>
+          </a>
+          }
+        </nav>
+        }
+      </article>
+    </div>
+  </div>
+</ion-content>
+
+<!-- Every inline part is an element, so no space is added next to links ("وإرشادات"). -->
+<ng-template #inline let-part>
+  @switch (part.t) { @case ('b') {
+  <strong>{{ part.v }}</strong>
+  } @case ('a') { @if (docLink(part); as link) {
+  <a [routerLink]="link">{{ part.v }}</a>
+  } @else {
+  <a [href]="part.href" target="_blank" rel="noopener">{{ part.v }}</a>
+  } } @default {
+  <span>{{ part.v }}</span>
+  } }
+</ng-template>

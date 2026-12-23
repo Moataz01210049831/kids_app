@@ -1,9 +1,16 @@
 import { Injectable, computed, inject, signal, type Provider } from '@angular/core';
 
 import { ageFromDateOfBirth, ageGroupForAge } from '../children/age';
+import { LEGAL_VERSION } from '../legal/legal-documents.generated';
 import type { ChildProfile, ChildProfileInput, ChildSummary } from '../models';
 import { AUTH_REPOSITORY, AuthError } from '../repositories/auth.repository';
-import type { AuthLoginInput, AuthRegisterInput, AuthRepository, AuthUser } from '../repositories/auth.repository';
+import type {
+  AcceptTermsInput,
+  AuthLoginInput,
+  AuthRegisterInput,
+  AuthRepository,
+  AuthUser,
+} from '../repositories/auth.repository';
 import { CHILDREN_REPOSITORY, ChildrenError, type ChildrenRepository } from '../repositories/children.repository';
 import { DEVICE_SESSION, type DeviceSession, type SessionMode } from '../repositories/device-session';
 
@@ -100,7 +107,11 @@ export class MockAuthRepository implements AuthRepository, DeviceSession {
       email,
       displayName: input.name.trim(),
       emailVerified: false,
+      termsAccepted: true,
+      adultConfirmed: true,
     };
+    if (input.termsVersion !== LEGAL_VERSION) throw new AuthError('terms-outdated');
+    if (new Date().getFullYear() - input.birthYear < 18) throw new AuthError('adult-required');
     this.accounts.set(email, { user, password: input.password });
     this.state.set({ mode: 'parent', user, locked: false, child: null });
     return user;
@@ -115,6 +126,31 @@ export class MockAuthRepository implements AuthRepository, DeviceSession {
 
   async logout(): Promise<void> {
     this.state.set(null);
+  }
+
+  async acceptTerms(input: AcceptTermsInput): Promise<AuthUser> {
+    const s = this.require('parent');
+    if (s.locked) throw new AuthError('session-expired');
+    if (input.termsVersion !== LEGAL_VERSION) throw new AuthError('terms-outdated');
+    if (!s.user.adultConfirmed) {
+      if (input.birthYear === undefined) throw new AuthError('invalid-input');
+      if (new Date().getFullYear() - input.birthYear < 18) throw new AuthError('adult-required');
+    }
+    const user: AuthUser = { ...s.user, termsAccepted: true, adultConfirmed: true };
+    const account = this.accounts.get(user.email ?? '');
+    if (account) account.user = user;
+    this.state.set({ ...s, user });
+    return user;
+  }
+
+  /** Test helper: an account from before the legal documents existed. */
+  markLegacyAccount(): void {
+    const s = this.state();
+    if (!s) return;
+    const user: AuthUser = { ...s.user, termsAccepted: false, adultConfirmed: false };
+    const account = this.accounts.get(user.email ?? '');
+    if (account) account.user = user;
+    this.state.set({ ...s, user });
   }
 
   async enterChild(childId: string): Promise<void> {

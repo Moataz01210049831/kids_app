@@ -5,6 +5,7 @@ import { ChildrenStore } from '../state/children.store';
 import { MyArtworksStore } from '../state/my-artworks.store';
 import { SessionStore } from '../state/session.store';
 import { MockArtworkRepository } from '../testing/mock-artwork.repository';
+import { TEST_CONSENT } from '../testing/test-consent';
 
 import { ArtworkImageCache } from './artwork-image-cache';
 
@@ -24,7 +25,12 @@ describe('ArtworkImageCache', () => {
   afterEach(() => vi.restoreAllMocks());
 
   async function setup() {
-    await TestBed.inject(SessionStore).register({ name: 'أب', email: 'a@b.co', password: 'secret123' });
+    await TestBed.inject(SessionStore).register({
+      name: 'أب',
+      email: 'a@b.co',
+      password: 'secret123',
+      ...TEST_CONSENT,
+    });
     const children = TestBed.inject(ChildrenStore);
     const first = await children.add({ nickname: 'معاذ', dateOfBirth: '2018-05-01', avatarId: 'boy', interests: [] });
     const second = await children.add({

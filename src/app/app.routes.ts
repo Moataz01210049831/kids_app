@@ -1,7 +1,7 @@
 import type { Routes } from '@angular/router';
 
 import { KID_NAV, PARENT_NAV } from './core/constants/navigation';
-import { activeChildGuard, guestOnlyGuard, parentGuard, signedInGuard } from './core/guards/auth.guards';
+import { activeChildGuard, guestOnlyGuard, parentGuard, signedInGuard, termsGuard } from './core/guards/auth.guards';
 
 export const routes: Routes = [
   // The app opens on the start screen.
@@ -22,6 +22,23 @@ export const routes: Routes = [
     title: 'تسجيل الدخول',
     canActivate: [guestOnlyGuard],
     loadComponent: () => import('./pages/auth/login/login.page').then((m) => m.LoginPage),
+  },
+  {
+    // Legal documents: public (also before signing in), work offline.
+    path: 'legal',
+    title: 'الشروط والسياسات',
+    loadComponent: () => import('./pages/legal/legal.page').then((m) => m.LegalPage),
+  },
+  {
+    path: 'legal/:doc',
+    loadComponent: () => import('./pages/legal/legal.page').then((m) => m.LegalPage),
+  },
+  {
+    // Accounts from before the legal documents (or a new version) accept them once.
+    path: 'terms',
+    title: 'تحديث الشروط والسياسات',
+    canActivate: [termsGuard],
+    loadComponent: () => import('./pages/legal/terms-accept/terms-accept.page').then((m) => m.TermsAcceptPage),
   },
   {
     // Creating and editing profiles needs an unlocked parent session (enforced by the server too).

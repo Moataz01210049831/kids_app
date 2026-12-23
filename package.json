@@ -8,7 +8,7 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "lint": "npm run eslint && npm run typecheck:e2e && npm run prettier -- --check",
+    "lint": "npm run eslint && npm run typecheck:e2e && npm run prettier -- --check && npm run legal:check",
     "lint:fix": "npm run eslint -- --fix && npm run prettier -- --write",
     "eslint": "ng lint --max-warnings 0",
     "prettier": "prettier \"**/*.{ts,html}\"",
@@ -17,7 +17,9 @@
     "test:unit": "ng test --no-watch",
     "test:unit:watch": "ng test --watch",
     "test:e2e": "playwright test",
-    "release:aab": "node scripts/release-aab.mjs"
+    "release:aab": "node scripts/release-aab.mjs",
+    "legal:build": "node scripts/build-legal.mjs",
+    "legal:check": "node scripts/build-legal.mjs --check"
   },
   "private": true,
   "dependencies": {

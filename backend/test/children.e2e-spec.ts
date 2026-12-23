@@ -10,7 +10,7 @@ import { SessionsService } from '../src/auth/sessions.service';
 import { Child } from '../src/children/child.schema';
 import { User } from '../src/users/user.schema';
 
-import { createTestApp, TEST_DB_NAME } from './create-test-app';
+import { createTestApp, TEST_CONSENT, TEST_DB_NAME } from './create-test-app';
 
 const BASE = '/creativity-api/v1';
 const PASSWORD = 'correct horse battery';
@@ -77,7 +77,12 @@ describe('Children and child sessions (e2e)', () => {
 
   async function register(): Promise<ParentTokens & { email: string }> {
     const email = freshEmail();
-    const res = await call('post', '/auth/register', undefined, { name: 'ولي أمر', email, password: PASSWORD });
+    const res = await call('post', '/auth/register', undefined, {
+      name: 'ولي أمر',
+      email,
+      password: PASSWORD,
+      ...TEST_CONSENT,
+    });
     expect(res.status).toBe(201);
     return { email, ...res.body };
   }

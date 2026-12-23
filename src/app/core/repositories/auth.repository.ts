@@ -8,6 +8,13 @@ export interface AuthUser {
   displayName: string | null;
   /** Email verification is not implemented yet: false until it is (never assumed true). */
   emailVerified: boolean;
+  /**
+   * The account accepted the current legal documents. undefined = not known yet (a session cached by an
+   * older version, before the server answered): never treated as refused.
+   */
+  termsAccepted?: boolean;
+  /** The account holder confirmed being an adult (neutral age gate). undefined = not known yet. */
+  adultConfirmed?: boolean;
 }
 
 export interface AuthRegisterInput {
@@ -16,6 +23,16 @@ export interface AuthRegisterInput {
   password: string;
   /** Closed beta invitation code (checked by the server only; never stored in the app). */
   inviteCode?: string;
+  /** Version of the legal documents shown in the app and accepted by the user. */
+  termsVersion: string;
+  /** Neutral age gate: checked by the server, never stored. */
+  birthYear: number;
+}
+
+export interface AcceptTermsInput {
+  termsVersion: string;
+  /** Needed once, if the account never confirmed being an adult. */
+  birthYear?: number;
 }
 
 export interface AuthLoginInput {
@@ -39,6 +56,10 @@ export type AuthErrorCode =
   /** Closed beta: an invitation code is needed (registration, or the first sign-in of older accounts). */
   | 'invite-required'
   | 'invalid-invite-code'
+  /** The age gate refused (the message stays neutral). */
+  | 'adult-required'
+  /** The app showed an older version of the legal documents. */
+  | 'terms-outdated'
   | 'network'
   | 'unknown';
 
@@ -67,6 +88,8 @@ export interface AuthRepository {
   /** Creates a parent account and signs it in. */
   register(input: AuthRegisterInput): Promise<AuthUser>;
   login(input: AuthLoginInput): Promise<AuthUser>;
+  /** Accepts the current legal documents (parent mode, unlocked). Throws AuthError. */
+  acceptTerms(input: AcceptTermsInput): Promise<AuthUser>;
   /** Ends the session locally right away, then tells the backend. Never throws. */
   logout(): Promise<void>;
 }

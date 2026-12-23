@@ -6,7 +6,13 @@ import { API_BASE_URL } from '../api/api-config';
 import { ageGroupForAge } from '../children/age';
 import type { ChildProfile } from '../models';
 import { AuthError } from '../repositories/auth.repository';
-import type { AuthLoginInput, AuthRegisterInput, AuthRepository, AuthUser } from '../repositories/auth.repository';
+import type {
+  AcceptTermsInput,
+  AuthLoginInput,
+  AuthRegisterInput,
+  AuthRepository,
+  AuthUser,
+} from '../repositories/auth.repository';
 import type { DeviceSession, SessionMode } from '../repositories/device-session';
 
 import type { AccessTokenSource } from './access-token-source';
@@ -20,7 +26,14 @@ const RESTORE_TIMEOUT_MS = 8_000;
 const DEFAULT_IDLE_LOCK_SECONDS = 300;
 
 export function toAuthUser(user: ApiUser): AuthUser {
-  return { uid: user.id, email: user.email, displayName: user.name, emailVerified: user.emailVerified };
+  return {
+    uid: user.id,
+    email: user.email,
+    displayName: user.name,
+    emailVerified: user.emailVerified,
+    termsAccepted: user.termsAccepted,
+    adultConfirmed: user.adultConfirmed,
+  };
 }
 
 export function toActiveChild(child: ApiChildSelf): ChildProfile {
@@ -50,8 +63,10 @@ export function toAuthError(error: unknown): AuthError {
     case 0:
       return new AuthError('network');
     case 400:
+      if (body.code === 'terms_outdated') return new AuthError('terms-outdated');
       return new AuthError(body.code === 'invalid_invite_code' ? 'invalid-invite-code' : 'invalid-input');
     case 403:
+      if (body.code === 'adult_required') return new AuthError('adult-required');
       return new AuthError(body.code === 'beta_access_required' ? 'invite-required' : 'unknown');
     case 401:
       return new AuthError(body.code === 'invalid_credentials' ? 'invalid-credentials' : 'session-expired');
@@ -139,13 +154,44 @@ export class RestAuthRepository implements AuthRepository, AccessTokenSource, De
   }
 
   async register(input: AuthRegisterInput): Promise<AuthUser> {
-    const body = { name: input.name.trim(), email: input.email.trim(), password: input.password, ...invite(input) };
+    const body = {
+      name: input.name.trim(),
+      email: input.email.trim(),
+      password: input.password,
+      ...invite(input),
+      termsVersion: input.termsVersion,
+      birthYear: input.birthYear,
+    };
     return this.authenticate(this.http.post<ApiParentSession>(`${this.api}/auth/register`, body));
   }
 
   async login(input: AuthLoginInput): Promise<AuthUser> {
     const body = { email: input.email.trim(), password: input.password, ...invite(input) };
     return this.authenticate(this.http.post<ApiParentSession>(`${this.api}/auth/login`, body));
+  }
+
+  async acceptTerms(input: AcceptTermsInput): Promise<AuthUser> {
+    if (this.mode() !== 'parent' || this.parentLocked()) throw new AuthError('session-expired');
+    const body = input.birthYear === undefined ? { termsVersion: input.termsVersion } : input;
+    try {
+      const token = await this.getAccessToken();
+      if (!token) throw new AuthError('session-expired');
+      const response = await firstValueFrom(
+        this.http.post<ApiUser>(`${this.api}/auth/terms`, body, { headers: bearer(token) }),
+      );
+      const user = toAuthUser(response);
+      const s = this.state();
+      if (s?.mode === 'parent' && this.refreshToken) {
+        this.state.set({ ...s, user });
+        await this.persist({ mode: 'parent', refreshToken: this.refreshToken, user });
+      }
+      return user;
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 401 && errorCode(error) === 'parent_locked') {
+        this.markParentLocked();
+      }
+      throw toAuthError(error);
+    }
   }
 
   /** Works in both modes and needs no password (full device sign-out). */
@@ -336,6 +382,8 @@ export class RestAuthRepository implements AuthRepository, AccessTokenSource, De
       email: previous?.user.email ?? null,
       displayName: response.parent.name,
       emailVerified: previous?.user.emailVerified ?? false,
+      termsAccepted: previous?.user.termsAccepted,
+      adultConfirmed: previous?.user.adultConfirmed,
     };
     const child = toActiveChild(response.child);
     // The parent credentials leave memory first, then storage (same key, overwritten).

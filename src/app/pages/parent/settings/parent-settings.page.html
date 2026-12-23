@@ -24,6 +24,15 @@
           <li><ion-icon [name]="rule.icon" aria-hidden="true" /> {{ rule.text }}</li>
           }
         </ul>
+        <nav class="legal" aria-label="الشروط والسياسات">
+          @for (doc of legalDocs; track doc.id) {
+          <a class="legal__item" [routerLink]="doc.link">
+            <ion-icon name="document-text-outline" aria-hidden="true" />
+            <span>{{ doc.title }}</span>
+            <ion-icon class="legal__chevron" name="chevron-back" aria-hidden="true" />
+          </a>
+          }
+        </nav>
       </section>
 
       <app-button variant="outline" icon="happy-outline" (pressed)="parentMode.exit()">العودة إلى وضع الطفل</app-button>

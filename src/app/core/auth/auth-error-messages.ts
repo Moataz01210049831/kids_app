@@ -28,6 +28,10 @@ export function authErrorMessage(error: unknown): string {
       return 'التطبيق في مرحلة تجريبية مغلقة: اكتب رمز الدعوة الذي وصلك';
     case 'invalid-invite-code':
       return 'رمز الدعوة غير صحيح، تأكد منه وحاول مرة أخرى';
+    case 'adult-required':
+      return 'يُنشئ الحساب ويديره ولي الأمر أو شخص بالغ مسؤول عن الطفل';
+    case 'terms-outdated':
+      return 'تم تحديث الشروط والسياسات، أعد فتح التطبيق لقراءة النسخة الجديدة';
     default:
       return 'حدث خطأ غير متوقع، حاول مرة أخرى';
   }

@@ -11,8 +11,10 @@ import { Artwork, ArtworkHide, ArtworkReaction, ArtworkReport } from '../src/art
 import { ArtworksService } from '../src/artworks/artworks.service';
 import { ArtworkSocialService } from '../src/artworks/social/artwork-social.service';
 import { Child } from '../src/children/child.schema';
+import { TERMS_VERSION } from '../src/legal/terms';
+import { User } from '../src/users/user.schema';
 
-import { createTestApp } from './create-test-app';
+import { createTestApp, TEST_CONSENT } from './create-test-app';
 
 const BASE = '/creativity-api/v1';
 const PASSWORD = 'correct horse battery';
@@ -56,6 +58,7 @@ describe('Publication, Explore, reactions and reports (e2e)', () => {
   let reports: Model<ArtworkReport>;
   let hides: Model<ArtworkHide>;
   let children: Model<Child>;
+  let users: Model<User>;
   let jpeg: Buffer;
 
   beforeAll(async () => {
@@ -75,6 +78,7 @@ describe('Publication, Explore, reactions and reports (e2e)', () => {
     reports = app.get(getModelToken(ArtworkReport.name));
     hides = app.get(getModelToken(ArtworkHide.name));
     children = app.get(getModelToken(Child.name));
+    users = app.get(getModelToken(User.name));
     jpeg = await sharp({ create: { width: 400, height: 300, channels: 3, background: '#e07a3a' } })
       .jpeg()
       .toBuffer();
@@ -98,7 +102,12 @@ describe('Publication, Explore, reactions and reports (e2e)', () => {
 
   async function register() {
     const email = freshEmail();
-    const res = await call('post', '/auth/register', undefined, { name: 'ولي أمر', email, password: PASSWORD });
+    const res = await call('post', '/auth/register', undefined, {
+      name: 'ولي أمر',
+      email,
+      password: PASSWORD,
+      ...TEST_CONSENT,
+    });
     expect(res.status).toBe(201);
     return { email, accessToken: res.body.accessToken as string, userId: res.body.user.id as string };
   }
@@ -691,6 +700,90 @@ describe('Publication, Explore, reactions and reports (e2e)', () => {
       await operator('post', `/artworks/${art.id}/remove`).expect(200);
       const res = await approve(fam.parent, pending).expect(409);
       expect(res.body.code).toBe('publication_blocked');
+    });
+  });
+
+  // ---------- legal documents (Google Play UGC policy: accept the Terms before sharing) ----------
+
+  describe('terms acceptance', () => {
+    /** An account from before the legal documents existed (no consent fields at all). */
+    async function legacyFamily() {
+      const fam = await family();
+      await users
+        .updateOne({ email: fam.email }, { $unset: { termsVersion: 1, termsAcceptedAt: 1, adultConfirmedAt: 1 } })
+        .exec();
+      return fam;
+    }
+    const acceptTerms = (token: string, body: object) => call('post', '/auth/terms', token, body);
+
+    it('registration records the accepted version and the adult confirmation, never the birth year', async () => {
+      const { email, accessToken } = await register();
+      const stored = await users.findOne({ email }).lean().exec();
+      expect(stored?.termsVersion).toBe(TERMS_VERSION);
+      expect(stored?.termsAcceptedAt).toBeInstanceOf(Date);
+      expect(stored?.adultConfirmedAt).toBeInstanceOf(Date);
+      expect(JSON.stringify(stored)).not.toMatch(/birthYear|1985/);
+      const me = await call('get', '/auth/me', accessToken).expect(200);
+      expect(me.body).toMatchObject({ termsAccepted: true, adultConfirmed: true });
+    });
+
+    it('older accounts can not share until the parent accepts the current terms', async () => {
+      const fam = await legacyFamily();
+      const me = await call('get', '/auth/me', fam.parent).expect(200);
+      expect(me.body).toMatchObject({ termsAccepted: false, adultConfirmed: false });
+
+      // Private drawing still works; asking to publish and approving do not.
+      const art = await uploadArt(fam.kids[0]);
+      const asked = await requestPublication(fam.kids[0], art.id).expect(403);
+      expect(asked.body.code).toBe('terms_acceptance_required');
+      await artworks
+        .updateOne({ _id: art.id }, { $set: { 'publication.state': 'pending' }, $inc: { 'publication.revision': 1 } })
+        .exec();
+      const pending = (await call('get', `/artworks/${art.id}`, fam.parent).expect(200)).body as ArtworkBody;
+      const approved = await approve(fam.parent, pending).expect(403);
+      expect(approved.body.code).toBe('terms_acceptance_required');
+      expect((await artworks.findById(art.id).lean().exec())?.publication.state).toBe('pending');
+
+      // Acceptance: the current version, plus the neutral age gate the first time.
+      expect((await acceptTerms(fam.parent, { termsVersion: TERMS_VERSION }).expect(400)).body.code).toBe(
+        'birth_year_required',
+      );
+      const minorYear = new Date().getUTCFullYear() - 15;
+      const minor = await acceptTerms(fam.parent, { termsVersion: TERMS_VERSION, birthYear: minorYear }).expect(403);
+      expect(minor.body.code).toBe('adult_required');
+      const outdated = await acceptTerms(fam.parent, { termsVersion: '2000-01-01', birthYear: 1980 }).expect(400);
+      expect(outdated.body.code).toBe('terms_outdated');
+      await acceptTerms(fam.parent, { termsVersion: TERMS_VERSION, birthYear: 1980, extra: 1 }).expect(400);
+      expect((await users.findOne({ email: fam.email }).lean().exec())?.termsVersion ?? null).toBeNull();
+
+      const accepted = await acceptTerms(fam.parent, { termsVersion: TERMS_VERSION, birthYear: 1980 }).expect(200);
+      expect(accepted.body).toMatchObject({ termsAccepted: true, adultConfirmed: true });
+      expect(JSON.stringify(await users.findOne({ email: fam.email }).lean().exec())).not.toContain('1980');
+
+      // Sharing works again.
+      const done = (await approve(fam.parent, pending).expect(200)).body as ArtworkBody;
+      expect(done.publication.state).toBe('published');
+      const other = await uploadArt(fam.kids[0], 'قمر');
+      await requestPublication(fam.kids[0], other.id).expect(200);
+    });
+
+    it('a new version needs a new acceptance but no second age gate', async () => {
+      const fam = await family();
+      await users.updateOne({ email: fam.email }, { $set: { termsVersion: '2026-01-01' } }).exec();
+      const art = await uploadArt(fam.kids[0]);
+      await requestPublication(fam.kids[0], art.id).expect(403);
+      await acceptTerms(fam.parent, { termsVersion: TERMS_VERSION }).expect(200);
+      await requestPublication(fam.kids[0], art.id).expect(200);
+    });
+
+    it('needs the parent area unlocked and a parent token (not a child one)', async () => {
+      const fam = await legacyFamily();
+      await acceptTerms(fam.kids[0], { termsVersion: TERMS_VERSION, birthYear: 1980 }).expect(403);
+      await call('post', '/auth/lock', fam.parent).expect(204);
+      const locked = await acceptTerms(fam.parent, { termsVersion: TERMS_VERSION, birthYear: 1980 }).expect(401);
+      expect(locked.body.code).toBe('parent_locked');
+      await acceptTerms('', { termsVersion: TERMS_VERSION, birthYear: 1980 }).expect(401);
+      expect((await users.findOne({ email: fam.email }).lean().exec())?.termsVersion ?? null).toBeNull();
     });
   });
 });

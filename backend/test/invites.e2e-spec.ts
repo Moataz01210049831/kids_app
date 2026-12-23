@@ -7,7 +7,7 @@ import request from 'supertest';
 import { Session } from '../src/auth/schemas/session.schema';
 import { User } from '../src/users/user.schema';
 
-import { createTestApp, TEST_INVITE_CODE, TEST_INVITE_HASH } from './create-test-app';
+import { createTestApp, TEST_CONSENT, TEST_INVITE_CODE, TEST_INVITE_HASH } from './create-test-app';
 
 const BASE = '/creativity-api/v1';
 const PASSWORD = 'correct horse battery';
@@ -49,7 +49,13 @@ describe('Closed beta invitation codes (e2e)', () => {
     http.post(`${BASE}${url}`).set('X-Forwarded-For', ip).send(body);
   const get = (url: string, token: string) =>
     http.get(`${BASE}${url}`).set('X-Forwarded-For', freshIp()).set('Authorization', `Bearer ${token}`);
-  const registration = (extra: object = {}) => ({ name: 'ولي أمر', email: freshEmail(), password: PASSWORD, ...extra });
+  const registration = (extra: object = {}) => ({
+    name: 'ولي أمر',
+    email: freshEmail(),
+    password: PASSWORD,
+    ...TEST_CONSENT,
+    ...extra,
+  });
 
   it('registration needs a valid code; letter case, spaces and dashes do not matter', async () => {
     const missing = await post('/auth/register', registration()).expect(403);

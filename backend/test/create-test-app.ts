@@ -5,10 +5,14 @@ import path from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 
+import { TERMS_VERSION } from '../src/legal/terms';
+
 import { AuthProbeController, ProbeController } from './probe.controller';
 
 export const TEST_JWT_SECRET = 'test-only-secret-0123456789-abcdefghijklmnop';
 export const TEST_DB_NAME = 'creativity_world_test';
+/** What the registration form sends: the accepted legal documents and an adult birth year (age gate). */
+export const TEST_CONSENT = { termsVersion: TERMS_VERSION, birthYear: 1985 } as const;
 /** Test-only invitation code and its hash (npm run invite:hash). Never used outside the tests. */
 export const TEST_INVITE_CODE = 'ABCD-2345-XYZ';
 export const TEST_INVITE_HASH =

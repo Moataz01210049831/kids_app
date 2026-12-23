@@ -6,6 +6,8 @@ export interface ApiUser {
   role: 'parent' | 'moderator';
   emailVerified: boolean;
   createdAt: string;
+  termsAccepted: boolean;
+  adultConfirmed: boolean;
 }
 
 export interface ApiAuthResponse {

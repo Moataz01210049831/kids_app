@@ -1,10 +1,18 @@
-import { ConflictException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 
+import { assertAdult, assertCurrentTermsVersion, hasCurrentTerms, TERMS_ERRORS, TERMS_VERSION } from '../legal/terms';
 import type { UserDocument } from '../users/user.schema';
 import { EmailTakenError, UsersService } from '../users/users.service';
 
 import { AUTH_ERRORS, type AccountPrincipal } from './auth.types';
-import type { AuthResponseDto, LoginDto, RegisterDto, UserDto } from './dto/auth.dto';
+import type { AcceptTermsDto, AuthResponseDto, LoginDto, RegisterDto, UserDto } from './dto/auth.dto';
 import { InviteCodesService } from './invite-codes.service';
 import { PasswordHasher } from './password-hasher.service';
 import {
@@ -23,6 +31,8 @@ export function toUserDto(user: UserDocument): UserDto {
     role: user.role,
     emailVerified: user.emailVerifiedAt !== null && user.emailVerifiedAt !== undefined,
     createdAt: user.createdAt.toISOString(),
+    termsAccepted: hasCurrentTerms(user),
+    adultConfirmed: !!user.adultConfirmedAt,
   };
 }
 
@@ -61,6 +71,9 @@ export class AuthService {
 
   /** Creates a parent account (never any other role) and signs it in. */
   async register(input: RegisterDto, clientAddress = 'unknown'): Promise<AuthResponseDto> {
+    // Consent and the age gate come first: a refused registration never uses up an invitation code.
+    assertCurrentTermsVersion(input.termsVersion);
+    assertAdult(input.birthYear);
     // Closed beta: the invitation code is checked before anything is created.
     let betaAccessAt: Date | null = null;
     if (this.invites.required) {
@@ -70,7 +83,13 @@ export class AuthService {
     const passwordHash = await this.hasher.hash(input.password);
     let user: UserDocument;
     try {
-      user = await this.users.createParent({ name: input.name, email: input.email, passwordHash, betaAccessAt });
+      user = await this.users.createParent({
+        name: input.name,
+        email: input.email,
+        passwordHash,
+        betaAccessAt,
+        termsVersion: TERMS_VERSION,
+      });
     } catch (error) {
       if (error instanceof EmailTakenError) {
         throw new ConflictException({ message: 'This email is already registered', code: AUTH_ERRORS.emailTaken });
@@ -144,6 +163,26 @@ export class AuthService {
 
   async logoutAll(account: AccountPrincipal): Promise<void> {
     await this.sessions.revokeAllForUser(account.userId);
+  }
+
+  /**
+   * Accounts created before the legal documents (or before a new version) accept them once. If the
+   * account never confirmed being an adult, the neutral age gate is part of it.
+   */
+  async acceptTerms(account: AccountPrincipal, input: AcceptTermsDto): Promise<UserDto> {
+    assertCurrentTermsVersion(input.termsVersion);
+    const user = await this.users.findById(account.userId);
+    if (!user) throw sessionEnded();
+    const needsAdult = !user.adultConfirmedAt;
+    if (needsAdult) {
+      if (input.birthYear === undefined) {
+        throw new BadRequestException({ message: 'Birth year is required', code: TERMS_ERRORS.birthYearRequired });
+      }
+      assertAdult(input.birthYear);
+    }
+    const updated = await this.users.acceptTerms(user._id, input.termsVersion, needsAdult);
+    if (!updated) throw sessionEnded();
+    return toUserDto(updated);
   }
 
   async me(account: AccountPrincipal): Promise<UserDto> {

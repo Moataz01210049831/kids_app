@@ -1,0 +1,74 @@
+<ion-content [fullscreen]="true" class="terms-content">
+  <div class="page">
+    <app-page-header title="تحديث الشروط والسياسات" />
+
+    <div class="content">
+      <section class="panel" aria-labelledby="terms-intro">
+        <p id="terms-intro" class="intro">
+          قبل المتابعة، يُرجى قراءة الوثائق التالية والموافقة عليها. توضح كيف نحمي إبداعات أطفالك وبياناتهم، وما المسموح
+          نشره في «استكشاف».
+        </p>
+        <nav class="docs" aria-label="الشروط والسياسات">
+          @for (doc of docs; track doc.id) {
+          <a class="docs__item" [routerLink]="doc.link">
+            <ion-icon name="document-text-outline" aria-hidden="true" />
+            <span>{{ doc.title }}</span>
+            <ion-icon class="docs__chevron" name="chevron-back" aria-hidden="true" />
+          </a>
+          }
+        </nav>
+      </section>
+
+      @if (ageBlocked()) {
+      <p class="blocked" role="alert">
+        عذرًا، لا يمكن متابعة استخدام هذا الحساب. يُنشئ الحساب ويديره ولي الأمر أو شخص بالغ مسؤول عن الطفل.
+      </p>
+      } @else {
+      <section class="panel">
+        @if (needsBirthYear()) {
+        <div>
+          <mat-form-field
+            appearance="outline"
+            class="app-field"
+            subscriptSizing="dynamic"
+            [class.app-field--invalid]="!!birthYearMessage()"
+          >
+            <ion-icon matPrefix name="calendar-outline" aria-hidden="true" />
+            <input
+              matInput
+              [value]="birthYear()"
+              (input)="setBirthYear($event)"
+              inputmode="numeric"
+              maxlength="4"
+              placeholder="سنة ميلادك (مثال: 1990)"
+              aria-label="سنة ميلاد صاحب الحساب"
+              aria-describedby="birth-year-hint"
+              autocomplete="bday-year"
+            />
+          </mat-form-field>
+          <p id="birth-year-hint" class="hint">للتأكد من أن صاحب الحساب شخص بالغ. لا نحفظ سنة الميلاد.</p>
+          @if (birthYearMessage(); as message) {
+          <p class="field-error" role="alert">{{ message }}</p>
+          }
+        </div>
+        }
+
+        <mat-checkbox [checked]="accepted()" (change)="accepted.set($event.checked)">
+          قرأت وأوافق على الشروط والسياسات
+        </mat-checkbox>
+        @if (termsMessage(); as message) {
+        <p class="field-error" role="alert">{{ message }}</p>
+        } @if (error(); as message) {
+        <p class="field-error" role="alert">{{ message }}</p>
+        }
+
+        <app-button size="lg" icon="checkmark-circle-outline" [loading]="busy()" (pressed)="submit()">
+          موافقة ومتابعة
+        </app-button>
+      </section>
+      }
+
+      <app-button variant="danger-outline" icon="log-out-outline" (pressed)="signOut()">تسجيل الخروج</app-button>
+    </div>
+  </div>
+</ion-content>

@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { ArtworkError } from '../repositories/artwork.repository';
 import { MockArtworkRepository } from '../testing/mock-artwork.repository';
+import { TEST_CONSENT } from '../testing/test-consent';
 
 import { ChildrenStore } from './children.store';
 import { ExploreStore } from './explore.store';
@@ -12,7 +13,12 @@ describe('ExploreStore', () => {
 
   /** A parent with two children, in child mode as the first one; two artworks of another family are shared. */
   async function setup() {
-    await TestBed.inject(SessionStore).register({ name: 'أب', email: 'a@b.co', password: 'secret123' });
+    await TestBed.inject(SessionStore).register({
+      name: 'أب',
+      email: 'a@b.co',
+      password: 'secret123',
+      ...TEST_CONSENT,
+    });
     const children = TestBed.inject(ChildrenStore);
     const first = await children.add({ nickname: 'معاذ', dateOfBirth: '2018-05-01', avatarId: 'boy', interests: [] });
     const second = await children.add({
