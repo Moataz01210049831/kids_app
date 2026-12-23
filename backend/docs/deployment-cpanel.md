@@ -118,7 +118,8 @@ Endpoints under `/creativity-api/v1/auth`:
   migration was needed.
 - Stored data: `users` (password hash never returned) and `sessions` (SHA-256 hashes of refresh tokens
   only). The unique email index and session indexes are created automatically once connected.
-- Email verification and password reset are not implemented yet; `emailVerified` stays `false`.
+- Email verification is not implemented; `emailVerified` stays `false`. Password recovery: see
+  *Account deletion and password recovery* below.
 
 Smoke test after deploying:
 
@@ -309,9 +310,10 @@ Copy the exact `nodevenv` path shown at the top of **Setup Node.js App**.
 Atlas M0 has no automatic backups, and the hosting backup may be old. Back up both parts on the same day:
 
 ```bash
-# Files (Terminal / weekly Cron Job): keep the last 4
+# Files (Terminal / weekly Cron Job). Deleted accounts must not survive in backups for more than 30 days
+# (Privacy Policy), so archives older than 30 days are removed:
 mkdir -p ~/backups && tar -czf ~/backups/artworks-$(date +%F).tar.gz -C ~ creativity-data
-ls -1t ~/backups/artworks-*.tar.gz | tail -n +5 | xargs -r rm --
+find ~/backups -name 'artworks-*.tar.gz' -mtime +30 -delete
 
 # Database (on your computer, with MongoDB Database Tools installed):
 mongodump --uri "<MONGODB_URI>" --db creativity_world --out ./backup-$(date +%F) \
@@ -319,6 +321,11 @@ mongodump --uri "<MONGODB_URI>" --db creativity_world --out ./backup-$(date +%F)
 ```
 
 Download the `.tar.gz` files from File Manager and keep a copy off the server.
+
+**30-day rule (promised in the Privacy Policy):** every copy (server archives, downloaded archives and
+`backup-YYYY-MM-DD` database dumps on your computer) is deleted once it is older than 30 days. Restoring
+a backup can bring back an account deleted after that backup was made: after a restore, delete such
+accounts again with `POST /operator/accounts/delete` (see below).
 
 **Restore:**
 
@@ -503,6 +510,73 @@ No manual step. At the first start of the new version:
 - **Search** is a case-insensitive title match (no Arabic stemming), limited to 40 characters.
 - **The operator** works through Postman only; there is no moderation dashboard or automatic image
   scanning. Reports are reviewed by a person.
+
+## Account deletion and password recovery (Play readiness P3)
+
+### Endpoints (under `/creativity-api/v1`)
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| POST | `/account/delete` | parent, unlocked | body `{password}` → 204. 5 per 15 min. Deletes everything (below) |
+| POST | `/auth/password/forgot` | public | body `{email}` → 202, same answer for unknown emails. 5/hour per IP, 3 codes/hour per account |
+| POST | `/auth/password/reset` | public | body `{email, code, newPassword}` → 204. 10 per 15 min. Ends every session |
+| POST | `/operator/accounts/delete` | `X-Operator-Key` | body `{email}` → `{deleted}`. For requests received by email |
+| GET/POST | `/web/account/delete` | public | **Account deletion web page** (Play Console URL). Email + password + confirmation |
+| GET/POST | `/web/password/forgot`, POST `/web/password/reset` | public | Password recovery web pages |
+
+- Web pages: plain server-rendered HTML, no JavaScript, `Content-Security-Policy: default-src 'none'`,
+  `no-store`, same throttling as the API, one message for wrong passwords and unknown emails.
+- **Play Console → App content → Data deletion URL:**
+  `https://moatazhelwa.com/creativity-api/v1/web/account/delete`
+- What deletion removes, in this order (safe if interrupted):
+  1. `deletionRequestedAt` is set: from now on the account can not sign in.
+  2. Every session is revoked.
+  3. Every child profile, through the normal child deletion (artworks, image files, reactions given and
+     received, reports, hides; encouragement counts on other children's artworks are recomputed).
+  4. Leftover artworks and the parent's storage folder.
+  5. Reset codes, session records, then the user record. A confirmation email is sent.
+- An interrupted deletion (crash, restart) is finished automatically about 5 s after the next start, and
+  by `npm run artworks:reconcile` (output: `accountsDeleted`).
+- Reset codes: 8 digits, stored only as HMAC-SHA256 (keyed with `JWT_ACCESS_SECRET`), valid 30 minutes,
+  5 wrong tries, single use, a new code replaces older ones, records expire through a TTL index.
+- Logs never contain codes, email addresses or passwords.
+
+### Email (cPanel mailbox, free with the hosting)
+
+1. cPanel → **Email Accounts** → *Create*: the sending mailbox (e.g. `support@` on your domain), with a
+   long random password. Nobody needs to read it; incoming mail can be ignored.
+2. Same page → *Connect Devices* on that mailbox: note the **outgoing server** (usually
+   `mail.<domain>`, port **465**, SSL/TLS). Use the host name shown there: its TLS certificate must match.
+3. cPanel → **Email Deliverability** → the domain must show **SPF** and **DKIM** as *Valid*. If not,
+   press *Repair* (records on Namecheap DNS) or add the records it shows. Without them, Gmail and others
+   put the codes in spam or refuse them.
+4. Setup Node.js App → environment variables:
+
+| Variable | Value |
+|---|---|
+| `SMTP_HOST` | `mail.<domain>` (from step 2) |
+| `SMTP_PORT` | `465` |
+| `SMTP_USER` | the full mailbox address |
+| `SMTP_PASSWORD` | the mailbox password |
+| `MAIL_FROM` | `عالم الإبداع <the mailbox address>` |
+
+`SMTP_SECURE` is not needed for 465. Restart the app. Then test once: open
+`/creativity-api/v1/web/password/forgot`, enter your own account's email, check the code arrives (and
+not in spam). Without `SMTP_HOST` the app still starts; password recovery answers 503
+`email_unavailable`, account deletion keeps working.
+
+- Shared hosting limits outgoing mail per hour (check the limit of your plan); the 3 codes/hour per
+  account and 5 requests/hour per IP keep normal use far below it.
+- The mailbox address is used only as sender; it is not shown in the app or the legal documents.
+
+### Deploying P3
+
+1. Back up first (*Backups and restore*). No migration: `password_resets` and the
+   `deletionRequestedAt` field are additive; existing accounts and artworks are untouched.
+2. Upload the new build, `npm install --omit=dev` (new dependency: `nodemailer`, pure JavaScript).
+3. Set the email variables, restart, run the email test above.
+4. The legal documents are now version `2026-12-23`: existing accounts accept them once in the app.
+   Upload the regenerated `legal/site` files if you publish them.
 
 ## HTTPS
 

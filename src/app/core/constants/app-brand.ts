@@ -10,6 +10,8 @@ export const APP_ROUTES = {
   intro: '/intro',
   register: '/register',
   login: '/login',
+  /** Password recovery with an emailed code (signed out). */
+  forgotPassword: '/forgot-password',
   newChild: '/children/new',
   /** One-time acceptance of the current legal documents (accounts from before them, or a new version). */
   terms: '/terms',
@@ -29,6 +31,7 @@ export const APP_ROUTES = {
   approvals: '/parent/approvals',
   reports: '/parent/reports',
   parentSettings: '/parent/settings',
+  deleteAccount: '/parent/delete-account',
 } as const;
 
 export const editChildRoute = (id: string): string => `/children/${encodeURIComponent(id)}/edit`;

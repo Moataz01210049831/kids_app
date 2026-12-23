@@ -129,5 +129,15 @@ Confirm all of these before you send the APK to invited families.
 
 - [ ] There are no push notifications and no automatic image moderation.
 - [ ] There is no operator dashboard (Postman only).
-- [ ] There is no in-app account deletion yet. A parent can delete each child, which removes their
-      artworks. A whole account is deleted by hand in the database on request.
+
+**Account deletion and password recovery (P3)**
+
+- [ ] SMTP variables set; a test code from `/web/password/forgot` arrives in Gmail's inbox (not spam);
+      Email Deliverability shows SPF and DKIM valid.
+- [ ] In the app: Login → «نسيت كلمة المرور؟» → code → new password → sign in works, other devices are
+      signed out.
+- [ ] With a test account: Settings → «حذف الحساب وكل بياناته» → password + confirmation → back to the
+      start screen; its artworks are gone from Explore; signing in fails; the confirmation email arrives.
+- [ ] `https://moatazhelwa.com/creativity-api/v1/web/account/delete` opens without the app and deletes
+      a second test account.
+- [ ] Backups older than 30 days are deleted (server Cron Job and copies on your computer).

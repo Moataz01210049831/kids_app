@@ -47,4 +47,32 @@ describe('SessionStore', () => {
     await store.login({ email: 'A@B.co', password: 'secret123' });
     expect(store.parent()?.email).toBe('a@b.co');
   });
+
+  it('deletes the account with the password and signs out', async () => {
+    const store = TestBed.inject(SessionStore);
+    await store.register({ name: 'أم سلمى', email: 'mom@example.com', password: 'secret123', ...TEST_CONSENT });
+    await expect(store.deleteAccount('wrong')).rejects.toMatchObject({ code: 'invalid-credentials' });
+    expect(store.isSignedIn()).toBe(true);
+    await store.deleteAccount('secret123');
+    expect(store.isSignedIn()).toBe(false);
+    await expect(store.login({ email: 'mom@example.com', password: 'secret123' })).rejects.toMatchObject({
+      code: 'invalid-credentials',
+    });
+  });
+
+  it('resets the password with the emailed code (once)', async () => {
+    const store = TestBed.inject(SessionStore);
+    await store.register({ name: 'أب', email: 'dad@example.com', password: 'secret123', ...TEST_CONSENT });
+    await store.signOut();
+    await store.requestPasswordReset('Dad@Example.com');
+    await expect(
+      store.resetPassword({ email: 'dad@example.com', code: '00000000', newPassword: 'new password 1' }),
+    ).rejects.toMatchObject({ code: 'invalid-reset-code' });
+    await store.resetPassword({ email: 'dad@example.com', code: '١٢٣٤ ٥٦٧٨', newPassword: 'new password 1' });
+    await store.login({ email: 'dad@example.com', password: 'new password 1' });
+    expect(store.isSignedIn()).toBe(true);
+    await expect(
+      store.resetPassword({ email: 'dad@example.com', code: '12345678', newPassword: 'other password' }),
+    ).rejects.toMatchObject({ code: 'invalid-reset-code' });
+  });
 });

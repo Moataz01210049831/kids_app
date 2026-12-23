@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { email, form, FormField, required, submit, validate } from '@angular/forms/signals';
 import { MatFormField, MatPrefix, MatSuffix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { IonContent, IonIcon, NavController, ToastController } from '@ionic/angular';
 
 import { authErrorMessage } from '../../../core/auth/auth-error-messages';
@@ -29,6 +29,7 @@ interface LoginModel {
     MatPrefix,
     MatSuffix,
     FormField,
+    RouterLink,
     AuthCardComponent,
     ButtonComponent,
     FieldErrorComponent,
@@ -64,6 +65,7 @@ export class LoginPage {
   });
 
   protected readonly showPassword = signal(false);
+  protected readonly forgotRoute = APP_ROUTES.forgotPassword;
 
   protected async onSubmit(event: Event): Promise<void> {
     event.preventDefault();

@@ -4,9 +4,9 @@ import type { LegalDocument } from './legal.types';
 export type LegalDocId = 'privacy' | 'terms' | 'community-guidelines' | 'child-safety';
 
 /** The version a parent accepts (the server checks the same value). */
-export const LEGAL_VERSION = '2026-12-19';
+export const LEGAL_VERSION = '2026-12-23';
 
-export const LEGAL_EFFECTIVE_DATE = { ar: '19 ديسمبر 2026', en: 'December 19, 2026' };
+export const LEGAL_EFFECTIVE_DATE = { ar: '23 ديسمبر 2026', en: 'December 23, 2026' };
 
 export const LEGAL_DOC_IDS: readonly LegalDocId[] = ['privacy', 'terms', 'community-guidelines', 'child-safety'];
 
@@ -54,6 +54,12 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
               {
                 t: 'text',
                 v: 'كلمة المرور: لا نحفظها أبداً كما هي، بل نحفظ نسخة مشفّرة باتجاه واحد (hash) لا يمكن استرجاع كلمة المرور منها.',
+              },
+            ],
+            [
+              {
+                t: 'text',
+                v: 'رمز استعادة كلمة المرور عند طلبه: نحفظ نسخة مشفّرة منه فقط (hash)، وهو صالح لمدة 30 دقيقة، ويُحذف فور استخدامه أو بعد انتهاء صلاحيته.',
               },
             ],
             [
@@ -142,6 +148,12 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
             [{ t: 'text', v: 'لتنفيذ موافقة ولي الأمر قبل نشر أي رسمة.' }],
             [{ t: 'text', v: 'لأمان الأطفال والإشراف: مراجعة البلاغات وإزالة المحتوى المخالف.' }],
             [{ t: 'text', v: 'لحماية الحسابات والخدمة من الإساءة.' }],
+            [
+              {
+                t: 'text',
+                v: 'نستخدم البريد الإلكتروني فقط لتسجيل الدخول، ولإرسال رسائل ضرورية للحساب: رمز استعادة كلمة المرور، وتنبيه عند تغيير كلمة المرور، وتأكيد حذف الحساب. لا نرسل رسائل تسويقية.',
+              },
+            ],
           ],
         },
         {
@@ -189,7 +201,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
           content: [
             {
               t: 'text',
-              v: 'لا نشارك بياناتك أو بيانات طفلك مع أي طرف ثالث لأغراضه الخاصة. نعتمد على مزوّدَين للبنية التقنية يعالجان البيانات نيابةً عنا فقط ولتشغيل الخدمة: مزوّد استضافة الخادم وتخزين الصور، ومزوّد قاعدة البيانات (MongoDB Atlas). قد نفصح عن بيانات إذا ألزمنا القانون بذلك، أو للإبلاغ عن محتوى يمثل خطراً على طفل إلى الجهات المختصة.',
+              v: 'لا نشارك بياناتك أو بيانات طفلك مع أي طرف ثالث لأغراضه الخاصة. نعتمد على مزوّدَين للبنية التقنية يعالجان البيانات نيابةً عنا فقط ولتشغيل الخدمة: مزوّد استضافة الخادم وتخزين الصور وخادم البريد الإلكتروني، ومزوّد قاعدة البيانات (MongoDB Atlas). قد نفصح عن بيانات إذا ألزمنا القانون بذلك، أو للإبلاغ عن محتوى يمثل خطراً على طفل إلى الجهات المختصة.',
             },
           ],
         },
@@ -223,13 +235,38 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
                 v: 'يمكن لولي الأمر حذف أي رسمة أو ملف طفل في أي وقت من منطقة ولي الأمر، فتُحذف الرسومات وصورها وتشجيعاتها وبلاغاتها من الخادم فوراً.',
               },
             ],
+            [{ t: 'text', v: 'يمكنك حذف الحساب بالكامل في أي وقت بطريقتين، وكلتاهما تحتاج كلمة مرور الحساب:' }],
+            [{ t: 'text', v: 'من داخل التطبيق: منطقة ولي الأمر ← الإعدادات ← حذف الحساب.' }],
             [
               {
                 t: 'text',
-                v: 'يمكنك حذف الحساب بالكامل مع كل ملفات الأطفال وبياناتهم من داخل التطبيق (الإعدادات ← حذف الحساب)، أو من صفحة حذف الحساب على موقعنا دون الحاجة إلى التطبيق.',
+                v: 'من صفحة حذف الحساب على الويب دون الحاجة إلى التطبيق، بالبريد الإلكتروني وكلمة المرور. إذا نسيت كلمة المرور، يمكنك تعيين كلمة جديدة من صفحة استعادة كلمة المرور ثم حذف الحساب.',
               },
             ],
-            [{ t: 'text', v: 'قد تبقى نسخ من البيانات في النسخ الاحتياطية المشفّرة لمدة أقصاها 30 يوماً، ثم تُحذف.' }],
+            [
+              {
+                t: 'text',
+                v: 'يتم الحذف فوراً ويشمل: الحساب، وكل ملفات الأطفال، وكل الرسومات وصورها، والتشجيعات والبلاغات والإخفاءات المرتبطة بهم، وتسجيل الدخول على كل الأجهزة. تختفي رسومات الطفل المنشورة من «استكشاف» فوراً، وتُحدَّث أعداد التشجيعات على رسومات الآخرين.',
+              },
+            ],
+            [
+              {
+                t: 'text',
+                v: 'إذا انقطع الحذف لأي سبب (مثل عطل في الخادم)، لا يمكن الدخول إلى الحساب، ويُستكمل الحذف تلقائياً.',
+              },
+            ],
+            [
+              {
+                t: 'text',
+                v: 'نرسل رسالة تأكيد إلى بريد الحساب بعد الحذف. بعد الحذف يمكن إنشاء حساب جديد بالبريد نفسه.',
+              },
+            ],
+            [
+              {
+                t: 'text',
+                v: 'قد تبقى نسخ من البيانات في النسخ الاحتياطية لمدة أقصاها 30 يوماً، ثم تُحذف. وقد يحتفظ مزوّد الاستضافة بنسخ احتياطية خاصة به لمدة محدودة وفق سياسته.',
+              },
+            ],
             [{ t: 'text', v: 'تُحذف السجلات التقنية دورياً.' }],
           ],
         },
@@ -309,6 +346,12 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
           items: [
             [{ t: 'text', v: 'Name and email address.' }],
             [{ t: 'text', v: 'Password: never stored as typed, only as a one-way hash it cannot be recovered from.' }],
+            [
+              {
+                t: 'text',
+                v: 'A password reset code, when you ask for one: we store only a hash of it. It is valid for 30 minutes and deleted as soon as it is used or expires.',
+              },
+            ],
             [
               {
                 t: 'text',
@@ -415,6 +458,12 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
               },
             ],
             [{ t: 'text', v: 'To protect accounts and the service from abuse.' }],
+            [
+              {
+                t: 'text',
+                v: 'We use the email address only to sign in and to send messages the account needs: password reset codes, a notice when the password changes, and the confirmation that the account was deleted. We send no marketing emails.',
+              },
+            ],
           ],
         },
         {
@@ -470,7 +519,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
           content: [
             {
               t: 'text',
-              v: "We do not share your or your child's data with third parties for their own purposes. We use two infrastructure providers that process data only on our behalf to run the service: our server and file hosting provider, and our database provider (MongoDB Atlas). We may disclose data when required by law, or to report content that puts a child at risk to the competent authorities.",
+              v: "We do not share your or your child's data with third parties for their own purposes. We use two infrastructure providers that process data only on our behalf to run the service: our server, file and email hosting provider, and our database provider (MongoDB Atlas). We may disclose data when required by law, or to report content that puts a child at risk to the competent authorities.",
             },
           ],
         },
@@ -507,10 +556,40 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
             [
               {
                 t: 'text',
-                v: 'You can delete the whole account with all child profiles and their data in the app (Settings → Delete account), or on our account deletion web page without the app.',
+                v: 'You can delete the whole account at any time in two ways, both with the account password:',
               },
             ],
-            [{ t: 'text', v: 'Copies may remain in encrypted backups for up to 30 days before they are deleted.' }],
+            [{ t: 'text', v: 'In the app: parent area → Settings → Delete account.' }],
+            [
+              {
+                t: 'text',
+                v: 'On the account deletion web page, without the app, with your email and password. If you forgot the password, set a new one on the password recovery page first, then delete the account.',
+              },
+            ],
+            [
+              {
+                t: 'text',
+                v: "Deletion is immediate and covers: the account, every child profile, all artwork and its pictures, the encouragements, reports and hides linked to them, and the sign-in on every device. The child's published artwork disappears from Explore right away, and encouragement counts on other children's artwork are updated.",
+              },
+            ],
+            [
+              {
+                t: 'text',
+                v: 'If deletion is interrupted for any reason (such as a server failure), the account can no longer be signed in to, and the deletion is completed automatically.',
+              },
+            ],
+            [
+              {
+                t: 'text',
+                v: "We send a confirmation to the account's email after deletion. The same email can be used to create a new account afterwards.",
+              },
+            ],
+            [
+              {
+                t: 'text',
+                v: 'Copies may remain in backups for up to 30 days before they are deleted. Our hosting provider may also keep its own backups for a limited time under its policy.',
+              },
+            ],
             [{ t: 'text', v: 'Technical logs are deleted regularly.' }],
           ],
         },

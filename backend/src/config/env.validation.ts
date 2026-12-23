@@ -216,6 +216,45 @@ export class EnvironmentVariables {
   @Matches(/^[a-f0-9]{64}$/, { message: 'OPERATOR_KEY_HASH must be 64 lowercase hex characters' })
   OPERATOR_KEY_HASH?: string;
 
+  // ---------- Email (password reset codes, account deletion notices) ----------
+
+  /**
+   * SMTP server of the hosting mailbox (cPanel: mail.<domain>). Unset = no email: password reset answers
+   * 503 email_unavailable in production; tests and local development keep messages in memory.
+   */
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Za-z0-9.-]{1,253}$/, { message: 'SMTP_HOST must be a host name' })
+  SMTP_HOST?: string;
+
+  @Transform(({ value }) => (value === undefined || value === '' ? 465 : Number(value)))
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  SMTP_PORT = 465;
+
+  /** TLS from the start (port 465). false = STARTTLS on 587 (still required, never plain text). */
+  @Transform(toBoolean)
+  @IsOptional()
+  @IsBoolean()
+  SMTP_SECURE?: boolean;
+
+  @ValidateIf((env: EnvironmentVariables) => !!env.SMTP_HOST)
+  @IsString()
+  @MaxLength(254)
+  SMTP_USER?: string;
+
+  @ValidateIf((env: EnvironmentVariables) => !!env.SMTP_HOST)
+  @IsString()
+  @MaxLength(256)
+  SMTP_PASSWORD?: string;
+
+  /** Sender, e.g. "عالم الإبداع <support@moatazhelwa.com>" (must be the SMTP mailbox or allowed by it). */
+  @ValidateIf((env: EnvironmentVariables) => !!env.SMTP_HOST)
+  @IsString()
+  @MaxLength(320)
+  MAIL_FROM?: string;
+
   @IsString()
   @Matches(/^[\w.:-]{3,64}$/)
   JWT_ISSUER = 'creativity-world-api';
@@ -254,6 +293,12 @@ const ENV_KEYS: readonly (keyof EnvironmentVariables)[] = [
   'INVITE_CODE_REQUIRED',
   'INVITE_CODE_HASHES',
   'OPERATOR_KEY_HASH',
+  'SMTP_HOST',
+  'SMTP_PORT',
+  'SMTP_SECURE',
+  'SMTP_USER',
+  'SMTP_PASSWORD',
+  'MAIL_FROM',
   'JWT_ISSUER',
   'JWT_AUDIENCE',
 ];

@@ -32,6 +32,10 @@ export function authErrorMessage(error: unknown): string {
       return 'يُنشئ الحساب ويديره ولي الأمر أو شخص بالغ مسؤول عن الطفل';
     case 'terms-outdated':
       return 'تم تحديث الشروط والسياسات، أعد فتح التطبيق لقراءة النسخة الجديدة';
+    case 'invalid-reset-code':
+      return 'الرمز غير صحيح أو انتهت صلاحيته، اطلب رمزًا جديدًا';
+    case 'email-unavailable':
+      return 'تعذّر إرسال البريد الإلكتروني الآن، حاول مرة أخرى لاحقًا';
     default:
       return 'حدث خطأ غير متوقع، حاول مرة أخرى';
   }

@@ -99,3 +99,16 @@
   margin-inline-start: auto;
   color: t.$color-text-muted;
 }
+
+.delete-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-bottom: 16px;
+  color: t.$color-danger;
+  font-size: 14px;
+  font-weight: t.$font-weight-bold;
+  text-decoration: none;
+}

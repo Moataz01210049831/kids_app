@@ -166,6 +166,98 @@ describe('RestAuthRepository', () => {
     expect(repo.user()).toBeUndefined();
   });
 
+  describe('account deletion', () => {
+    const signIn = async (locked = false) => {
+      const pending = repo.login({ email: 'a@b.co', password: 'secret123' });
+      http.expectOne(`${API}/auth/login`).flush(response(1, locked));
+      await pending;
+    };
+
+    it('deletes the account with the password, then signs the device out', async () => {
+      await signIn();
+      const deleting = repo.deleteAccount('secret123');
+      await flushMicrotasks();
+      const req = http.expectOne(`${API}/account/delete`);
+      expect(req.request.headers.get('Authorization')).toBe('Bearer access-1');
+      expect(req.request.body).toEqual({ password: 'secret123' });
+      req.flush(null, { status: 204, statusText: 'No Content' });
+      await deleting;
+      expect(repo.user()).toBeNull();
+      expect(storage.value).toBeNull();
+      // Nothing left to revoke: no logout call.
+      http.expectNone(`${API}/auth/logout`);
+    });
+
+    it('keeps the session when the password is wrong', async () => {
+      await signIn();
+      const deleting = repo.deleteAccount('wrong');
+      await flushMicrotasks();
+      http
+        .expectOne(`${API}/account/delete`)
+        .flush({ code: 'invalid_credentials' }, { status: 401, statusText: 'Unauthorized' });
+      await expect(deleting).rejects.toMatchObject({ code: 'invalid-credentials' });
+      expect(repo.user()?.uid).toBe('u1');
+      expect(storage.value?.refreshToken).toBe('refresh-1');
+    });
+
+    it('needs an unlocked parent area', async () => {
+      await signIn(true);
+      await expect(repo.deleteAccount('secret123')).rejects.toMatchObject({ code: 'session-expired' });
+      http.expectNone(`${API}/account/delete`);
+      expect(repo.user()?.uid).toBe('u1');
+    });
+
+    it('locks the parent area when the server says it is locked', async () => {
+      await signIn();
+      const deleting = repo.deleteAccount('secret123');
+      await flushMicrotasks();
+      http
+        .expectOne(`${API}/account/delete`)
+        .flush({ code: 'parent_locked' }, { status: 401, statusText: 'Unauthorized' });
+      await expect(deleting).rejects.toMatchObject({ code: 'session-expired' });
+      expect(repo.parentLocked()).toBe(true);
+      expect(repo.user()?.uid).toBe('u1');
+    });
+  });
+
+  describe('password recovery', () => {
+    it('asks for a code (no session needed)', async () => {
+      const pending = repo.requestPasswordReset(' a@b.co ');
+      const req = http.expectOne(`${API}/auth/password/forgot`);
+      expect(req.request.body).toEqual({ email: 'a@b.co' });
+      expect(req.request.headers.has('Authorization')).toBe(false);
+      req.flush({}, { status: 202, statusText: 'Accepted' });
+      await pending;
+    });
+
+    it('sets the new password with the code', async () => {
+      const pending = repo.resetPassword({ email: 'a@b.co ', code: '12345678', newPassword: 'new password 1' });
+      const req = http.expectOne(`${API}/auth/password/reset`);
+      expect(req.request.body).toEqual({ email: 'a@b.co', code: '12345678', newPassword: 'new password 1' });
+      req.flush(null, { status: 204, statusText: 'No Content' });
+      await pending;
+    });
+
+    it.each([
+      [400, { code: 'invalid_reset_code' }, 'invalid-reset-code'],
+      [400, { message: ['code must match'] }, 'invalid-input'],
+      [503, { code: 'email_unavailable' }, 'email-unavailable'],
+      [429, {}, 'too-many-requests'],
+    ])('maps HTTP %s %j to %s', async (status, body, code) => {
+      const pending = repo.resetPassword({ email: 'a@b.co', code: '12345678', newPassword: 'new password 1' });
+      http.expectOne(`${API}/auth/password/reset`).flush(body, { status, statusText: 'Error' });
+      await expect(pending).rejects.toMatchObject({ code });
+    });
+
+    it('reports when email can not be sent', async () => {
+      const pending = repo.requestPasswordReset('a@b.co');
+      http
+        .expectOne(`${API}/auth/password/forgot`)
+        .flush({ code: 'email_unavailable' }, { status: 503, statusText: 'Service Unavailable' });
+      await expect(pending).rejects.toMatchObject({ code: 'email-unavailable' });
+    });
+  });
+
   it('reports the wait time when throttled', async () => {
     const pending = repo.login({ email: 'a@b.co', password: 'x' });
     http

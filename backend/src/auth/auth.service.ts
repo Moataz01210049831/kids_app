@@ -104,18 +104,27 @@ export class AuthService {
    * After 5 failures the account is throttled progressively (30 s, 1 min, 2 min ... 15 min).
    */
   async login(input: LoginDto, clientAddress = 'unknown'): Promise<AuthResponseDto> {
-    const user = await this.users.findForLogin(input.email);
-    if (!user) {
-      await this.hasher.verifyDummy(input.password);
-      throw invalidCredentials();
-    }
-    await this.checkPassword(user, input.password);
+    const user = await this.authenticate(input.email, input.password);
     // Accounts from before the closed beta (or created while codes were off) redeem a code once.
     if (this.invites.required && !user.betaAccessAt) {
       await this.invites.redeem(input.inviteCode, clientAddress);
       user.betaAccessAt = await this.users.grantBetaAccess(user._id);
     }
     return this.issue(user);
+  }
+
+  /**
+   * Email + password check without a session (login, and the account deletion web page). Same answer and
+   * about the same time for an unknown email and a wrong password; shares the account's login throttle.
+   */
+  async authenticate(email: string, password: string): Promise<UserDocument> {
+    const user = await this.users.findForLogin(email);
+    if (!user) {
+      await this.hasher.verifyDummy(password);
+      throw invalidCredentials();
+    }
+    await this.checkPassword(user, password);
+    return user;
   }
 
   /**

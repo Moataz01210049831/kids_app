@@ -1,0 +1,72 @@
+<ion-content [fullscreen]="true" class="parent-content">
+  <div class="page">
+    <app-page-header title="حذف الحساب" [backHref]="settingsRoute" />
+
+    <form class="content" novalidate (submit)="submit($event)">
+      <section class="panel" aria-labelledby="delete-what">
+        <h2 id="delete-what" class="panel__title">سيُحذف نهائيًا وفورًا</h2>
+        <ul class="list">
+          @for (item of deleted; track item) {
+          <li><ion-icon name="trash-outline" aria-hidden="true" /><span>{{ item }}</span></li>
+          }
+        </ul>
+        <p class="note">
+          <span>لا يمكن التراجع عن الحذف. تُمسح النسخ الاحتياطية تلقائيًا خلال 30 يومًا.</span>
+          <a [routerLink]="deletionDoc">سياسة الخصوصية: الاحتفاظ والحذف</a>
+        </p>
+      </section>
+
+      <section class="panel">
+        <p class="account">
+          <span>الحساب:</span>
+          <bdi dir="ltr">{{ email() }}</bdi>
+        </p>
+        <div>
+          <mat-form-field
+            appearance="outline"
+            class="app-field"
+            subscriptSizing="dynamic"
+            [class.app-field--invalid]="!!passwordMessage()"
+          >
+            <ion-icon matPrefix name="lock-closed-outline" aria-hidden="true" />
+            <input
+              matInput
+              [type]="showPassword() ? 'text' : 'password'"
+              [value]="password()"
+              (input)="setPassword($event)"
+              placeholder="كلمة مرور الحساب"
+              aria-label="كلمة مرور الحساب"
+              autocomplete="current-password"
+            />
+            <button
+              matSuffix
+              type="button"
+              class="app-field__icon-btn"
+              [attr.aria-label]="showPassword() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
+              [attr.aria-pressed]="showPassword()"
+              (click)="showPassword.set(!showPassword())"
+            >
+              <ion-icon [name]="showPassword() ? 'eye-outline' : 'eye-off-outline'" aria-hidden="true" />
+            </button>
+          </mat-form-field>
+          @if (passwordMessage(); as message) {
+          <p class="field-error" role="alert">{{ message }}</p>
+          }
+        </div>
+
+        <mat-checkbox [checked]="confirmed()" (change)="confirmed.set($event.checked)">
+          أفهم أن الحساب وكل إبداعات أطفالي ستُحذف نهائيًا
+        </mat-checkbox>
+        @if (confirmMessage(); as message) {
+        <p class="field-error" role="alert">{{ message }}</p>
+        } @if (error(); as message) {
+        <p class="field-error" role="alert">{{ message }}</p>
+        }
+
+        <app-button type="submit" variant="danger-outline" size="lg" icon="trash-outline" [loading]="busy()">
+          حذف الحساب نهائيًا
+        </app-button>
+      </section>
+    </form>
+  </div>
+</ion-content>

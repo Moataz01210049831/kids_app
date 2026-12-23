@@ -29,7 +29,7 @@
           <a class="legal__item" [routerLink]="doc.link">
             <ion-icon name="document-text-outline" aria-hidden="true" />
             <span>{{ doc.title }}</span>
-            <ion-icon class="legal__chevron" name="chevron-back" aria-hidden="true" />
+            <ion-icon class="legal__chevron" name="chevron-back" [flipRtl]="false" aria-hidden="true" />
           </a>
           }
         </nav>
@@ -37,6 +37,10 @@
 
       <app-button variant="outline" icon="happy-outline" (pressed)="parentMode.exit()">العودة إلى وضع الطفل</app-button>
       <app-button variant="danger-outline" icon="log-out-outline" (pressed)="signOut()">تسجيل الخروج</app-button>
+      <a class="delete-link" [routerLink]="deleteAccountRoute">
+        <ion-icon name="trash-outline" aria-hidden="true" />
+        <span>حذف الحساب وكل بياناته</span>
+      </a>
     </div>
   </div>
 </ion-content>

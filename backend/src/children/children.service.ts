@@ -275,6 +275,12 @@ export class ChildrenService implements OnModuleInit {
     }
   }
 
+  /** Every child profile of the parent (any status), for account deletion. */
+  async idsForParent(parentId: Id): Promise<string[]> {
+    const rows = await this.children.find({ parentId }, { _id: 1 }).lean<{ _id: Types.ObjectId }[]>().exec();
+    return rows.map((row) => row._id.toHexString());
+  }
+
   onChildRemoved(hook: (parentId: string, childId: string) => Promise<void>): void {
     this.removalHooks.push(hook);
   }

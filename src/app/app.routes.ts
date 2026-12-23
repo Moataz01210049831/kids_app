@@ -24,6 +24,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/auth/login/login.page').then((m) => m.LoginPage),
   },
   {
+    path: 'forgot-password',
+    title: 'نسيت كلمة المرور',
+    canActivate: [guestOnlyGuard],
+    loadComponent: () => import('./pages/auth/forgot-password/forgot-password.page').then((m) => m.ForgotPasswordPage),
+  },
+  {
     // Legal documents: public (also before signing in), work offline.
     path: 'legal',
     title: 'الشروط والسياسات',
@@ -131,8 +137,13 @@ export const routes: Routes = [
         title: 'الإعدادات',
         loadComponent: () => import('./pages/parent/settings/parent-settings.page').then((m) => m.ParentSettingsPage),
       },
+      {
+        path: 'delete-account',
+        title: 'حذف الحساب',
+        loadComponent: () =>
+          import('./pages/parent/delete-account/delete-account.page').then((m) => m.DeleteAccountPage),
+      },
     ],
   },
-  // 'forgot-password' comes with the password-reset API.
   { path: '**', redirectTo: '' },
 ];

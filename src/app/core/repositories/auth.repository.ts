@@ -35,6 +35,13 @@ export interface AcceptTermsInput {
   birthYear?: number;
 }
 
+export interface ResetPasswordInput {
+  email: string;
+  /** The 8-digit code from the email (Arabic digits and spaces are accepted). */
+  code: string;
+  newPassword: string;
+}
+
 export interface AuthLoginInput {
   email: string;
   password: string;
@@ -60,6 +67,10 @@ export type AuthErrorCode =
   | 'adult-required'
   /** The app showed an older version of the legal documents. */
   | 'terms-outdated'
+  /** The password reset code is wrong, expired, used up or replaced by a newer one. */
+  | 'invalid-reset-code'
+  /** The server can not send email right now (password recovery is unavailable). */
+  | 'email-unavailable'
   | 'network'
   | 'unknown';
 
@@ -78,7 +89,6 @@ export class AuthError extends Error {
 /**
  * Parent account authentication. Children never have their own credentials.
  * Implemented by RestAuthRepository (NestJS API).
- * Email verification and password reset can be added here later as optional capabilities.
  */
 export interface AuthRepository {
   /** undefined while the saved session is being restored, null when signed out. */
@@ -90,6 +100,15 @@ export interface AuthRepository {
   login(input: AuthLoginInput): Promise<AuthUser>;
   /** Accepts the current legal documents (parent mode, unlocked). Throws AuthError. */
   acceptTerms(input: AcceptTermsInput): Promise<AuthUser>;
+  /**
+   * Deletes the parent account and everything in it, after checking the password (parent mode,
+   * unlocked). The device is signed out when it succeeds. Throws AuthError.
+   */
+  deleteAccount(password: string): Promise<void>;
+  /** Sends a reset code if the email is registered (the answer is the same either way). Throws AuthError. */
+  requestPasswordReset(email: string): Promise<void>;
+  /** Sets a new password with the emailed code; every session of the account ends. Throws AuthError. */
+  resetPassword(input: ResetPasswordInput): Promise<void>;
   /** Ends the session locally right away, then tells the backend. Never throws. */
   logout(): Promise<void>;
 }

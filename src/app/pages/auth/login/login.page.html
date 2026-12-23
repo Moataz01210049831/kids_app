@@ -66,6 +66,7 @@
             </button>
           </mat-form-field>
           <app-field-error [state]="form.password()" />
+          <a class="forgot" [routerLink]="forgotRoute">نسيت كلمة المرور؟</a>
         </div>
 
         @if (needsInvite()) {

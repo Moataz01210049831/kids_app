@@ -35,6 +35,7 @@ export class ParentSettingsPage {
   protected readonly parentMode = inject(ParentModeService);
 
   protected readonly dashboardRoute = APP_ROUTES.parentDashboard;
+  protected readonly deleteAccountRoute = APP_ROUTES.deleteAccount;
   protected readonly safetyRules = SAFETY_RULES;
   protected readonly legalDocs = LEGAL_DOC_IDS.map((id) => ({
     id,

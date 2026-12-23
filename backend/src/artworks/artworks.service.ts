@@ -552,6 +552,16 @@ export class ArtworksService implements OnModuleInit {
     await this.storage.deletePrefix(storagePrefix(parentId, childId));
   }
 
+  /**
+   * Account deletion: anything of the account left after its children were deleted (a removal hook that
+   * failed, or a crash in between), then the account's whole storage folder.
+   */
+  async removeAllForParent(parentId: string): Promise<void> {
+    const childIds = await this.artworks.distinct('childId', { parentId: new Types.ObjectId(parentId) }).exec();
+    for (const childId of childIds) await this.removeAllForChild(parentId, String(childId));
+    await this.storage.deletePrefix(storagePrefix(parentId));
+  }
+
   /** For the sweeper: does a record exist for these stored files? */
   async recordExists(location: { parentId: string; childId: string; artworkId: string }): Promise<boolean> {
     return (

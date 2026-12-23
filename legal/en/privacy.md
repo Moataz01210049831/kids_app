@@ -18,6 +18,7 @@ The app is run by an independent developer.
 
 - Name and email address.
 - Password: never stored as typed, only as a one-way hash it cannot be recovered from.
+- A password reset code, when you ask for one: we store only a hash of it. It is valid for 30 minutes and deleted as soon as it is used or expires.
 - When you accepted this policy and the Terms of Use, and your confirmation that you are an adult. We ask for your birth year only to check this, and **we do not store it**.
 
 **Child profile:**
@@ -50,6 +51,7 @@ The app is run by an independent developer.
 - To enforce parent approval before any artwork is published.
 - For child safety and moderation: reviewing reports and removing content that breaks the rules.
 - To protect accounts and the service from abuse.
+- We use the email address only to sign in and to send messages the account needs: password reset codes, a notice when the password changes, and the confirmation that the account was deleted. We send no marketing emails.
 
 We never use children's data for advertising, marketing or profiling, and we never sell any data.
 
@@ -64,7 +66,7 @@ We never use children's data for advertising, marketing or profiling, and we nev
 
 ## Sharing with others
 
-We do not share your or your child's data with third parties for their own purposes. We use two infrastructure providers that process data only on our behalf to run the service: our server and file hosting provider, and our database provider (MongoDB Atlas). We may disclose data when required by law, or to report content that puts a child at risk to the competent authorities.
+We do not share your or your child's data with third parties for their own purposes. We use two infrastructure providers that process data only on our behalf to run the service: our server, file and email hosting provider, and our database provider (MongoDB Atlas). We may disclose data when required by law, or to report content that puts a child at risk to the competent authorities.
 
 ## Security
 
@@ -79,8 +81,13 @@ No system is perfectly secure, but we take reasonable measures to protect data a
 
 - We keep data while the account exists.
 - The parent can delete any artwork or child profile at any time from the parent area; the artwork, its pictures, encouragements and reports are deleted from the server immediately.
-- You can delete the whole account with all child profiles and their data in the app (Settings → Delete account), or on our account deletion web page without the app.
-- Copies may remain in encrypted backups for up to 30 days before they are deleted.
+- You can delete the whole account at any time in two ways, both with the account password:
+  - In the app: parent area → Settings → Delete account.
+  - On the account deletion web page, without the app, with your email and password. If you forgot the password, set a new one on the password recovery page first, then delete the account.
+- Deletion is immediate and covers: the account, every child profile, all artwork and its pictures, the encouragements, reports and hides linked to them, and the sign-in on every device. The child's published artwork disappears from Explore right away, and encouragement counts on other children's artwork are updated.
+- If deletion is interrupted for any reason (such as a server failure), the account can no longer be signed in to, and the deletion is completed automatically.
+- We send a confirmation to the account's email after deletion. The same email can be used to create a new account afterwards.
+- Copies may remain in backups for up to 30 days before they are deleted. Our hosting provider may also keep its own backups for a limited time under its policy.
 - Technical logs are deleted regularly.
 
 ## Your rights

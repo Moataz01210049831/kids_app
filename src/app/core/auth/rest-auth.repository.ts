@@ -12,6 +12,7 @@ import type {
   AuthRegisterInput,
   AuthRepository,
   AuthUser,
+  ResetPasswordInput,
 } from '../repositories/auth.repository';
 import type { DeviceSession, SessionMode } from '../repositories/device-session';
 
@@ -64,6 +65,7 @@ export function toAuthError(error: unknown): AuthError {
       return new AuthError('network');
     case 400:
       if (body.code === 'terms_outdated') return new AuthError('terms-outdated');
+      if (body.code === 'invalid_reset_code') return new AuthError('invalid-reset-code');
       return new AuthError(body.code === 'invalid_invite_code' ? 'invalid-invite-code' : 'invalid-input');
     case 403:
       if (body.code === 'adult_required') return new AuthError('adult-required');
@@ -82,6 +84,8 @@ export function toAuthError(error: unknown): AuthError {
       const retry = body.retryAfterSeconds ?? (Number.isFinite(header) && header > 0 ? header : undefined);
       return new AuthError('too-many-requests', retry);
     }
+    case 503:
+      return new AuthError(body.code === 'email_unavailable' ? 'email-unavailable' : 'network');
     default:
       return new AuthError(error.status >= 500 ? 'network' : 'unknown');
   }
@@ -190,6 +194,40 @@ export class RestAuthRepository implements AuthRepository, AccessTokenSource, De
       if (error instanceof HttpErrorResponse && error.status === 401 && errorCode(error) === 'parent_locked') {
         this.markParentLocked();
       }
+      throw toAuthError(error);
+    }
+  }
+
+  async deleteAccount(password: string): Promise<void> {
+    if (this.mode() !== 'parent' || this.parentLocked()) throw new AuthError('session-expired');
+    try {
+      const token = await this.getAccessToken();
+      if (!token) throw new AuthError('session-expired');
+      await firstValueFrom(this.http.post(`${this.api}/account/delete`, { password }, { headers: bearer(token) }));
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 401 && errorCode(error) === 'parent_locked') {
+        this.markParentLocked();
+        throw new AuthError('session-expired');
+      }
+      throw toAuthError(error);
+    }
+    // The account no longer exists: nothing to revoke on the server.
+    await this.endSession();
+  }
+
+  async requestPasswordReset(email: string): Promise<void> {
+    try {
+      await firstValueFrom(this.http.post(`${this.api}/auth/password/forgot`, { email: email.trim() }));
+    } catch (error) {
+      throw toAuthError(error);
+    }
+  }
+
+  async resetPassword(input: ResetPasswordInput): Promise<void> {
+    const body = { email: input.email.trim(), code: input.code, newPassword: input.newPassword };
+    try {
+      await firstValueFrom(this.http.post(`${this.api}/auth/password/reset`, body));
+    } catch (error) {
       throw toAuthError(error);
     }
   }

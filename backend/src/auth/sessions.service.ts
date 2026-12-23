@@ -266,6 +266,11 @@ export class SessionsService implements OnModuleInit {
     return result.modifiedCount;
   }
 
+  /** Account deletion: the session records go too (they were revoked first). */
+  async deleteAllForUser(userId: Types.ObjectId | string): Promise<number> {
+    return (await this.sessions.deleteMany({ userId }).exec()).deletedCount;
+  }
+
   /** Every device currently in child mode for this child (it was deactivated or deleted). */
   async revokeForChild(childId: Types.ObjectId | string, reason: 'child_deactivated' | 'child_deleted') {
     const result = await this.sessions

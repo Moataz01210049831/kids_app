@@ -10,6 +10,7 @@ import type {
   AuthRegisterInput,
   AuthRepository,
   AuthUser,
+  ResetPasswordInput,
 } from '../repositories/auth.repository';
 import { CHILDREN_REPOSITORY, ChildrenError, type ChildrenRepository } from '../repositories/children.repository';
 import { DEVICE_SESSION, type DeviceSession, type SessionMode } from '../repositories/device-session';
@@ -141,6 +142,33 @@ export class MockAuthRepository implements AuthRepository, DeviceSession {
     if (account) account.user = user;
     this.state.set({ ...s, user });
     return user;
+  }
+
+  async deleteAccount(password: string): Promise<void> {
+    const s = this.require('parent');
+    if (s.locked) throw new AuthError('session-expired');
+    this.checkPassword(s.user, password);
+    this.accounts.delete(s.user.email ?? '');
+    for (const child of await this.childrenRepo.list()) await this.childrenRepo.remove(child.id);
+    this.state.set(null);
+  }
+
+  /** Codes "sent" by email, per address (test helper). */
+  readonly sentCodes = new Map<string, string>();
+
+  async requestPasswordReset(email: string): Promise<void> {
+    const key = email.trim().toLowerCase();
+    if (this.accounts.has(key)) this.sentCodes.set(key, '12345678');
+  }
+
+  async resetPassword(input: ResetPasswordInput): Promise<void> {
+    const key = input.email.trim().toLowerCase();
+    const code = input.code.replace(/[\s-]/g, '').replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+    const account = this.accounts.get(key);
+    if (!account || this.sentCodes.get(key) !== code) throw new AuthError('invalid-reset-code');
+    this.sentCodes.delete(key);
+    account.password = input.newPassword;
+    if (this.state()?.user.email === key) this.state.set(null);
   }
 
   /** Test helper: an account from before the legal documents existed. */

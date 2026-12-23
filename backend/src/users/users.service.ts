@@ -54,7 +54,7 @@ export class UsersService implements OnModuleInit {
   /** Includes the password hash and throttling fields; for the login flow only. */
   findForLogin(email: string): Promise<UserDocument | null> {
     return this.users
-      .findOne({ email: normalizeEmail(email) })
+      .findOne({ email: normalizeEmail(email), deletionRequestedAt: null })
       .select('+passwordHash +failedLoginCount +lastFailedLoginAt +loginLockedUntil')
       .exec();
   }
@@ -191,6 +191,32 @@ export class UsersService implements OnModuleInit {
     const set: Record<string, unknown> = { termsVersion, termsAcceptedAt: now };
     if (adultConfirmed) set['adultConfirmedAt'] = now;
     return this.users.findByIdAndUpdate(id, { $set: set }, { returnDocument: 'after' }).exec();
+  }
+
+  /** An account that can sign in (not being deleted), by email. */
+  findActiveByEmail(email: string): Promise<UserDocument | null> {
+    return this.users.findOne({ email: normalizeEmail(email), deletionRequestedAt: null }).exec();
+  }
+
+  /** First step of account deletion: the account stops working at once (kept until the cleanup is done). */
+  async markDeletionRequested(id: Types.ObjectId | string): Promise<void> {
+    await this.users
+      .updateOne({ _id: id, deletionRequestedAt: null }, { $set: { deletionRequestedAt: new Date() } })
+      .exec();
+  }
+
+  /** Deletions that were started but not finished (crash, restart) and started before `before`. */
+  async pendingDeletionIds(before: Date): Promise<Types.ObjectId[]> {
+    const rows = await this.users
+      .find({ deletionRequestedAt: { $ne: null, $lte: before } }, { _id: 1 })
+      .lean<{ _id: Types.ObjectId }[]>()
+      .exec();
+    return rows.map((row) => row._id);
+  }
+
+  /** Last step of account deletion. */
+  async deleteAccountRecord(id: Types.ObjectId | string): Promise<void> {
+    await this.users.deleteOne({ _id: id }).exec();
   }
 
   async resetFailedLogins(id: Types.ObjectId): Promise<void> {

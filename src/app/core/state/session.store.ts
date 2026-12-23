@@ -2,7 +2,12 @@ import { Injectable, computed, inject } from '@angular/core';
 
 import type { ParentAccount } from '../models';
 import { AUTH_REPOSITORY } from '../repositories/auth.repository';
-import type { AcceptTermsInput, AuthLoginInput, AuthRegisterInput } from '../repositories/auth.repository';
+import type {
+  AcceptTermsInput,
+  AuthLoginInput,
+  AuthRegisterInput,
+  ResetPasswordInput,
+} from '../repositories/auth.repository';
 import { DEVICE_SESSION } from '../repositories/device-session';
 
 import { removeObsoleteLocalData } from './legacy-local-data';
@@ -64,6 +69,21 @@ export class SessionStore {
   /** Throws AuthError (e.g. adult-required, terms-outdated, session-expired when the parent area is locked). */
   async acceptTerms(input: AcceptTermsInput): Promise<void> {
     await this.auth.acceptTerms(input);
+  }
+
+  /** Deletes the account and everything in it (password checked by the server); signs the device out. */
+  deleteAccount(password: string): Promise<void> {
+    return this.auth.deleteAccount(password);
+  }
+
+  /** Emails a reset code when the address is registered (same answer either way). Throws AuthError. */
+  requestPasswordReset(email: string): Promise<void> {
+    return this.auth.requestPasswordReset(email);
+  }
+
+  /** Throws AuthError (invalid-reset-code, too-many-requests, network...). */
+  resetPassword(input: ResetPasswordInput): Promise<void> {
+    return this.auth.resetPassword(input);
   }
 
   /** Signs this device out completely (either mode, no password) and revokes the session on the server. */

@@ -40,6 +40,13 @@ export class User {
   @Prop({ type: Date, default: null })
   adultConfirmedAt: Date | null;
 
+  /**
+   * Account deletion started: the account can no longer sign in, and the deletion finishes even after a
+   * crash (startup and npm run artworks:reconcile complete it). The record itself is then deleted.
+   */
+  @Prop({ type: Date, default: null })
+  deletionRequestedAt: Date | null;
+
   // Progressive login throttling (see UsersService.recordFailedLogin).
   @Prop({ default: 0, select: false })
   failedLoginCount: number;

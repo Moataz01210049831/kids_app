@@ -65,6 +65,7 @@ import {
   starOutline,
   swapHorizontal,
   timeOutline,
+  trashOutline,
   trophyOutline,
 } from 'ionicons/icons';
 
@@ -136,6 +137,7 @@ export function registerAppIcons(): void {
     starOutline,
     swapHorizontal,
     timeOutline,
+    trashOutline,
     trophyOutline,
   });
 }

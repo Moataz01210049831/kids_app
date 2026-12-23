@@ -23,5 +23,6 @@ import { SessionsModule } from './sessions.module';
     InviteCodesService,
     { provide: APP_GUARD, useClass: AccessGuard },
   ],
+  exports: [AuthService, PasswordHasher],
 })
 export class AuthModule {}
