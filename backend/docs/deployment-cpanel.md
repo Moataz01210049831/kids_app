@@ -543,10 +543,10 @@ No manual step. At the first start of the new version:
 
 ### Email (cPanel mailbox, free with the hosting)
 
-1. cPanel → **Email Accounts** → *Create*: the sending mailbox (e.g. `support@` on your domain), with a
+1. cPanel → **Email Accounts** → *Create*: the sending mailbox `mailbox@moatazhelwa.com`, with a
    long random password. Nobody needs to read it; incoming mail can be ignored.
 2. Same page → *Connect Devices* on that mailbox: note the **outgoing server** (usually
-   `mail.<domain>`, port **465**, SSL/TLS). Use the host name shown there: its TLS certificate must match.
+   `moatazhelwa.com` (or `mail.moatazhelwa.com`), port **465**, SSL/TLS).
 3. cPanel → **Email Deliverability** → the domain must show **SPF** and **DKIM** as *Valid*. If not,
    press *Repair* (records on Namecheap DNS) or add the records it shows. Without them, Gmail and others
    put the codes in spam or refuse them.
@@ -554,13 +554,15 @@ No manual step. At the first start of the new version:
 
 | Variable | Value |
 |---|---|
-| `SMTP_HOST` | `mail.<domain>` (from step 2) |
+| `SMTP_HOST` | `moatazhelwa.com` |
 | `SMTP_PORT` | `465` |
-| `SMTP_USER` | the full mailbox address |
-| `SMTP_PASSWORD` | the mailbox password |
-| `MAIL_FROM` | `عالم الإبداع <the mailbox address>` |
+| `SMTP_USER` | `mailbox@moatazhelwa.com` |
+| `SMTP_PASSWORD` | the mailbox password (only here, never in files or chat) |
+| `MAIL_FROM` | `عالم الإبداع <mailbox@moatazhelwa.com>` |
 
-`SMTP_SECURE` is not needed for 465. Restart the app. Then test once: open
+`SMTP_SECURE` is not needed for 465 (TLS from the first byte, certificate verified). If sending fails with a
+certificate host name error, use the outgoing server name shown in *Connect Devices* as `SMTP_HOST`.
+Restart the app. Then test once: open
 `/creativity-api/v1/web/password/forgot`, enter your own account's email, check the code arrives (and
 not in spam). Without `SMTP_HOST` the app still starts; password recovery answers 503
 `email_unavailable`, account deletion keeps working.

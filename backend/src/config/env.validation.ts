@@ -249,7 +249,7 @@ export class EnvironmentVariables {
   @MaxLength(256)
   SMTP_PASSWORD?: string;
 
-  /** Sender, e.g. "عالم الإبداع <support@moatazhelwa.com>" (must be the SMTP mailbox or allowed by it). */
+  /** Sender, e.g. "عالم الإبداع <mailbox@moatazhelwa.com>" (must be the SMTP mailbox or allowed by it). */
   @ValidateIf((env: EnvironmentVariables) => !!env.SMTP_HOST)
   @IsString()
   @MaxLength(320)

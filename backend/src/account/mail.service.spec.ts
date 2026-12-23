@@ -28,9 +28,9 @@ describe('MailService', () => {
         NODE_ENV: 'production',
         SMTP_HOST: 'mail.example.com',
         SMTP_PORT: 465,
-        SMTP_USER: 'support@example.com',
+        SMTP_USER: 'mailbox@example.com',
         SMTP_PASSWORD: 'secret',
-        MAIL_FROM: 'App <support@example.com>',
+        MAIL_FROM: 'App <mailbox@example.com>',
       }),
     );
     expect(mail.available).toBe(true);
