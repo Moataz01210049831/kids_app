@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal,
 import { form, FormField, maxLength, required, submit, validate } from '@angular/forms/signals';
 import { MatFormField, MatLabel, MatPrefix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { IonContent, IonIcon, IonSpinner, ToastController } from '@ionic/angular';
 import type { Subscription } from 'rxjs';
 
@@ -48,6 +48,7 @@ interface SavedArtwork {
 @Component({
   selector: 'app-create-artwork',
   imports: [
+    RouterLink,
     IonContent,
     IonIcon,
     IonSpinner,
@@ -68,6 +69,7 @@ interface SavedArtwork {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CreateArtworkPage {
+  protected readonly coloringRoute = APP_ROUTES.coloring;
   private readonly router = inject(Router);
   private readonly store = inject(MyArtworksStore);
   private readonly session = inject(ArtworkSession);

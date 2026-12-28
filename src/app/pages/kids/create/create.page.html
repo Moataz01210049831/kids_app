@@ -26,6 +26,14 @@
         <app-button variant="outline" icon="add" (pressed)="startOver()">إضافة رسمة أخرى</app-button>
       </div>
       } @else {
+      <a class="coloring-link" [routerLink]="coloringRoute">
+        <img src="assets/images/home/coloring.svg" alt="" />
+        <span class="coloring-link__text">
+          <span class="coloring-link__title">لوّن رسمة</span>
+          <span class="coloring-link__sub">اختر رسمة من عالم الألوان</span>
+        </span>
+        <ion-icon name="chevron-back" [flipRtl]="false" aria-hidden="true" />
+      </a>
       <form class="form" novalidate (submit)="onSubmit($event)">
         <!-- Upload -->
         <div

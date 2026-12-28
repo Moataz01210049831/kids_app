@@ -85,6 +85,47 @@
   @include t.sheet;
 }
 
+.coloring-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: t.$space-4;
+  padding: 8px 14px;
+  border: 1.5px solid #f2dcea;
+  border-radius: t.$radius-lg;
+  background: linear-gradient(120deg, #fff0f6 0%, #fff6df 100%);
+  color: t.$color-ink;
+  text-decoration: none;
+  box-shadow: t.$shadow-soft;
+
+  img {
+    flex: none;
+    width: 64px;
+    height: 48px;
+  }
+
+  ion-icon {
+    font-size: 18px;
+  }
+}
+
+.coloring-link__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.coloring-link__title {
+  font-size: 17px;
+  font-weight: t.$font-weight-black;
+}
+
+.coloring-link__sub {
+  color: #5b4a8a;
+  font-size: 13px;
+  font-weight: t.$font-weight-bold;
+}
+
 .form {
   display: flex;
   flex-direction: column;

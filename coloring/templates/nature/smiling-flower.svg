@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" data-id="smiling-flower" data-version="1" data-category="nature" data-difficulty="easy" data-title-ar="الزهرة المبتسمة" data-title-en="Smiling flower">
+  <g id="regions" fill="#ffffff" stroke="#2b2238" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <path id="r-wall" data-suggested="#fff8e1" d="M0,0 L800,0 L800,860 L0,860 Z"/>
+    <path id="r-table" data-suggested="#d7ccc8" d="M0,860 L800,860 L800,1000 L0,1000 Z"/>
+    <path id="r-cloud-left" data-suggested="#e3f2fd" d="M64.5,175 C33,175 36.5,131.6 70.6,133 C70.6,96.6 124.6,92.4 133.6,114.8 C148,91 207.4,99.4 194.8,134.4 C228.4,135.8 227,175 195.5,175 Z"/>
+    <path id="r-cloud-right" data-suggested="#e3f2fd" d="M607.4,262 C578.6,262 581.8,222.3 613.9,223.6 C613.9,190.3 664.9,186.5 673.4,207 C687,185.2 743.1,192.9 731.2,224.9 C762.7,226.2 761.4,262 732.6,262 Z"/>
+    <path id="r-stem" data-suggested="#81c784" d="M380,690 L380,420 L420,420 L420,690 Z"/>
+    <path id="r-leaf-left" data-suggested="#66bb6a" d="M392,610 C332,548 244,546 196,566 C238,630 330,652 392,610 Z"/>
+    <path id="r-leaf-right" data-suggested="#66bb6a" d="M408,610 C468,548,556,546,604,566 C562,630,470,652,408,610 Z"/>
+    <path id="r-pot" data-suggested="#ff8a65" d="M262,700 L538,700 L508,900 L292,900 Z"/>
+    <path id="r-pot-rim" data-suggested="#ff7043" d="M236,656 L564,656 L564,724 L236,724 Z"/>
+    <path id="r-petal-1" data-suggested="#ffd54f" d="M400,248 A76,44 -90 1 0 400,96 A76,44 -90 1 0 400,248 Z"/>
+    <path id="r-petal-2" data-suggested="#ffb74d" d="M436.8,263.2 A76,44 -45 1 0 544.2,155.8 A76,44 -45 1 0 436.8,263.2 Z"/>
+    <path id="r-petal-3" data-suggested="#ffd54f" d="M452,300 A76,44 0 1 0 604,300 A76,44 0 1 0 452,300 Z"/>
+    <path id="r-petal-4" data-suggested="#ffb74d" d="M436.8,336.8 A76,44 45 1 0 544.2,444.2 A76,44 45 1 0 436.8,336.8 Z"/>
+    <path id="r-petal-5" data-suggested="#ffd54f" d="M400,352 A76,44 90 1 0 400,504 A76,44 90 1 0 400,352 Z"/>
+    <path id="r-petal-6" data-suggested="#ffb74d" d="M363.2,336.8 A76,44 135 1 0 255.8,444.2 A76,44 135 1 0 363.2,336.8 Z"/>
+    <path id="r-petal-7" data-suggested="#ffd54f" d="M348,300 A76,44 180 1 0 196,300 A76,44 180 1 0 348,300 Z"/>
+    <path id="r-petal-8" data-suggested="#ffb74d" d="M363.2,263.2 A76,44 225 1 0 255.8,155.8 A76,44 225 1 0 363.2,263.2 Z"/>
+    <path id="r-center" data-suggested="#ffcc80" d="M312,300 A88,88 0 1 0 488,300 A88,88 0 1 0 312,300 Z"/>
+  </g>
+  <g id="highlights" fill="#ffffff" stroke="none">
+  </g>
+  <g id="details" fill="none" stroke="#2b2238" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M350,290 C360,272 380,272 388,290"/>
+    <path d="M450,290 C440,272,420,272,412,290"/>
+    <path d="M354,326 C378,356 422,356 446,326"/>
+  </g>
+</svg>

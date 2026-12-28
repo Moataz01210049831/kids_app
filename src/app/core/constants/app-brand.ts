@@ -23,6 +23,8 @@ export const APP_ROUTES = {
   kidHome: '/kids/home',
   explore: '/kids/explore',
   create: '/kids/create',
+  /** عالم الألوان (template library). */
+  coloring: '/kids/coloring',
   challenges: '/kids/challenges',
   me: '/kids/me',
   // Parent area (PIN protected)

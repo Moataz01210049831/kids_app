@@ -270,6 +270,55 @@
   font-size: 16px;
 }
 
+/* ---------- Coloring World ---------- */
+.coloring {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 96px;
+  margin: 14px t.$page-gutter 0;
+  padding: 10px 14px;
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  border-radius: t.$radius-lg;
+  background: linear-gradient(120deg, #fff0f6 0%, #fff6df 55%, #e9f7ee 100%);
+  box-shadow: t.$shadow-card;
+  color: t.$color-ink;
+  text-decoration: none;
+  transition: transform 0.12s;
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+.coloring__art {
+  flex: none;
+  width: 92px;
+  height: 70px;
+}
+
+.coloring__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.coloring__title {
+  font-size: 20px;
+  font-weight: t.$font-weight-black;
+}
+
+.coloring__sub {
+  color: #5b4a8a;
+  font-size: 14px;
+  font-weight: t.$font-weight-bold;
+}
+
+.coloring__chevron {
+  font-size: 18px;
+}
+
 /* ---------- Weekly challenge ---------- */
 .challenge {
   position: relative;

@@ -152,6 +152,17 @@ export class EnvironmentVariables {
   @Max(25)
   ARTWORK_MAX_UPLOAD_MB = 10;
 
+  // ---------- Coloring World ----------
+
+  /**
+   * Persistent directory for coloring templates (models, previews, original SVGs). Like the artwork
+   * folder: outside the app folder and public_html. Must not overlap ARTWORK_STORAGE_PATH. Required in production.
+   */
+  @ValidateIf((env: EnvironmentVariables) => env.NODE_ENV === NodeEnv.Production || !!env.COLORING_STORAGE_PATH)
+  @IsString()
+  @MinLength(2, { message: 'COLORING_STORAGE_PATH is required in production (absolute path outside the app folder)' })
+  COLORING_STORAGE_PATH?: string;
+
   @Transform(({ value }) => (value === undefined || value === '' ? 300 : Number(value)))
   @IsInt()
   @Min(1)
@@ -285,6 +296,7 @@ const ENV_KEYS: readonly (keyof EnvironmentVariables)[] = [
   'MAX_CHILDREN_PER_PARENT',
   'ARTWORK_STORAGE_PATH',
   'ARTWORK_MAX_UPLOAD_MB',
+  'COLORING_STORAGE_PATH',
   'ARTWORK_MAX_PER_CHILD',
   'ARTWORK_MAX_MB_PER_PARENT',
   'ARTWORK_STORAGE_MAX_MB',

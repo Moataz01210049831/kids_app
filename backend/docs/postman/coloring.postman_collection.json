@@ -1,0 +1,607 @@
+{
+  "info": {
+    "name": "عالم الإبداع — Coloring templates (operator)",
+    "description": "Adding and managing coloring templates without an app build or API redeploy.\n\nVariables: baseUrl (http://localhost:3000/v1 or https://moatazhelwa.com/creativity-api/v1), operatorKey (from `npm run operator:key`; keep it ONLY in a Postman environment/vault as a secret — never in this file or a shared workspace), slug.\n\nFlow: 1) Validate (report) → 2) Validate (preview image) → 3) Create template (hidden) → 4) Version preview → 5) Activate. New version: Add version → (optional) Set current version to roll back. Hide: Deactivate (drafts on devices keep working). There is no delete.\n\nAll operator routes answer 404 without the right key. Errors: 400 svg_<reason> (e.g. svg_element_not_allowed, svg_open_region), 409 slug_taken, 413 payload_too_large.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/v1"
+    },
+    {
+      "key": "operatorKey",
+      "value": "",
+      "type": "secret"
+    },
+    {
+      "key": "slug",
+      "value": "teddy-bear"
+    },
+    {
+      "key": "version",
+      "value": "1"
+    },
+    {
+      "key": "childToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Operator — check",
+      "item": [
+        {
+          "name": "Validate SVG (report, nothing saved)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Operator-Key",
+                "value": "{{operatorKey}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "svg",
+                  "type": "file",
+                  "src": "",
+                  "description": "The template SVG (max 300 KB). Select the file in Postman."
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/operator/coloring/validate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "operator",
+                "coloring",
+                "validate"
+              ]
+            },
+            "description": "Region count, warnings (small regions, difficulty mismatch) and the data-* hints. Nothing is stored."
+          }
+        },
+        {
+          "name": "Validate SVG (preview image)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Operator-Key",
+                "value": "{{operatorKey}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "svg",
+                  "type": "file",
+                  "src": "",
+                  "description": "The template SVG (max 300 KB). Select the file in Postman."
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/operator/coloring/validate?preview=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "operator",
+                "coloring",
+                "validate"
+              ],
+              "query": [
+                {
+                  "key": "preview",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "The colored preview (WebP 400×500) rendered from the validated model."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Operator — manage",
+      "item": [
+        {
+          "name": "Create template (hidden, version 1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Operator-Key",
+                "value": "{{operatorKey}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "svg",
+                  "type": "file",
+                  "src": "",
+                  "description": "The template SVG (max 300 KB). Select the file in Postman."
+                },
+                {
+                  "key": "slug",
+                  "value": "{{slug}}",
+                  "type": "text",
+                  "description": "Stable id (a-z, 0-9, -). Default: data-id of the SVG",
+                  "disabled": true
+                },
+                {
+                  "key": "titleAr",
+                  "value": "",
+                  "type": "text",
+                  "description": "Default: data-title-ar",
+                  "disabled": true
+                },
+                {
+                  "key": "titleEn",
+                  "value": "",
+                  "type": "text",
+                  "description": "Default: data-title-en",
+                  "disabled": true
+                },
+                {
+                  "key": "category",
+                  "value": "animals",
+                  "type": "text",
+                  "description": "animals | space | nature | vehicles | fantasy | underwater (default: data-category)",
+                  "disabled": true
+                },
+                {
+                  "key": "difficulty",
+                  "value": "easy",
+                  "type": "text",
+                  "description": "easy | medium | advanced (default: data-difficulty)",
+                  "disabled": true
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "10",
+                  "type": "text",
+                  "description": "Smaller first in the library (default 0)",
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/operator/coloring/templates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "operator",
+                "coloring",
+                "templates"
+              ]
+            },
+            "description": "Starts hidden (active=false). Enable the fields you want to override."
+          }
+        },
+        {
+          "name": "List templates",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Operator-Key",
+                "value": "{{operatorKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/operator/coloring/templates?active=true&category=animals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "operator",
+                "coloring",
+                "templates"
+              ],
+              "query": [
+                {
+                  "key": "active",
+                  "value": "true",
+                  "disabled": true
+                },
+                {
+                  "key": "category",
+                  "value": "animals",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get template (with versions)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Operator-Key",
+                "value": "{{operatorKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/operator/coloring/templates/{{slug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "operator",
+                "coloring",
+                "templates",
+                "{{slug}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update details",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Operator-Key",
+                "value": "{{operatorKey}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titleAr\": \"الدبدوب اللطيف\",\n  \"titleEn\": \"Cuddly teddy bear\",\n  \"category\": \"animals\",\n  \"difficulty\": \"easy\",\n  \"sortOrder\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/operator/coloring/templates/{{slug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "operator",
+                "coloring",
+                "templates",
+                "{{slug}}"
+              ]
+            },
+            "description": "Any subset of titleAr, titleEn, category, difficulty, sortOrder. The slug never changes."
+          }
+        },
+        {
+          "name": "Add version",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Operator-Key",
+                "value": "{{operatorKey}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "svg",
+                  "type": "file",
+                  "src": "",
+                  "description": "The template SVG (max 300 KB). Select the file in Postman."
+                },
+                {
+                  "key": "makeCurrent",
+                  "value": "true",
+                  "type": "text",
+                  "description": "false = keep showing the current version"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/operator/coloring/templates/{{slug}}/versions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "operator",
+                "coloring",
+                "templates",
+                "{{slug}}",
+                "versions"
+              ]
+            },
+            "description": "Older versions stay available, so drafts made on them keep working."
+          }
+        },
+        {
+          "name": "Set current version (rollback)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Operator-Key",
+                "value": "{{operatorKey}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{version}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/operator/coloring/templates/{{slug}}/current",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "operator",
+                "coloring",
+                "templates",
+                "{{slug}}",
+                "current"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Activate (show in the library)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Operator-Key",
+                "value": "{{operatorKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/operator/coloring/templates/{{slug}}/activate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "operator",
+                "coloring",
+                "templates",
+                "{{slug}}",
+                "activate"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Deactivate (hide; drafts keep working)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Operator-Key",
+                "value": "{{operatorKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/operator/coloring/templates/{{slug}}/deactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "operator",
+                "coloring",
+                "templates",
+                "{{slug}}",
+                "deactivate"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Version preview",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Operator-Key",
+                "value": "{{operatorKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/operator/coloring/templates/{{slug}}/versions/{{version}}/preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "operator",
+                "coloring",
+                "templates",
+                "{{slug}}",
+                "versions",
+                "{{version}}",
+                "preview"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Version model (JSON)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Operator-Key",
+                "value": "{{operatorKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/operator/coloring/templates/{{slug}}/versions/{{version}}/model",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "operator",
+                "coloring",
+                "templates",
+                "{{slug}}",
+                "versions",
+                "{{version}}",
+                "model"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "App view (child or parent token)",
+      "item": [
+        {
+          "name": "Library",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{childToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/coloring/templates?category=animals&difficulty=easy&limit=24&cursor=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coloring",
+                "templates"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "animals",
+                  "disabled": true
+                },
+                {
+                  "key": "difficulty",
+                  "value": "easy",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "24",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Model",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{childToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/coloring/templates/{{slug}}/versions/{{version}}/model",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coloring",
+                "templates",
+                "{{slug}}",
+                "versions",
+                "{{version}}",
+                "model"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Preview",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{childToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/coloring/templates/{{slug}}/versions/{{version}}/preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coloring",
+                "templates",
+                "{{slug}}",
+                "versions",
+                "{{version}}",
+                "preview"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

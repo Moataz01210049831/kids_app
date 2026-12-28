@@ -52,6 +52,7 @@ cPanel → **Setup Node.js App** → **Create Application**:
 | `SWAGGER_ENABLED` | `false` (or `true` with the two variables below) |
 | `SWAGGER_USER` / `SWAGGER_PASSWORD` | only when Swagger is enabled; password ≥ 12 characters |
 | `ARTWORK_STORAGE_PATH` | `/home/<user>/creativity-data/artworks` (required, see Artworks) |
+| `COLORING_STORAGE_PATH` | `/home/<user>/creativity-data/coloring` (required, see Coloring World) |
 | `INVITE_CODE_HASHES` | hashes of the invitation codes (required for the closed beta, see Phase 5) |
 | `OPERATOR_KEY_HASH` | sha256 of the operator key (see Phase 5); unset = operator endpoints off |
 
@@ -579,6 +580,108 @@ not in spam). Without `SMTP_HOST` the app still starts; password recovery answer
 3. Set the email variables, restart, run the email test above.
 4. The legal documents are now version `2026-12-23`: existing accounts accept them once in the app.
    Upload the regenerated `legal/site` files if you publish them.
+
+## Coloring World: template library
+
+Coloring templates are the operator's content, kept on the server: metadata in MongoDB
+(`coloring_templates`, `coloring_template_versions`), files in their own folder. Adding a template needs
+**no app build and no API redeploy**: validate → upload (hidden) → look at the preview → activate, from
+Postman (`docs/postman/coloring.postman_collection.json`) or `npm run coloring:upload`. Authoring rules,
+the file format and the commands are in [coloring-templates.md](coloring-templates.md).
+
+### Storage
+
+```
+/home/<user>/creativity-data/
+├── artworks/                         ← ARTWORK_STORAGE_PATH (unchanged)
+└── coloring/                         ← COLORING_STORAGE_PATH
+    ├── .tmp/
+    └── {templateId}/{version}/
+        ├── model.json                ← what the app downloads (normalized regions)
+        ├── preview.webp              ← 400×500, rendered from model.json (may be missing, see below)
+        └── source.svg                ← the uploaded file, for review only: never served
+```
+
+- Create once: `mkdir -p ~/creativity-data/coloring`, then set `COLORING_STORAGE_PATH` in **Setup Node.js App**.
+  **Required in production**: the app refuses to start without it, inside `public_html`, inside the app
+  folder, or overlapping `ARTWORK_STORAGE_PATH` (the artwork sweeper would remove template folders).
+- Versions are never deleted (drafts on devices refer to `slug@version`). Hiding a template
+  (`/deactivate`) removes it from the library only.
+- **Previews:** rendered with sharp from the validated model. If the hosting's sharp build has no SVG support,
+  `hasPreview` is `false` and the app draws the card from the model itself. Check once after deploying:
+  `POST /operator/coloring/validate?preview=true` must return an image.
+- **Backups:** include `~/creativity-data/coloring` with the artwork folder, and the two collections with the
+  database. The repository also keeps every template source under `coloring/templates/`.
+
+### Endpoints (under `/creativity-api/v1`)
+
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| GET | `/coloring/templates?category=&difficulty=&cursor=&limit=` | child or parent token | visible templates, current version; `ETag`, `Cache-Control: private, no-cache` |
+| GET | `/coloring/templates/:slug/versions/:version/model` | child or parent token | JSON, `private, max-age=31536000, immutable`; also for hidden templates and older versions |
+| GET | `/coloring/templates/:slug/versions/:version/preview` | child or parent token | WebP, immutable |
+| POST | `/operator/coloring/validate[?preview=true]` | `X-Operator-Key` | multipart `svg`; report or preview image; nothing saved |
+| POST | `/operator/coloring/templates` | `X-Operator-Key` | multipart `svg` + optional `slug`, `titleAr`, `titleEn`, `category`, `difficulty`, `sortOrder` (defaults: the SVG's data-*); starts **hidden** |
+| GET | `/operator/coloring/templates[?active=&category=]` · `/templates/:slug` | `X-Operator-Key` | all templates · one with its versions and warnings |
+| PATCH | `/operator/coloring/templates/:slug` | `X-Operator-Key` | titles, category, difficulty, sortOrder |
+| POST | `/operator/coloring/templates/:slug/versions` | `X-Operator-Key` | multipart `svg` + `makeCurrent` (default true) |
+| POST | `/operator/coloring/templates/:slug/current` | `X-Operator-Key` | `{"version": n}`: rollback |
+| POST | `/operator/coloring/templates/:slug/activate` · `/deactivate` | `X-Operator-Key` | show / hide |
+| GET | `/operator/coloring/templates/:slug/versions/:v/preview` · `/model` | `X-Operator-Key` | review |
+
+Every uploaded SVG is checked by a strict allowlist (elements, attributes, structure, closed regions, limits:
+300 KB, 150 regions, 20,000 path commands) and refused with `400 svg_<reason>` otherwise. No new dependency.
+**Rotate the operator key (`npm run operator:key`) before using these routes in production.**
+
+### Deploying Coloring World (C1)
+
+**What changes:** only the API build (`dist/`). No new dependency (`package-lock.json` unchanged; `sharp` and
+`multer` were already used for artworks). No migration: two new collections, created empty with their indexes at
+startup (explicitly, because `autoIndex` is off in production). Existing collections, artworks, accounts and older
+apps are untouched; older apps never call the new routes.
+
+**New variable:** `COLORING_STORAGE_PATH` only (absolute, outside `public_html`, outside the app folder, not inside
+`ARTWORK_STORAGE_PATH`). The app creates the folder and its `.tmp` itself. `OPERATOR_KEY_HASH` is replaced
+(rotation below), not added.
+
+1. **Back up** files and database (*Backups and restore*). Keep the previous release zip for rollback.
+2. On your computer: `npm ci && npm run test:all && npm run package` → `release/creativity-api.zip`.
+3. **Rotate the operator key** (the old one was exposed):
+   1. On your computer: `npm run operator:key`. Save the key in your password manager only.
+   2. cPanel → Setup Node.js App → replace `OPERATOR_KEY_HASH` with the printed sha256 (it is applied at the restart
+      in step 5; the old key stops working then, for every operator route, reports included).
+   3. Postman: set `operatorKey` as the **current value** (leave the initial value empty, so it is never synced or
+      exported) in both `coloring` and `phase5` collections.
+4. Upload the zip to the app root, extract over the old files (`dist/` replaced), delete the zip.
+5. **Restart** (no "Run NPM Install" needed: dependencies did not change).
+6. Verify (below), then add the templates: `npm run coloring:upload -- <file.svg> --sort 10` with
+   `OPERATOR_API_URL` and `OPERATOR_KEY` in the environment only, look at the preview, then `--activate`
+   (or Postman: validate → create → preview → activate).
+
+**Verify after the restart:**
+
+| Check | Expected |
+|---|---|
+| `stderr.log` | no "COLORING_STORAGE_PATH must…" and no "Coloring storage folder is not writable" |
+| `GET /health/ready` | `200 {"database":"up","storage":"up"}` |
+| `GET /coloring/templates` without a token | `401` |
+| `GET /operator/coloring/templates` with the **old** key | `404` |
+| same with the new key | `200 {"items":[]}` before any upload |
+| `POST /operator/coloring/validate?preview=true` with a template | `200 image/webp` (else sharp has no SVG input here: templates still work, `hasPreview:false`) |
+| "Validate SVG" with a file containing `<script>` | `400 svg_…`, nothing in `~/creativity-data/coloring` |
+| upload + activate one template, then `GET /coloring/templates` with a child token | the template listed |
+| `~/creativity-data/coloring/{id}/1/` | `model.json`, `preview.webp`, `source.svg` |
+| existing app: sign in, artworks, Explore | unchanged |
+
+**Rollback:**
+
+1. Setup Node.js App → **Stop**; extract the previous release zip over the app (`dist/` replaced); **Start**.
+2. The previous build ignores `coloring_templates`, `coloring_template_versions`, the coloring folder and the
+   `COLORING_STORAGE_PATH` variable: nothing to delete, no data to restore. Keep them for the next attempt (rolling
+   forward = redeploy; uploaded templates are still there).
+3. Keep the new operator key (the previous build reads the same `OPERATOR_KEY_HASH`). Never go back to the exposed one.
+4. To remove C1 completely (optional, only if abandoned): drop the two collections and delete
+   `~/creativity-data/coloring`. No other data refers to them.
 
 ## HTTPS
 

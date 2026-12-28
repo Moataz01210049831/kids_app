@@ -5,9 +5,10 @@ import { MatInput } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 import { IonContent, IonIcon, NavController, ToastController } from '@ionic/angular';
 
+import { ColoringDraftsStore } from '../../../coloring/state/coloring-drafts.store';
 import { authErrorMessage } from '../../../core/auth/auth-error-messages';
 import { APP_ROUTES, legalRoute } from '../../../core/constants/app-brand';
-import { AuthError } from '../../../core/repositories/auth.repository';
+import { AUTH_REPOSITORY, AuthError } from '../../../core/repositories/auth.repository';
 import { SessionStore } from '../../../core/state/session.store';
 import { ButtonComponent, PageHeaderComponent } from '../../../shared';
 
@@ -43,6 +44,8 @@ const DELETED = [
 })
 export class DeleteAccountPage {
   private readonly session = inject(SessionStore);
+  private readonly auth = inject(AUTH_REPOSITORY);
+  private readonly coloringDrafts = inject(ColoringDraftsStore);
   private readonly nav = inject(NavController);
   private readonly toasts = inject(ToastController);
 
@@ -73,6 +76,7 @@ export class DeleteAccountPage {
     if (this.busy() || this.passwordMessage() || this.confirmMessage()) return;
     this.busy.set(true);
     this.error.set(null);
+    const uid = this.auth.user()?.uid ?? '';
     try {
       await this.session.deleteAccount(this.password());
     } catch (error) {
@@ -84,6 +88,8 @@ export class DeleteAccountPage {
       this.busy.set(false);
       return;
     }
+    // The account is gone: its coloring drafts leave this device too.
+    await this.coloringDrafts.clearForUser(uid).catch(() => 0);
     const toast = await this.toasts.create({
       message: 'تم حذف الحساب وكل بياناته',
       duration: 3500,

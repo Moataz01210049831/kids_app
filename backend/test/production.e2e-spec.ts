@@ -4,7 +4,9 @@ import path from 'node:path';
 
 import { createServer } from 'node:net';
 
+import { getConnectionToken } from '@nestjs/mongoose';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { Connection } from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import request from 'supertest';
 
@@ -41,6 +43,7 @@ describe('API (production, database down at startup)', () => {
       NODE_ENV: 'production',
       MONGODB_URI: `mongodb://127.0.0.1:${port}`,
       ARTWORK_STORAGE_PATH: mkdtempSync(path.join(tmpdir(), 'artworks-prod-')),
+      COLORING_STORAGE_PATH: mkdtempSync(path.join(tmpdir(), 'coloring-prod-')),
       // Closed beta is on by default in production: a test-only invitation hash.
       INVITE_CODE_HASHES: TEST_INVITE_HASH,
       API_BASE_PATH: BASE,
@@ -77,6 +80,29 @@ describe('API (production, database down at startup)', () => {
       await new Promise((r) => setTimeout(r, 1_000));
     }
     expect(status).toBe(200);
+  });
+
+  it('creates the coloring unique indexes although autoIndex is off in production', async () => {
+    const db = app.get<Connection>(getConnectionToken()).db!;
+    const unique = async (collection: string) =>
+      (
+        await db
+          .collection(collection)
+          .indexes()
+          .catch(() => [])
+      )
+        .filter((index) => index.unique)
+        .map((index) => Object.keys(index.key).join('+'));
+    const deadline = Date.now() + 20_000;
+    let templates: string[] = [];
+    let versions: string[] = [];
+    while (Date.now() < deadline) {
+      [templates, versions] = await Promise.all([unique('coloring_templates'), unique('coloring_template_versions')]);
+      if (templates.includes('slug') && versions.includes('templateId+version')) break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    expect(templates).toContain('slug');
+    expect(versions).toContain('templateId+version');
   });
 
   describe('Swagger in production', () => {

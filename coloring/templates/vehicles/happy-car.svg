@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" data-id="happy-car" data-version="1" data-category="vehicles" data-difficulty="easy" data-title-ar="السيارة السعيدة" data-title-en="Happy car">
+  <g id="regions" fill="#ffffff" stroke="#2b2238" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <path id="r-sky" data-suggested="#e1f5fe" d="M0,0 L800,0 L800,800 L0,800 Z"/>
+    <path id="r-road" data-suggested="#b0bec5" d="M0,800 L800,800 L800,1000 L0,1000 Z"/>
+    <path id="r-stripe-1" data-suggested="#fff59d" d="M50,892 L220,892 L220,928 L50,928 Z"/>
+    <path id="r-stripe-2" data-suggested="#fff59d" d="M315,892 L485,892 L485,928 L315,928 Z"/>
+    <path id="r-stripe-3" data-suggested="#fff59d" d="M580,892 L750,892 L750,928 L580,928 Z"/>
+    <path id="r-sun" data-suggested="#ffe082" d="M588,150 A72,72 0 1 0 732,150 A72,72 0 1 0 588,150 Z"/>
+    <path id="r-cloud" data-suggested="#ffffff" d="M124.4,222 C86.6,222 90.8,169.9 134.1,171.6 C134.1,127.9 203.1,122.9 214.6,149.8 C233,121.2 308.9,131.3 292.8,173.3 C335.1,175 333.4,222 295.6,222 Z"/>
+    <path id="r-roof" data-suggested="#e57373" d="M220,500 C240,400 282,340 362,340 L478,340 C540,340 580,400 600,500 Z"/>
+    <path id="r-body" data-suggested="#ef5350" d="M110,560 C110,522 140,500 182,500 L620,500 C670,500 700,530 700,580 L700,720 C700,746 684,760 660,760 L140,760 C120,760 110,746 110,720 Z"/>
+    <path id="r-window-back" data-suggested="#b3e5fc" d="M262,488 C276,420 302,382 362,382 L390,382 L390,488 Z"/>
+    <path id="r-window-front" data-suggested="#b3e5fc" d="M420,382 L472,382 C522,382 546,420 560,488 L420,488 Z"/>
+    <path id="r-headlight" data-suggested="#fff59d" d="M650,596 A22,34 0 1 0 694,596 A22,34 0 1 0 650,596 Z"/>
+    <path id="r-taillight" data-suggested="#ff8a65" d="M118,596 A20,32 0 1 0 158,596 A20,32 0 1 0 118,596 Z"/>
+    <path id="r-wheel-back" data-suggested="#455a64" d="M168,760 A82,82 0 1 0 332,760 A82,82 0 1 0 168,760 Z"/>
+    <path id="r-wheel-front" data-suggested="#455a64" d="M478,760 A82,82 0 1 0 642,760 A82,82 0 1 0 478,760 Z"/>
+    <path id="r-hub-back" data-suggested="#cfd8dc" d="M212,760 A38,38 0 1 0 288,760 A38,38 0 1 0 212,760 Z"/>
+    <path id="r-hub-front" data-suggested="#cfd8dc" d="M522,760 A38,38 0 1 0 598,760 A38,38 0 1 0 522,760 Z"/>
+  </g>
+  <g id="highlights" fill="#ffffff" stroke="none">
+    <path d="M300,396 C318,388 336,386 352,388 C334,394 318,404 306,416 Z"/>
+  </g>
+  <g id="details" fill="none" stroke="#2b2238" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M405,512 L405,690"/>
+    <path d="M340,560 L372,560"/>
+    <path d="M438,560 L470,560"/>
+  </g>
+</svg>

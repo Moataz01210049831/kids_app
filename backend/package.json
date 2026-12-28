@@ -19,6 +19,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "package": "npm run build && node scripts/package.mjs",
     "artworks:reconcile": "node dist/artworks/reconcile.cli.js",
+    "coloring:validate": "npm run build --silent && node dist/coloring/cli/validate.cli.js",
+    "coloring:upload": "node scripts/coloring-upload.mjs",
     "invite:hash": "node scripts/invite-hash.mjs",
     "operator:key": "node scripts/operator-key.mjs"
   },

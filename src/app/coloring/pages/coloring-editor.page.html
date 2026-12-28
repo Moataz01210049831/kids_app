@@ -1,0 +1,131 @@
+<ion-content class="editor-content" [scrollY]="false">
+  <div class="editor">
+    <header class="bar">
+      <button type="button" class="bar__btn bar__btn--back" aria-label="احفظ وارجع" (click)="saveAndExit()">
+        <ion-icon name="arrow-back" [flipRtl]="false" aria-hidden="true" />
+      </button>
+      <div class="bar__title">
+        <h1>{{ title() || 'عالم الألوان' }}</h1>
+        <p
+          class="save"
+          [attr.data-state]="saveState()"
+          role="status"
+          [attr.aria-label]="saveState() === 'saved' ? 'محفوظة على الجهاز' : null"
+        >
+          @switch (saveState()) { @case ('saving') { جارٍ الحفظ... } @case ('pending') { جارٍ الحفظ... } @case ('saved') {
+          <ion-icon name="checkmark-circle-outline" aria-hidden="true" /><span>محفوظة</span> } @default {} }
+        </p>
+      </div>
+      @if (model()) {
+      <app-progress-ring [value]="progress()" />
+      <div class="bar__actions">
+        <button type="button" class="bar__btn" aria-label="تراجع" [disabled]="!canUndo()" (click)="undo()">
+          <ion-icon name="arrow-undo-outline" aria-hidden="true" />
+        </button>
+        <button type="button" class="bar__btn" aria-label="إعادة" [disabled]="!canRedo()" (click)="redo()">
+          <ion-icon name="arrow-redo-outline" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          class="bar__btn"
+          aria-label="البدء من جديد"
+          [disabled]="progress() === 0"
+          (click)="reset()"
+        >
+          <ion-icon name="trash-outline" aria-hidden="true" />
+        </button>
+      </div>
+      }
+    </header>
+
+    @if (model(); as m) {
+    <!-- Notices: the coloring always stays on screen, whatever the storage says. -->
+    @if (!persistent()) {
+    <p class="notice" role="alert">
+      <ion-icon name="alert-circle-outline" aria-hidden="true" />
+      هذا الجهاز لا يسمح بحفظ المسودات. سيبقى التلوين ما دام التطبيق مفتوحًا.
+    </p>
+    } @else if (saveState() === 'quota') {
+    <div class="notice" role="alert">
+      <ion-icon name="alert-circle-outline" aria-hidden="true" />
+      <span>مساحة الجهاز ممتلئة، فلم نحفظ آخر تغيير. تلوينك ما زال هنا.</span>
+      <span class="notice__actions">
+        <button type="button" (click)="retrySave()">حاول مرة أخرى</button>
+        <button type="button" (click)="openDrafts()">مسوداتي</button>
+      </span>
+    </div>
+    } @else if (saveState() === 'limit') {
+    <div class="notice" role="alert">
+      <ion-icon name="alert-circle-outline" aria-hidden="true" />
+      <span>عندك 20 مسودة بالفعل. احذف مسودة قديمة لنحفظ هذه.</span>
+      <span class="notice__actions"><button type="button" (click)="openDrafts()">مسوداتي</button></span>
+    </div>
+    } @else if (saveState() === 'error' || saveState() === 'too-large') {
+    <div class="notice" role="alert">
+      <ion-icon name="alert-circle-outline" aria-hidden="true" />
+      <span>تعذّر الحفظ الآن. تلوينك ما زال هنا.</span>
+      <span class="notice__actions"><button type="button" (click)="retrySave()">حاول مرة أخرى</button></span>
+    </div>
+    }
+
+    <section class="canvas" aria-label="مساحة التلوين">
+      <app-coloring-viewport class="canvas__viewport" (tapped)="onTap($event)">
+        <app-coloring-svg [model]="m" [fills]="fills()" [candidates]="candidates()" [label]="title()" />
+      </app-coloring-viewport>
+
+      <div class="zoom" role="group" aria-label="التكبير">
+        <button type="button" aria-label="تكبير" (click)="viewport()?.zoomIn()"><ion-icon name="add" /></button>
+        <button type="button" aria-label="تصغير" [disabled]="!viewport()?.zoomed()" (click)="viewport()?.zoomOut()">
+          <ion-icon name="remove" />
+        </button>
+        <button
+          type="button"
+          aria-label="الحجم الأصلي"
+          [disabled]="!viewport()?.zoomed()"
+          (click)="viewport()?.resetZoom()"
+        >
+          <ion-icon name="scan-outline" />
+        </button>
+      </div>
+
+      @if (hint(); as text) {
+      <p class="hint" role="status"><ion-icon name="search-outline" aria-hidden="true" /> {{ text }}</p>
+      } @else if (complete()) {
+      <p class="hint hint--done" role="status">رائع! لوّنت كل الأجزاء 🎨</p>
+      }
+    </section>
+
+    <section class="tools" aria-label="الألوان">
+      <app-color-palette [selected]="selected()" [recent]="recent()" (picked)="pick($event)" />
+      <button type="button" class="later" (click)="saveAndExit()">
+        <ion-icon name="save-outline" aria-hidden="true" /> احفظ وأكمل لاحقًا
+      </button>
+    </section>
+    } @else if (loadError(); as error) {
+    <div class="state" role="alert">
+      <ion-icon name="cloud-offline-outline" aria-hidden="true" />
+      @if (error === 'network') {
+      <p class="state__title">هذه الرسمة تحتاج إلى الإنترنت أول مرة</p>
+      <p class="state__text">اتصل بالإنترنت لتحميلها، وبعدها تقدر تلوّنها في أي وقت.</p>
+      } @else if (error === 'not-found') {
+      <p class="state__title">هذه الرسمة غير متاحة</p>
+      } @else {
+      <p class="state__title">تعذّر فتح الرسمة</p>
+      }
+      <div class="state__actions">
+        @if (error !== 'not-found') {
+        <button type="button" class="state__btn" (click)="load()">إعادة المحاولة</button>
+        }
+        <button type="button" class="state__btn state__btn--ghost" (click)="saveAndExit()">
+          العودة إلى عالم الألوان
+        </button>
+      </div>
+    </div>
+    } @else {
+    <div class="state" role="status" aria-busy="true">
+      <ion-spinner name="crescent" color="primary" />
+      <p class="state__title">نجهّز الرسمة...</p>
+    </div>
+    }
+  </div>
+</ion-content>

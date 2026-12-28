@@ -8,6 +8,7 @@ import { validateEnv } from './config/env.validation';
 import { AccountModule } from './account/account.module';
 import { ArtworksModule } from './artworks/artworks.module';
 import { AuthModule } from './auth/auth.module';
+import { ColoringModule } from './coloring/coloring.module';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
 
@@ -30,6 +31,7 @@ import { HealthModule } from './health/health.module';
     AuthModule,
     ArtworksModule,
     AccountModule,
+    ColoringModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

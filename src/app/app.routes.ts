@@ -91,6 +91,12 @@ export const routes: Routes = [
           import('./pages/kids/artwork-details/artwork-details.page').then((m) => m.ArtworkDetailsPage),
       },
       {
+        // عالم الألوان: the template library and the child's drafts.
+        path: 'coloring',
+        title: 'عالم الألوان',
+        loadComponent: () => import('./coloring/pages/coloring-world.page').then((m) => m.ColoringWorldPage),
+      },
+      {
         path: 'create',
         title: 'أضف إبداعك',
         loadComponent: () => import('./pages/kids/create/create.page').then((m) => m.CreateArtworkPage),
@@ -102,6 +108,13 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/kids/me/me.page').then((m) => m.MePage),
       },
     ],
+  },
+  {
+    // The coloring editor is full screen (no bottom navigation). Child mode only, like the library.
+    path: 'coloring/:slug/:version',
+    title: 'عالم الألوان',
+    canActivate: [activeChildGuard],
+    loadComponent: () => import('./coloring/pages/coloring-editor.page').then((m) => m.ColoringEditorPage),
   },
   {
     // Parent area: parent mode, unlocked with the account password (server-enforced), own bottom navigation.

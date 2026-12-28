@@ -35,6 +35,16 @@
         </nav>
       </section>
 
+      <section class="panel" aria-labelledby="device-title">
+        <h2 id="device-title" class="panel__title">هذا الجهاز</h2>
+        <p class="device-text">
+          مسودات «عالم الألوان» تُحفظ على هذا الجهاز فقط ولا تُرفع إلى الخادم. تبقى بعد تسجيل الخروج إلا إذا اخترت حذفها.
+        </p>
+        <app-button variant="outline" icon="trash-outline" (pressed)="clearColoringDrafts()"
+          >مسح مسودات التلوين من هذا الجهاز</app-button
+        >
+      </section>
+
       <app-button variant="outline" icon="happy-outline" (pressed)="parentMode.exit()">العودة إلى وضع الطفل</app-button>
       <app-button variant="danger-outline" icon="log-out-outline" (pressed)="signOut()">تسجيل الخروج</app-button>
       <a class="delete-link" [routerLink]="deleteAccountRoute">

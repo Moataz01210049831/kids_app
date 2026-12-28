@@ -72,10 +72,20 @@
       <a [class]="'tile tile--' + tile.tone" [routerLink]="tile.link">
         <img class="tile__img" [src]="tile.image" alt="" />
         <span class="tile__label">{{ tile.label }}</span>
-        <ion-icon class="tile__chevron" name="chevron-back" aria-hidden="true" />
+        <ion-icon class="tile__chevron" name="chevron-back" [flipRtl]="false" aria-hidden="true" />
       </a>
       }
     </nav>
+
+    <!-- Coloring World -->
+    <a class="coloring" [routerLink]="routes.coloring">
+      <img class="coloring__art" src="assets/images/home/coloring.svg" alt="" />
+      <span class="coloring__text">
+        <span class="coloring__title">عالم الألوان</span>
+        <span class="coloring__sub">اختر رسمة ولوّنها بألوانك</span>
+      </span>
+      <ion-icon class="coloring__chevron" name="chevron-back" [flipRtl]="false" aria-hidden="true" />
+    </a>
 
     <!-- Weekly challenge banner: hidden until challenges exist. -->
   </div>

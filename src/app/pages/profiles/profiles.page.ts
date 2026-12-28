@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AlertController, IonContent, IonIcon, NavController, ToastController } from '@ionic/angular';
 
+import { ColoringDraftsStore } from '../../coloring/state/coloring-drafts.store';
+import { DELETE_DRAFTS_INPUT, wantsDraftsDeleted } from '../../coloring/state/sign-out-options';
 import { authErrorMessage } from '../../core/auth/auth-error-messages';
 import { childrenErrorMessage } from '../../core/children/children-error-messages';
 import { APP_ROUTES } from '../../core/constants/app-brand';
@@ -40,6 +42,7 @@ interface ProfileCard {
 export class ProfilesPage {
   private readonly nav = inject(NavController);
   private readonly session = inject(SessionStore);
+  private readonly coloringDrafts = inject(ColoringDraftsStore);
   private readonly alerts = inject(AlertController);
   private readonly toasts = inject(ToastController);
   private readonly children = inject(ChildrenStore);
@@ -124,19 +127,26 @@ export class ProfilesPage {
     const alert = await this.alerts.create({
       header: 'تسجيل الخروج',
       message: 'هل تريد تسجيل الخروج من حساب ولي الأمر على هذا الجهاز؟',
+      inputs: [DELETE_DRAFTS_INPUT],
       buttons: [
         { text: 'إلغاء', role: 'cancel' },
         {
           text: 'تسجيل الخروج',
           role: 'destructive',
-          handler: () => {
-            void this.session.signOut();
-            void this.nav.navigateRoot(APP_ROUTES.login);
+          handler: (values: unknown) => {
+            void this.signOutNow(wantsDraftsDeleted(values));
           },
         },
       ],
     });
     await alert.present();
+  }
+
+  /** Coloring drafts are deleted first when asked (the account must still be known for that). */
+  private async signOutNow(deleteDrafts: boolean): Promise<void> {
+    if (deleteDrafts) await this.coloringDrafts.clearForCurrentAccount().catch(() => 0);
+    void this.session.signOut();
+    void this.nav.navigateRoot(APP_ROUTES.login);
   }
 
   /**

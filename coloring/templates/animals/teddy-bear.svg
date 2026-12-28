@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" data-id="teddy-bear" data-version="1" data-category="animals" data-difficulty="easy" data-title-ar="الدبدوب اللطيف" data-title-en="Cuddly teddy bear">
+  <g id="regions" fill="#ffffff" stroke="#2b2238" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <path id="r-sky" data-suggested="#e3f2fd" d="M0,0 L800,0 L800,1000 L0,1000 Z"/>
+    <path id="r-grass" data-suggested="#c5e1a5" d="M0,800 C200,760 600,760 800,800 L800,1000 L0,1000 Z"/>
+    <path id="r-sun" data-suggested="#ffe082" d="M618,120 A62,62 0 1 0 742,120 A62,62 0 1 0 618,120 Z"/>
+    <path id="r-cloud" data-suggested="#ffffff" d="M76.6,168 C42.4,168 46.2,120.9 84,122.4 C84,82.9 144,78.3 154,102.6 C170,76.8 236,85.9 222,123.9 C259.1,125.4 257.6,168 223.4,168 Z"/>
+    <path id="r-ear-left" data-suggested="#a1887f" d="M170,190 A75,75 0 1 0 320,190 A75,75 0 1 0 170,190 Z"/>
+    <path id="r-ear-right" data-suggested="#a1887f" d="M630,190 A75,75,0,1,1,480,190 A75,75,0,1,1,630,190 Z"/>
+    <path id="r-inner-ear-left" data-suggested="#ffccbc" d="M205,190 A40,40 0 1 0 285,190 A40,40 0 1 0 205,190 Z"/>
+    <path id="r-inner-ear-right" data-suggested="#ffccbc" d="M595,190 A40,40,0,1,1,515,190 A40,40,0,1,1,595,190 Z"/>
+    <path id="r-body" data-suggested="#a1887f" d="M210,640 A190,200 0 1 0 590,640 A190,200 0 1 0 210,640 Z"/>
+    <path id="r-arm-left" data-suggested="#8d6e63" d="M161,508.5 A115,60 62 1 0 269,711.5 A115,60 62 1 0 161,508.5 Z"/>
+    <path id="r-arm-right" data-suggested="#8d6e63" d="M639,508.5 A115,60,-62,1,1,531,711.5 A115,60,-62,1,1,639,508.5 Z"/>
+    <path id="r-belly" data-suggested="#d7ccc8" d="M288,660 A112,128 0 1 0 512,660 A112,128 0 1 0 288,660 Z"/>
+    <path id="r-heart" data-suggested="#f48fb1" d="M400,712 C336,670 326,616 368,610 C390,607 400,624 400,636 C400,624 410,607 432,610 C474,616 464,670 400,712 Z"/>
+    <path id="r-leg-left" data-suggested="#8d6e63" d="M208,845 A92,72 0 1 0 392,845 A92,72 0 1 0 208,845 Z"/>
+    <path id="r-leg-right" data-suggested="#8d6e63" d="M592,845 A92,72,0,1,1,408,845 A92,72,0,1,1,592,845 Z"/>
+    <path id="r-paw-left" data-suggested="#ffccbc" d="M246,856 A54,40 0 1 0 354,856 A54,40 0 1 0 246,856 Z"/>
+    <path id="r-paw-right" data-suggested="#ffccbc" d="M554,856 A54,40,0,1,1,446,856 A54,40,0,1,1,554,856 Z"/>
+    <path id="r-head" data-suggested="#a1887f" d="M225,330 A175,175 0 1 0 575,330 A175,175 0 1 0 225,330 Z"/>
+    <path id="r-muzzle" data-suggested="#d7ccc8" d="M312,405 A88,64 0 1 0 488,405 A88,64 0 1 0 312,405 Z"/>
+    <path id="r-nose" data-suggested="#5d4037" d="M366,378 A34,24 0 1 0 434,378 A34,24 0 1 0 366,378 Z"/>
+  </g>
+  <g id="highlights" fill="#ffffff" stroke="none">
+    <path d="M380,371 A9,5 0 1 0 398,371 A9,5 0 1 0 380,371 Z"/>
+  </g>
+  <g id="details" fill="none" stroke="#2b2238" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M318,300 C330,280 356,280 368,300"/>
+    <path d="M482,300 C470,280,444,280,432,300"/>
+    <path d="M400,402 L400,428"/>
+    <path d="M370,432 C384,450 400,444 400,428 C400,444 416,450 430,432"/>
+  </g>
+</svg>

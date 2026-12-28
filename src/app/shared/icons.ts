@@ -67,6 +67,13 @@ import {
   timeOutline,
   trashOutline,
   trophyOutline,
+  arrowRedoOutline,
+  arrowUndoOutline,
+  backspaceOutline,
+  cloudDoneOutline,
+  remove,
+  saveOutline,
+  scanOutline,
 } from 'ionicons/icons';
 
 /** Registers every icon the app uses once, so shared components can take icons by name. */
@@ -139,5 +146,12 @@ export function registerAppIcons(): void {
     timeOutline,
     trashOutline,
     trophyOutline,
+    arrowRedoOutline,
+    arrowUndoOutline,
+    backspaceOutline,
+    cloudDoneOutline,
+    remove,
+    saveOutline,
+    scanOutline,
   });
 }

@@ -29,8 +29,11 @@ export async function createTestApp(env: Record<string, string>): Promise<NestEx
   if (!/^mongodb:\/\/127\.0\.0\.1:\d+/.test(uri)) {
     throw new Error('Refusing to run tests against a non-local MongoDB (use mongodb-memory-server)');
   }
-  // Every app gets its own temporary artwork folder (never backend/.data or a real storage path).
-  const storage = { ARTWORK_STORAGE_PATH: mkdtempSync(path.join(tmpdir(), 'creativity-artworks-')) };
+  // Every app gets its own temporary artwork and coloring folders (never backend/.data or a real storage path).
+  const storage = {
+    ARTWORK_STORAGE_PATH: mkdtempSync(path.join(tmpdir(), 'creativity-artworks-')),
+    COLORING_STORAGE_PATH: mkdtempSync(path.join(tmpdir(), 'creativity-coloring-')),
+  };
   Object.assign(process.env, { JWT_ACCESS_SECRET: TEST_JWT_SECRET, MONGODB_DB_NAME: TEST_DB_NAME }, storage, env);
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- must load after the env is set
   const { AppModule } = require('../src/app.module') as typeof import('../src/app.module');

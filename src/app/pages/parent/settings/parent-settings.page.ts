@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AlertController, IonContent, IonIcon, NavController } from '@ionic/angular';
+import { AlertController, IonContent, IonIcon, NavController, ToastController } from '@ionic/angular';
 
+import { ColoringDraftsStore } from '../../../coloring/state/coloring-drafts.store';
+import { DELETE_DRAFTS_INPUT, wantsDraftsDeleted } from '../../../coloring/state/sign-out-options';
 import { APP_ROUTES, legalRoute } from '../../../core/constants/app-brand';
 import { LEGAL_DOC_IDS, LEGAL_DOCUMENTS } from '../../../core/legal/legal-documents.generated';
 import { SessionStore } from '../../../core/state/session.store';
@@ -30,8 +32,10 @@ const SAFETY_RULES = [
 })
 export class ParentSettingsPage {
   private readonly session = inject(SessionStore);
+  private readonly coloringDrafts = inject(ColoringDraftsStore);
   private readonly alerts = inject(AlertController);
   private readonly nav = inject(NavController);
+  private readonly toasts = inject(ToastController);
   protected readonly parentMode = inject(ParentModeService);
 
   protected readonly dashboardRoute = APP_ROUTES.parentDashboard;
@@ -48,14 +52,46 @@ export class ParentSettingsPage {
     const alert = await this.alerts.create({
       header: 'تسجيل الخروج',
       message: 'هل تريد تسجيل الخروج من حساب ولي الأمر؟',
+      inputs: [DELETE_DRAFTS_INPUT],
       buttons: [
         { text: 'إلغاء', role: 'cancel' },
         {
           text: 'تسجيل الخروج',
           role: 'destructive',
+          handler: (values: unknown) => {
+            void this.signOutNow(wantsDraftsDeleted(values));
+          },
+        },
+      ],
+    });
+    await alert.present();
+  }
+
+  /** Coloring drafts are deleted first when asked (the account must still be known for that). */
+  private async signOutNow(deleteDrafts: boolean): Promise<void> {
+    if (deleteDrafts) await this.coloringDrafts.clearForCurrentAccount().catch(() => 0);
+    void this.session.signOut();
+    void this.nav.navigateRoot(APP_ROUTES.login);
+  }
+
+  protected async clearColoringDrafts(): Promise<void> {
+    const alert = await this.alerts.create({
+      header: 'مسح مسودات التلوين',
+      message: 'سنحذف تلوين كل أطفالك غير المكتمل من هذا الجهاز فقط. لا يمكن التراجع عن ذلك.',
+      buttons: [
+        { text: 'إلغاء', role: 'cancel' },
+        {
+          text: 'مسح',
+          role: 'destructive',
           handler: () => {
-            void this.session.signOut();
-            void this.nav.navigateRoot(APP_ROUTES.login);
+            void this.coloringDrafts.clearForCurrentAccount().then(async (count) => {
+              const toast = await this.toasts.create({
+                message: count ? 'تم مسح مسودات التلوين من هذا الجهاز' : 'لا توجد مسودات تلوين على هذا الجهاز',
+                duration: 2500,
+                position: 'bottom',
+              });
+              await toast.present();
+            });
           },
         },
       ],

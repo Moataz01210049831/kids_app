@@ -1,0 +1,155 @@
+<ion-content [fullscreen]="true" class="kid-content">
+  <div class="page">
+    <app-page-header title="عالم الألوان" subtitle="اختر رسمة ولوّنها بألوانك" [backHref]="homeRoute" />
+
+    @if (library.offline()) {
+    <p class="offline" role="status">
+      <ion-icon name="cloud-offline-outline" aria-hidden="true" />
+      أنت غير متصل بالإنترنت. الرسومات المحمّلة على جهازك ما زالت متاحة.
+    </p>
+    } @if (!drafts.persistent()) {
+    <p class="offline" role="status">
+      <ion-icon name="alert-circle-outline" aria-hidden="true" />
+      هذا الجهاز لا يسمح بحفظ المسودات بعد إغلاق التطبيق.
+    </p>
+    }
+
+    <!-- The child's unfinished drawings -->
+    @if (drafts.drafts().length) {
+    <section #draftsSection class="drafts" aria-labelledby="drafts-title">
+      <h2 id="drafts-title" class="section-title">أكمل التلوين</h2>
+      <div class="drafts__row">
+        @for (draft of drafts.drafts(); track draft.key) {
+        <app-draft-card [draft]="draft" (opened)="continueDraft($event)" (removed)="removeDraft($event)" />
+        }
+      </div>
+    </section>
+    }
+
+    <!-- Filters -->
+    <nav class="tabs" aria-label="التصنيفات">
+      <button
+        type="button"
+        class="tab"
+        [class.tab--on]="!filter().category"
+        [attr.aria-pressed]="!filter().category"
+        (click)="setCategory(null)"
+      >
+        <span aria-hidden="true">🎨</span> الكل
+      </button>
+      @for (c of categories; track c.id) {
+      <button
+        type="button"
+        class="tab"
+        [class.tab--on]="filter().category === c.id"
+        [attr.aria-pressed]="filter().category === c.id"
+        (click)="setCategory(c.id)"
+      >
+        <span aria-hidden="true">{{ c.emoji }}</span> {{ c.label }}
+      </button>
+      }
+    </nav>
+    <div class="levels" role="group" aria-label="الصعوبة">
+      <button
+        type="button"
+        class="level"
+        [class.level--on]="!filter().difficulty"
+        [attr.aria-pressed]="!filter().difficulty"
+        (click)="setDifficulty(null)"
+      >
+        الكل
+      </button>
+      @for (d of difficulties; track d.id) {
+      <button
+        type="button"
+        class="level"
+        [attr.data-level]="d.id"
+        [class.level--on]="filter().difficulty === d.id"
+        [attr.aria-pressed]="filter().difficulty === d.id"
+        (click)="setDifficulty(d.id)"
+      >
+        {{ d.label }}
+      </button>
+      }
+    </div>
+
+    <!-- Library -->
+    @if (library.loading() && !library.items().length) {
+    <app-state-view class="state" kind="loading" title="نجهّز الرسومات..." />
+    } @else if (library.error() && !library.items().length) {
+    <app-state-view
+      class="state"
+      kind="error"
+      [message]="library.error()?.code === 'network' ? 'تأكد من الاتصال بالإنترنت' : library.error()?.code === 'not-found' ? 'عالم الألوان غير متاح على الخادم حاليًا' : 'حاول مرة أخرى بعد قليل'"
+      title="تعذّر تحميل الرسومات"
+      actionLabel="إعادة المحاولة"
+      (action)="library.reload()"
+    />
+    } @else if (!library.items().length) {
+    <app-state-view
+      class="state"
+      kind="empty"
+      icon="color-palette-outline"
+      [title]="library.offline() ? 'لا توجد رسومات محمّلة لهذا الاختيار' : 'لا توجد رسومات هنا بعد'"
+      message="جرّب تصنيفًا أو مستوى آخر"
+    />
+    } @else {
+    <div class="grid">
+      @for (t of library.items(); track t.id) {
+      <app-template-card [template]="t" [offline]="isOffline(t)" [hasDraft]="hasDraft(t.id)" (opened)="open($event)" />
+      }
+    </div>
+    @if (library.hasMore()) {
+    <ion-infinite-scroll (ionInfinite)="loadMore($event)">
+      <ion-infinite-scroll-content loadingSpinner="crescent" />
+    </ion-infinite-scroll>
+    } }
+  </div>
+
+  <!-- Template preview sheet -->
+  <ion-modal
+    class="sheet-modal"
+    [isOpen]="!!selected()"
+    [initialBreakpoint]="1"
+    [breakpoints]="[0, 1]"
+    handleBehavior="cycle"
+    (didDismiss)="closeSheet()"
+  >
+    <ng-template>
+      @if (selected(); as t) {
+      <div class="sheet">
+        <div class="sheet__media">
+          @if (selectedPreview(); as url) {
+          <img [src]="url" [alt]="t.titleAr" />
+          } @else {
+          <span class="sheet__placeholder" aria-hidden="true">{{ categoryLabels[t.category].emoji }}</span>
+          }
+        </div>
+        <h2 class="sheet__title">{{ t.titleAr }}</h2>
+        <p class="sheet__meta">
+          <span class="chip" [attr.data-level]="t.difficulty">{{ difficultyLabels[t.difficulty] }}</span>
+          <span class="chip">{{ categoryLabels[t.category].label }}</span>
+          <span class="chip">{{ t.regionCount }} جزء</span>
+          @if (selectedOffline()) {
+          <span class="chip chip--ok"><ion-icon name="cloud-done-outline" aria-hidden="true" /> متاح بدون إنترنت</span>
+          }
+        </p>
+        @if (selectedDraft(); as draft) {
+        <button type="button" class="sheet__btn" (click)="continueDraft(draft)">
+          <ion-icon name="brush-outline" aria-hidden="true" /> أكمل التلوين
+        </button>
+        <button type="button" class="sheet__btn sheet__btn--ghost" [disabled]="!canStart()" (click)="startNew(t)">
+          ابدأ رسمة جديدة
+        </button>
+        } @else {
+        <button type="button" class="sheet__btn" [disabled]="!canStart()" (click)="startNew(t)">
+          <ion-icon name="brush-outline" aria-hidden="true" /> ابدأ التلوين
+        </button>
+        } @if (!canStart()) {
+        <p class="sheet__note">هذه الرسمة تحتاج إلى الإنترنت أول مرة.</p>
+        }
+      </div>
+      }
+    </ng-template>
+  </ion-modal>
+</ion-content>

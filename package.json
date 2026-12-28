@@ -19,7 +19,9 @@
     "test:e2e": "playwright test",
     "release:aab": "node scripts/release-aab.mjs",
     "legal:build": "node scripts/build-legal.mjs",
-    "legal:check": "node scripts/build-legal.mjs --check"
+    "legal:check": "node scripts/build-legal.mjs --check",
+    "coloring:build": "node coloring/authoring/build.mjs",
+    "coloring:preview": "node coloring/authoring/preview.mjs"
   },
   "private": true,
   "dependencies": {

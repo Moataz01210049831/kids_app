@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" data-id="rainbow-castle" data-version="1" data-category="fantasy" data-difficulty="medium" data-title-ar="قلعة قوس قزح" data-title-en="Rainbow castle">
+  <g id="regions" fill="#ffffff" stroke="#2b2238" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <path id="r-sky" data-suggested="#e8dcff" d="M0,0 L800,0 L800,1000 L0,1000 Z"/>
+    <path id="r-rainbow-1" data-suggested="#ff8a80" d="M30,640 A370,370 0 0 1 770,640 L736,640 A336,336 0 0 0 64,640 Z"/>
+    <path id="r-rainbow-2" data-suggested="#ffd180" d="M64,640 A336,336 0 0 1 736,640 L702,640 A302,302 0 0 0 98,640 Z"/>
+    <path id="r-rainbow-3" data-suggested="#fff59d" d="M98,640 A302,302 0 0 1 702,640 L668,640 A268,268 0 0 0 132,640 Z"/>
+    <path id="r-rainbow-4" data-suggested="#b9f6ca" d="M132,640 A268,268 0 0 1 668,640 L634,640 A234,234 0 0 0 166,640 Z"/>
+    <path id="r-rainbow-5" data-suggested="#80d8ff" d="M166,640 A234,234 0 0 1 634,640 L600,640 A200,200 0 0 0 200,640 Z"/>
+    <path id="r-cloud-left" data-suggested="#ffffff" d="M133.2,647.6 A32.5,32.5 0 0 1 85.6,669.5 A37.1,37.1 0 0 1 26.2,661.7 A25.6,25.6 0 0 1 -0.2,630 A25.6,25.6 0 0 1 26.2,598.3 A37.1,37.1 0 0 1 85.6,590.5 A32.5,32.5 0 0 1 133.2,612.4 A21.8,21.8 0 0 1 133.2,647.6 Z"/>
+    <path id="r-cloud-right" data-suggested="#ffffff" d="M774.4,661.4 A37.1,37.1 0 0 1 715.2,669.7 A32.7,32.7 0 0 1 667.1,648.1 A21.8,21.8 0 0 1 666.4,612.9 A32.3,32.3 0 0 1 713.5,590.6 A37.2,37.2 0 0 1 773.1,598 A25.8,25.8 0 0 1 800.2,629.5 A25.4,25.4 0 0 1 774.4,661.4 Z"/>
+    <path id="r-cloud-top" data-suggested="#ffffff" d="M583.2,146 C559.8,146 562.4,113.8 590.5,114.8 C590.5,87.8 635.5,84.6 643,101.3 C655,83.6 704.5,89.8 694,115.8 C721.2,116.9 720.2,146 696.8,146 Z"/>
+    <path id="r-star-1" data-suggested="#ffe066" d="M120,96 L126.5,111.1 L142.8,112.6 L130.5,123.4 L134.1,139.4 L120,131 L105.9,139.4 L109.5,123.4 L97.2,112.6 L113.5,111.1 Z"/>
+    <path id="r-star-2" data-suggested="#ffe066" d="M302.5,54.2 L305.2,64.8 L315.8,67.5 L306.6,73.3 L307.3,84.3 L298.8,77.3 L288.7,81.3 L292.7,71.2 L285.7,62.7 L296.7,63.4 Z"/>
+    <path id="r-star-3" data-suggested="#ffe066" d="M526.2,41 L527.4,54.6 L540,60 L527.4,65.4 L526.2,79 L517.2,68.7 L503.8,71.8 L510.8,60 L503.8,48.2 L517.2,51.3 Z"/>
+    <path id="r-star-4" data-suggested="#ffe066" d="M748.2,284 L747.4,296.2 L757.8,302.8 L745.9,305.9 L742.8,317.8 L736.2,307.4 L724,308.2 L731.8,298.7 L727.3,287.3 L738.7,291.8 Z"/>
+    <path id="r-star-5" data-suggested="#ffe066" d="M69.4,317.1 L67,327.7 L75.2,334.9 L64.3,336 L60,346 L55.7,336 L44.8,334.9 L53,327.7 L50.6,317.1 L60,322.6 Z"/>
+    <path id="r-hill" data-suggested="#a5d6a7" d="M-40,800 C-13.3,761.6 101.3,759.7 160,752 C218.7,744.3 336,742 400,742 C464,742 581.3,744.3 640,752 C698.7,759.7 813.3,761.6 840,800 C866.7,838.4 957.3,1008 840,1040 C722.7,1072 77.3,1072 -40,1040 C-157.3,1008 -66.7,838.4 -40,800 Z"/>
+    <path id="r-keep" data-suggested="#d1c4e9" d="M338,380 L462,380 L462,600 L338,600 Z"/>
+    <path id="r-keep-roof" data-suggested="#9575cd" d="M318,388 Q400,410 482,388 L400,196 Z"/>
+    <path id="r-keep-flag" data-suggested="#ff8a80" d="M400,150 L452,164 L400,180 Z"/>
+    <path id="r-keep-window" data-suggested="#fff59d" d="M376,500 L376,464 C376,432.8 424,432.8 424,464 L424,500 Z"/>
+    <path id="r-wall" data-suggested="#ede7f6" d="M250,810 L250,558 L276,558 L276,580 L296,580 L296,558 L322,558 L322,580 L342,580 L342,558 L368,558 L368,580 L388,580 L388,558 L414,558 L414,580 L434,580 L434,558 L460,558 L460,580 L480,580 L480,558 L506,558 L506,580 L526,580 L526,558 L550,558 L550,810 Z"/>
+    <path id="r-tower-left" data-suggested="#ede7f6" d="M168,470 L272,470 L272,810 L168,810 Z"/>
+    <path id="r-roof-left" data-suggested="#7e57c2" d="M150,478 Q220,500 290,478 L220,300 Z"/>
+    <path id="r-flag-left" data-suggested="#80d8ff" d="M220,256 L266,269 L220,283 Z"/>
+    <path id="r-tower-left-window" data-suggested="#fff59d" d="M200,600 L200,560 C200,534 240,534 240,560 L240,600 Z"/>
+    <path id="r-tower-left-window-2" data-suggested="#fff59d" d="M204,708 L204,676 C204,655.2 236,655.2 236,676 L236,708 Z"/>
+    <path id="r-tower-left-band" data-suggested="#b39ddb" d="M168,620 L272,620 L272,638 L168,638 Z"/>
+    <path id="r-tower-right" data-suggested="#ede7f6" d="M528,470 L632,470 L632,810 L528,810 Z"/>
+    <path id="r-roof-right" data-suggested="#7e57c2" d="M510,478 Q580,500 650,478 L580,300 Z"/>
+    <path id="r-flag-right" data-suggested="#80d8ff" d="M580,256 L626,269 L580,283 Z"/>
+    <path id="r-tower-right-window" data-suggested="#fff59d" d="M560,600 L560,560 C560,534 600,534 600,560 L600,600 Z"/>
+    <path id="r-tower-right-window-2" data-suggested="#fff59d" d="M564,708 L564,676 C564,655.2 596,655.2 596,676 L596,708 Z"/>
+    <path id="r-tower-right-band" data-suggested="#b39ddb" d="M528,620 L632,620 L632,638 L528,638 Z"/>
+    <path id="r-gate" data-suggested="#a1887f" d="M346,810 L346,718 C346,647.8 454,647.8 454,718 L454,810 Z"/>
+    <path id="r-gate-knocker" data-suggested="#ffd54f" d="M419,760 A7,7 0 1 0 433,760 A7,7 0 1 0 419,760 Z"/>
+    <path id="r-wall-window-left" data-suggested="#fff59d" d="M288,676 L288,648 C288,624.6 324,624.6 324,648 L324,676 Z"/>
+    <path id="r-wall-window-right" data-suggested="#fff59d" d="M476,676 L476,648 C476,624.6 512,624.6 512,648 L512,676 Z"/>
+    <path id="r-heart" data-suggested="#ff80ab" d="M400,616 C392,600 368,604 372,624 C376,638 400,650 400,650 C400,650 424,638 428,624 C432,604 408,600 400,616 Z"/>
+    <path id="r-road" data-suggested="#ffe0b2" d="M346,810 C361.4,803 438.6,803 454,810 C469.4,817 487.4,865 500,880 C512.6,895 568,944 580,960 C592,976 660,1032 620,1040 C580,1048 220,1048 180,1040 C140,1032 208,976 220,960 C232,944 287.4,895 300,880 C312.6,865 330.6,817 346,810 Z"/>
+    <path id="r-bush-left" data-suggested="#81c784" d="M172,843.3 A31.9,31.9 0 0 1 123.2,860 A32.8,32.8 0 0 1 72,846.5 A22.7,22.7 0 0 1 57,813.1 A26.6,26.6 0 0 1 89.4,784.9 A34.4,34.4 0 0 1 144.9,783.1 A27.9,27.9 0 0 1 181.6,809.2 A22,22 0 0 1 172,843.3 Z"/>
+    <path id="r-bush-right" data-suggested="#81c784" d="M716.3,856.5 A34.4,34.4 0 0 1 660.8,855.6 A27,27 0 0 1 627.3,827.9 A22.5,22.5 0 0 1 641,794.3 A32.6,32.6 0 0 1 691.6,780 A32.2,32.2 0 0 1 741,795.8 A22.2,22.2 0 0 1 752,829.9 A27.6,27.6 0 0 1 716.3,856.5 Z"/>
+    <path id="r-tulip-1-stem" data-suggested="#4caf50" d="M77,900 L83,900 L83,960 L77,960 Z"/>
+    <path id="r-tulip-1-bloom" data-suggested="#ff8a80" d="M60,870 L70,882 L80,866 L90,882 L100,870 C102,894 92,904 80,904 C68,904 58,894 60,870 Z"/>
+    <path id="r-tulip-2-stem" data-suggested="#4caf50" d="M147,950 L153,950 L153,1010 L147,1010 Z"/>
+    <path id="r-tulip-2-bloom" data-suggested="#ba68c8" d="M130,920 L140,932 L150,916 L160,932 L170,920 C172,944 162,954 150,954 C138,954 128,944 130,920 Z"/>
+    <path id="r-tulip-3-stem" data-suggested="#4caf50" d="M657,930 L663,930 L663,990 L657,990 Z"/>
+    <path id="r-tulip-3-bloom" data-suggested="#ffd54f" d="M640,900 L650,912 L660,896 L670,912 L680,900 C682,924 672,934 660,934 C648,934 638,924 640,900 Z"/>
+    <path id="r-tulip-4-stem" data-suggested="#4caf50" d="M727,900 L733,900 L733,960 L727,960 Z"/>
+    <path id="r-tulip-4-bloom" data-suggested="#ff8a80" d="M710,870 L720,882 L730,866 L740,882 L750,870 C752,894 742,904 730,904 C718,904 708,894 710,870 Z"/>
+  </g>
+  <g id="highlights" fill="#ffffff" stroke="none">
+  </g>
+  <g id="details" fill="none" stroke="#2b2238" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M400,196 L400,150"/>
+    <path d="M220,300 L220,256"/>
+    <path d="M580,300 L580,256"/>
+    <path d="M382,700 L382,810"/>
+    <path d="M400,684 L400,810"/>
+    <path d="M418,700 L418,810"/>
+    <path d="M270,720 L294,720"/>
+    <path d="M300,760 L324,760"/>
+    <path d="M470,730 L494,730"/>
+    <path d="M510,770 L534,770"/>
+    <path d="M200,740 L224,740"/>
+    <path d="M240,780 L264,780"/>
+    <path d="M560,740 L584,740"/>
+    <path d="M600,780 L624,780"/>
+    <path d="M370,420 L394,420"/>
+    <path d="M420,540 L444,540"/>
+  </g>
+</svg>

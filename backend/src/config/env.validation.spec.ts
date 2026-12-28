@@ -3,6 +3,7 @@ import { NodeEnv, validateEnv } from './env.validation';
 const INVITE_HASH = '$scrypt$v=1$ln=15,r=8,p=3$e1CuZ6uc3cc+Ou2aJa4X/g==$CIBONBbha3nFaep9a/k3isG/vybaQT2NvxMMFwqYqV4=';
 const URI = 'mongodb+srv://user:s3cret-pass@cluster0.example.mongodb.net/?retryWrites=true';
 const STORAGE = '/home/example/creativity-data/artworks';
+const COLORING = '/home/example/creativity-data/coloring';
 const SECRET = 'x'.repeat(40);
 
 describe('validateEnv', () => {
@@ -72,6 +73,7 @@ describe('validateEnv', () => {
       NODE_ENV: 'production',
       SWAGGER_ENABLED: 'true',
       ARTWORK_STORAGE_PATH: STORAGE,
+      COLORING_STORAGE_PATH: COLORING,
       INVITE_CODE_HASHES: INVITE_HASH,
     };
     expect(() => validateEnv(prod)).toThrow(/SWAGGER_USER|SWAGGER_PASSWORD/);
@@ -88,6 +90,7 @@ describe('validateEnv', () => {
         MONGODB_URI: URI,
         NODE_ENV: 'production',
         ARTWORK_STORAGE_PATH: STORAGE,
+        COLORING_STORAGE_PATH: COLORING,
         INVITE_CODE_HASHES: INVITE_HASH,
       }),
     ).not.toThrow();
@@ -109,6 +112,19 @@ describe('validateEnv', () => {
     ).toThrow(/IMAGE_PROCESSING_CONCURRENCY/);
   });
 
+  it('requires a coloring storage path in production only', () => {
+    const prod = {
+      JWT_ACCESS_SECRET: SECRET,
+      MONGODB_URI: URI,
+      NODE_ENV: 'production',
+      ARTWORK_STORAGE_PATH: STORAGE,
+      INVITE_CODE_HASHES: INVITE_HASH,
+    };
+    expect(() => validateEnv(prod)).toThrow(/COLORING_STORAGE_PATH/);
+    expect(validateEnv({ ...prod, COLORING_STORAGE_PATH: COLORING }).COLORING_STORAGE_PATH).toBe(COLORING);
+    expect(validateEnv({ JWT_ACCESS_SECRET: SECRET, MONGODB_URI: URI }).COLORING_STORAGE_PATH).toBeUndefined();
+  });
+
   it('requires a long random JWT secret and applies auth defaults', () => {
     expect(() => validateEnv({ MONGODB_URI: URI })).toThrow(/JWT_ACCESS_SECRET/);
     expect(() => validateEnv({ MONGODB_URI: URI, JWT_ACCESS_SECRET: 'short-secret' })).toThrow(/JWT_ACCESS_SECRET/);
@@ -124,7 +140,13 @@ describe('validateEnv', () => {
   });
 
   it('closed beta: invitation hashes are required in production unless invites are switched off', () => {
-    const prod = { JWT_ACCESS_SECRET: SECRET, MONGODB_URI: URI, NODE_ENV: 'production', ARTWORK_STORAGE_PATH: STORAGE };
+    const prod = {
+      JWT_ACCESS_SECRET: SECRET,
+      MONGODB_URI: URI,
+      NODE_ENV: 'production',
+      ARTWORK_STORAGE_PATH: STORAGE,
+      COLORING_STORAGE_PATH: COLORING,
+    };
     expect(() => validateEnv(prod)).toThrow(/INVITE_CODE_HASHES/);
     expect(() => validateEnv({ ...prod, INVITE_CODE_HASHES: 'plain-code' })).toThrow(/INVITE_CODE_HASHES/);
     expect(

@@ -1,5 +1,6 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 
+import { ColoringDraftsStore } from '../../coloring/state/coloring-drafts.store';
 import type { ChildProfile, ChildProfileInput, ChildSummary } from '../models';
 import { AUTH_REPOSITORY } from '../repositories/auth.repository';
 import { CHILDREN_REPOSITORY } from '../repositories/children.repository';
@@ -29,6 +30,7 @@ export class ChildrenStore {
   private readonly repo = inject(CHILDREN_REPOSITORY);
   private readonly session = inject(DEVICE_SESSION);
   private readonly auth = inject(AUTH_REPOSITORY);
+  private readonly coloringDrafts = inject(ColoringDraftsStore);
 
   private readonly scope = computed(() => `${this.auth.user()?.uid ?? ''}|${this.session.mode() ?? ''}`);
   private readonly lists = signal<ScopedLists>({ scope: '', profiles: null, children: null });
@@ -88,6 +90,14 @@ export class ChildrenStore {
     if (this.session.mode() !== 'parent') return [];
     const loaded = await this.track(() => this.repo.list());
     if (!loaded) return this.children();
+    // The full list (active and paused): drafts of children deleted elsewhere leave this device.
+    const uid = this.auth.user()?.uid ?? '';
+    void this.coloringDrafts
+      .pruneChildren(
+        uid,
+        loaded.value.map((c) => c.id),
+      )
+      .catch(() => undefined);
     this.write(loaded.scope, {
       children: loaded.value,
       profiles: loaded.value.filter((c) => c.status === 'active').map(toSummary),
@@ -123,6 +133,7 @@ export class ChildrenStore {
   async remove(id: string): Promise<void> {
     const scope = this.scope();
     await this.repo.remove(id);
+    void this.coloringDrafts.clearChild(this.auth.user()?.uid ?? '', id).catch(() => undefined);
     if (scope !== this.scope()) return;
     this.write(scope, {
       children: this.current()?.children?.filter((c) => c.id !== id) ?? null,

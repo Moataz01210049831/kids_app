@@ -93,3 +93,6 @@ Thumbs.db
 keystore.properties
 *.jks
 *.keystore
+
+# Coloring authoring previews
+/coloring/authoring/out
