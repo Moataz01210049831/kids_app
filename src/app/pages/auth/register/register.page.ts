@@ -65,6 +65,8 @@ export class RegisterPage {
   protected readonly guidelinesLink = legalRoute('community-guidelines');
   /** The age gate refused: the form stays closed for this visit (neutral message, no account). */
   protected readonly ageBlocked = signal(false);
+  /** Shown only when the server asks for an invitation code (closed beta); hidden when sign-up is open. */
+  protected readonly needsInvite = signal(false);
 
   protected readonly model = signal<RegisterModel>({
     name: '',
@@ -89,11 +91,13 @@ export class RegisterPage {
     validate(p.confirmPassword, ({ value, valueOf }) =>
       value() && value() !== valueOf(p.password) ? { kind: 'mismatch', message: 'كلمتا المرور غير متطابقتين' } : null,
     );
-    validate(p.inviteCode, ({ value }) =>
-      !value().trim() || INVITE_CODE_PATTERN.test(value().trim())
+    validate(p.inviteCode, ({ value }) => {
+      if (!this.needsInvite()) return null;
+      if (!value().trim()) return { kind: 'required', message: 'اكتب رمز الدعوة' };
+      return INVITE_CODE_PATTERN.test(value().trim())
         ? null
-        : { kind: 'inviteCode', message: 'رمز الدعوة حروف إنجليزية وأرقام فقط' },
-    );
+        : { kind: 'inviteCode', message: 'رمز الدعوة حروف إنجليزية وأرقام فقط' };
+    });
     required(p.birthYear, { message: 'اكتب سنة ميلادك' });
     validate(p.birthYear, ({ value }) => {
       const message = value().trim() ? birthYearError(value()) : null;
@@ -122,7 +126,7 @@ export class RegisterPage {
           name,
           email,
           password,
-          inviteCode,
+          inviteCode: this.needsInvite() ? inviteCode : undefined,
           termsVersion: LEGAL_VERSION,
           birthYear: parseBirthYear(birthYear) ?? 0,
         });
@@ -131,6 +135,7 @@ export class RegisterPage {
           this.ageBlocked.set(true);
           return undefined;
         }
+        if (error instanceof AuthError && error.code === 'invite-required') this.needsInvite.set(true);
         const toast = await this.toasts.create({
           message: authErrorMessage(error),
           duration: 3500,

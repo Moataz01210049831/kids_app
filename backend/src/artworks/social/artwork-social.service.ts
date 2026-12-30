@@ -1,6 +1,7 @@
 import {
   ConflictException,
   ForbiddenException,
+  NotFoundException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -13,6 +14,8 @@ import { type Connection, type Model, Types } from 'mongoose';
 import type { ChildPrincipal } from '../../auth/auth.types';
 import { ChildrenService } from '../../children/children.service';
 import {
+  ArtistBlock,
+  ArtistReport,
   Artwork,
   ArtworkHide,
   ArtworkReaction,
@@ -28,12 +31,16 @@ export const SOCIAL_ERRORS = {
   ownArtwork: 'own_artwork',
   reportLimit: 'report_rate_limited',
   hideLimit: 'hide_limit_reached',
+  blockLimit: 'block_limit_reached',
+  blockNotFound: 'block_not_found',
 } as const;
 
 /** Reports one child can send per 24 hours. */
 export const REPORTS_PER_DAY = 10;
 /** Artworks one child can hide from their feed. */
 export const MAX_HIDDEN = 500;
+/** Artists one child can hide from their feed. */
+export const MAX_BLOCKED_ARTISTS = 200;
 
 export type SharedArtwork = Pick<
   Artwork,
@@ -85,6 +92,8 @@ export class ArtworkSocialService implements OnModuleInit {
     @InjectModel(ArtworkReaction.name) private readonly reactions: Model<ArtworkReaction>,
     @InjectModel(ArtworkReport.name) private readonly reports: Model<ArtworkReport>,
     @InjectModel(ArtworkHide.name) private readonly hides: Model<ArtworkHide>,
+    @InjectModel(ArtistBlock.name) private readonly blocks: Model<ArtistBlock>,
+    @InjectModel(ArtistReport.name) private readonly artistReports: Model<ArtistReport>,
     @InjectConnection() private readonly connection: Connection,
     private readonly children: ChildrenService,
   ) {}
@@ -93,16 +102,23 @@ export class ArtworkSocialService implements OnModuleInit {
     this.connection
       .asPromise()
       .then(() =>
-        Promise.all([this.reactions.createIndexes(), this.reports.createIndexes(), this.hides.createIndexes()]),
+        Promise.all([
+          this.reactions.createIndexes(),
+          this.reports.createIndexes(),
+          this.hides.createIndexes(),
+          this.blocks.createIndexes(),
+          this.artistReports.createIndexes(),
+        ]),
       )
       .catch((error: Error) => this.logger.warn(`Could not ensure reaction/report indexes: ${error.name}`));
   }
 
   /**
    * A published artwork that may be shown to other children right now, or null. The child's status
-   * is read from the child record itself (not from the artwork's denormalized copy).
+   * is read from the child record itself (not from the artwork's denormalized copy). With a viewer,
+   * an artwork of an artist that viewer blocked is not shared with them either.
    */
-  async findShared(artworkId: string): Promise<SharedArtwork | null> {
+  async findShared(artworkId: string, viewer?: ChildPrincipal): Promise<SharedArtwork | null> {
     if (!Types.ObjectId.isValid(artworkId)) return null;
     const artwork = await this.artworks
       .findOne(
@@ -112,13 +128,14 @@ export class ArtworkSocialService implements OnModuleInit {
       .lean<SharedArtwork>()
       .exec();
     if (!artwork || !(await this.children.isActive(artwork.childId))) return null;
+    if (viewer && (await this.isBlocked(viewer.childId, artwork.childId))) return null;
     return artwork;
   }
 
   // ---------- Reactions ----------
 
   async addReaction(viewer: ChildPrincipal, artworkId: string, type: ReactionType): Promise<ReactionState | null> {
-    const artwork = await this.findShared(artworkId);
+    const artwork = await this.findShared(artworkId, viewer);
     if (!artwork) return null;
     if (artwork.childId.toHexString() === viewer.childId) throw ownArtwork();
     const key = { artworkId: artwork._id, childId: new Types.ObjectId(viewer.childId), type };
@@ -130,7 +147,7 @@ export class ArtworkSocialService implements OnModuleInit {
       if (!isDuplicateKey(error)) throw error; // already there: adding again changes nothing
     }
     // Unpublished or deleted while this request ran: take the new reaction back.
-    if (inserted && !(await this.findShared(artworkId))) {
+    if (inserted && !(await this.findShared(artworkId, viewer))) {
       await this.reactions.deleteOne(key).exec();
       await this.sync(artwork._id);
       return null;
@@ -139,7 +156,7 @@ export class ArtworkSocialService implements OnModuleInit {
   }
 
   async removeReaction(viewer: ChildPrincipal, artworkId: string, type: ReactionType): Promise<ReactionState | null> {
-    const artwork = await this.findShared(artworkId);
+    const artwork = await this.findShared(artworkId, viewer);
     if (!artwork) return null;
     await this.reactions
       .deleteOne({ artworkId: artwork._id, childId: new Types.ObjectId(viewer.childId), type })
@@ -221,22 +238,14 @@ export class ArtworkSocialService implements OnModuleInit {
     artworkId: string,
     reason: ReportReason,
   ): Promise<{ created: boolean; hidden: boolean } | null> {
-    const artwork = await this.findShared(artworkId);
+    const artwork = await this.findShared(artworkId, viewer);
     if (!artwork) return null;
     if (artwork.childId.toHexString() === viewer.childId) throw ownArtwork();
     const reporterChildId = new Types.ObjectId(viewer.childId);
     const already = await this.reports.exists({ artworkId: artwork._id, reporterChildId }).exec();
     let created = false;
     if (!already) {
-      const recent = await this.reports
-        .countDocuments({ reporterChildId, createdAt: { $gte: new Date(Date.now() - DAY_MS) } })
-        .exec();
-      if (recent >= REPORTS_PER_DAY) {
-        throw new HttpException(
-          { message: 'Too many reports today', code: SOCIAL_ERRORS.reportLimit, retryAfterSeconds: 3600 },
-          HttpStatus.TOO_MANY_REQUESTS,
-        );
-      }
+      await this.assertReportAllowance(reporterChildId);
       try {
         await this.reports.create({
           artworkId: artwork._id,
@@ -289,6 +298,208 @@ export class ArtworkSocialService implements OnModuleInit {
       .lean()
       .exec();
     return rows.map((r) => r.artworkId);
+  }
+
+  /** Reports of artworks and of artists share one daily allowance per child. */
+  private async assertReportAllowance(reporterChildId: Types.ObjectId): Promise<void> {
+    const since = { reporterChildId, createdAt: { $gte: new Date(Date.now() - DAY_MS) } };
+    const [artworks, artists] = await Promise.all([
+      this.reports.countDocuments(since).exec(),
+      this.artistReports.countDocuments(since).exec(),
+    ]);
+    if (artworks + artists >= REPORTS_PER_DAY) {
+      throw new HttpException(
+        { message: 'Too many reports today', code: SOCIAL_ERRORS.reportLimit, retryAfterSeconds: 3600 },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+  }
+
+  // ---------- Artists: report and block ----------
+
+  /**
+   * Reports the artist of a shared artwork. One report per child and artist; the artist is also
+   * blocked for the reporter (like a reported artwork is hidden). The artist's id never leaves.
+   */
+  async reportArtist(
+    viewer: ChildPrincipal,
+    artworkId: string,
+    reason: ReportReason,
+  ): Promise<{ created: boolean; hidden: boolean } | null> {
+    const artwork = await this.findShared(artworkId, viewer);
+    if (!artwork) return null;
+    if (artwork.childId.toHexString() === viewer.childId) throw ownArtwork();
+    const reporterChildId = new Types.ObjectId(viewer.childId);
+    const already = await this.artistReports.exists({ artistChildId: artwork.childId, reporterChildId }).exec();
+    let created = false;
+    if (!already) {
+      await this.assertReportAllowance(reporterChildId);
+      try {
+        await this.artistReports.create({
+          artistChildId: artwork.childId,
+          artworkId: artwork._id,
+          reporterChildId,
+          reporterParentId: new Types.ObjectId(viewer.parentId),
+          reason,
+        });
+        created = true;
+        this.logger.warn(`Artist of artwork ${artwork._id.toHexString()} reported (${reason})`);
+      } catch (error) {
+        if (!isDuplicateKey(error)) throw error;
+      }
+    }
+    const hidden = await this.block(viewer, artwork.childId).then(
+      () => true,
+      () => false,
+    );
+    return { created, hidden };
+  }
+
+  /** "Hide all artworks from this artist", from one of their shared artworks. */
+  async blockArtist(viewer: ChildPrincipal, artworkId: string): Promise<boolean> {
+    const artwork = await this.findShared(artworkId, viewer);
+    if (!artwork) return false;
+    if (artwork.childId.toHexString() === viewer.childId) throw ownArtwork();
+    await this.block(viewer, artwork.childId);
+    return true;
+  }
+
+  private async block(viewer: ChildPrincipal, artistChildId: Types.ObjectId): Promise<void> {
+    const childId = new Types.ObjectId(viewer.childId);
+    if (await this.blocks.exists({ childId, blockedChildId: artistChildId }).exec()) return;
+    if ((await this.blocks.countDocuments({ childId }).exec()) >= MAX_BLOCKED_ARTISTS) {
+      throw new ConflictException({
+        message: `At most ${MAX_BLOCKED_ARTISTS} hidden artists`,
+        code: SOCIAL_ERRORS.blockLimit,
+      });
+    }
+    await this.blocks
+      .updateOne(
+        { childId, blockedChildId: artistChildId },
+        { $setOnInsert: { childId, blockedChildId: artistChildId, parentId: new Types.ObjectId(viewer.parentId) } },
+        { upsert: true },
+      )
+      .exec()
+      .catch((error: unknown) => {
+        if (!isDuplicateKey(error)) throw error;
+      });
+  }
+
+  async isBlocked(viewerChildId: string, artistChildId: Types.ObjectId): Promise<boolean> {
+    return (
+      (await this.blocks
+        .exists({ childId: new Types.ObjectId(viewerChildId), blockedChildId: artistChildId })
+        .exec()) !== null
+    );
+  }
+
+  async blockedArtistIds(childId: string): Promise<Types.ObjectId[]> {
+    const rows = await this.blocks
+      .find({ childId: new Types.ObjectId(childId) }, { blockedChildId: 1 })
+      .limit(MAX_BLOCKED_ARTISTS)
+      .lean()
+      .exec();
+    return rows.map((r) => r.blockedChildId);
+  }
+
+  /**
+   * For the parent: the artists their children hid, newest first. Only the block's own id, the
+   * artist's nickname and avatar; never the artist's id or anything about their family.
+   */
+  async blocksForParent(
+    parentId: string,
+  ): Promise<{ id: string; childId: string; artist: { nickname: string; avatarId: string }; blockedAt: string }[]> {
+    const rows = await this.blocks
+      .find({ parentId: new Types.ObjectId(parentId) })
+      .sort({ createdAt: -1 })
+      .limit(1000)
+      .lean()
+      .exec();
+    const profiles = await this.children.publicProfiles(rows.map((r) => r.blockedChildId));
+    return rows.flatMap((row) => {
+      const profile = profiles.get(row.blockedChildId.toHexString());
+      if (!profile) return []; // the artist was deleted; the purge removes the row
+      return [
+        {
+          id: row._id.toHexString(),
+          childId: row.childId.toHexString(),
+          artist: { nickname: profile.displayName, avatarId: profile.avatarId },
+          blockedAt: row.createdAt.toISOString(),
+        },
+      ];
+    });
+  }
+
+  /** The parent lifts a block of one of their children. 404 unless it is theirs. */
+  async unblockForParent(parentId: string, blockId: string): Promise<void> {
+    const found =
+      Types.ObjectId.isValid(blockId) &&
+      (await this.blocks.deleteOne({ _id: new Types.ObjectId(blockId), parentId: new Types.ObjectId(parentId) }).exec())
+        .deletedCount > 0;
+    if (!found) {
+      throw new NotFoundException({ message: 'Block not found', code: SOCIAL_ERRORS.blockNotFound });
+    }
+  }
+
+  /**
+   * For the operator: reported artists, most reported first, with their artworks that are shared now
+   * (to look at with operator/artworks/:id/image and act on with operator/artworks/:id/remove).
+   */
+  async reportedArtists(limit = 50): Promise<
+    {
+      artistNickname: string | null;
+      active: boolean;
+      reports: number;
+      reasons: Partial<Record<ReportReason, number>>;
+      lastReportedAt: string;
+      reportedFromArtworkIds: string[];
+      sharedArtworkIds: string[];
+    }[]
+  > {
+    const rows = await this.artistReports
+      .aggregate<{
+        _id: Types.ObjectId;
+        reports: number;
+        reasons: ReportReason[];
+        from: Types.ObjectId[];
+        last: Date;
+      }>([
+        {
+          $group: {
+            _id: '$artistChildId',
+            reports: { $sum: 1 },
+            reasons: { $push: '$reason' },
+            from: { $addToSet: '$artworkId' },
+            last: { $max: '$createdAt' },
+          },
+        },
+        { $sort: { reports: -1, last: -1 } },
+        { $limit: limit },
+      ])
+      .exec();
+    const profiles = await this.children.publicProfiles(rows.map((r) => r._id));
+    const result = [];
+    for (const row of rows) {
+      const shared = await this.artworks
+        .find({ childId: row._id, 'publication.state': 'published', 'publication.blocked': false }, { _id: 1 })
+        .sort({ 'publication.publishedAt': -1 })
+        .limit(50)
+        .lean()
+        .exec();
+      const reasons: Partial<Record<ReportReason, number>> = {};
+      for (const reason of row.reasons) reasons[reason] = (reasons[reason] ?? 0) + 1;
+      const profile = profiles.get(row._id.toHexString());
+      result.push({
+        artistNickname: profile?.displayName ?? null,
+        active: profile?.active ?? false,
+        reports: row.reports,
+        reasons,
+        lastReportedAt: row.last.toISOString(),
+        reportedFromArtworkIds: row.from.map((id) => id.toHexString()),
+        sharedArtworkIds: shared.map((a) => a._id.toHexString()),
+      });
+    }
+    return result;
   }
 
   /** For the operator: most reported first. Reports are never acted on automatically. */
@@ -364,6 +575,9 @@ export class ArtworkSocialService implements OnModuleInit {
       this.reactions.deleteMany({ childId }).exec(),
       this.reports.deleteMany({ reporterChildId: childId }).exec(),
       this.hides.deleteMany({ childId }).exec(),
+      // Blocks and artist reports, made by this child or about this child.
+      this.blocks.deleteMany({ $or: [{ childId }, { blockedChildId: childId }] }).exec(),
+      this.artistReports.deleteMany({ $or: [{ reporterChildId: childId }, { artistChildId: childId }] }).exec(),
     ]);
     for (const artworkId of touched) await this.sync(artworkId);
   }
@@ -404,6 +618,21 @@ export class ArtworkSocialService implements OnModuleInit {
       const touched = await this.reactions.distinct('artworkId', { childId }).exec();
       goneByChildren += (await this.reactions.deleteMany({ childId }).exec()).deletedCount;
       for (const artworkId of touched) await this.sync(artworkId);
+    }
+
+    // Blocks and artist reports of children that were deleted.
+    const blockChildren = [
+      ...(await this.blocks.distinct('childId').exec()),
+      ...(await this.blocks.distinct('blockedChildId').exec()),
+      ...(await this.artistReports.distinct('reporterChildId').exec()),
+      ...(await this.artistReports.distinct('artistChildId').exec()),
+    ];
+    const liveBlockChildren = await this.children.publicProfiles(blockChildren);
+    const goneBlockChildren = blockChildren.filter((id) => !liveBlockChildren.has(id.toHexString()));
+    if (goneBlockChildren.length > 0) {
+      const gone = { $in: goneBlockChildren };
+      await this.blocks.deleteMany({ $or: [{ childId: gone }, { blockedChildId: gone }] }).exec();
+      await this.artistReports.deleteMany({ $or: [{ reporterChildId: gone }, { artistChildId: gone }] }).exec();
     }
 
     const withReactions = await this.reactions.distinct('artworkId').exec();

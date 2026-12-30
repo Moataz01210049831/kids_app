@@ -5,6 +5,7 @@ import type {
   ApiArtwork,
   ApiArtworkPage,
   ApiArtworkUsage,
+  ApiBlockedArtist,
   ApiExploreArtwork,
   ApiExplorePage,
   ApiExploreReactions,
@@ -48,11 +49,14 @@ export class MockArtworkRepository implements ArtworkRepository {
   private readonly auth = inject(MockAuthRepository);
   private readonly items: Stored[] = [];
   private readonly hidden = new Map<string, Set<string>>();
+  /** Artists hidden by a child (the server's artist_blocks). */
+  private readonly blocks: { id: string; parentId: string; childId: string; artistChildId: string; at: string }[] = [];
   private seq = 0;
   /** Set by a test to make the next calls fail. */
   failWith: ArtworkError | null = null;
   readonly imageRequests: string[] = [];
   readonly reports: { artworkId: string; reason: ReportReasonId }[] = [];
+  readonly artistReports: { artworkId: string; reason: ReportReasonId }[] = [];
 
   upload(input: ArtworkUploadInput): Observable<ArtworkUploadEvent> {
     return new Observable<ArtworkUploadEvent>((subscriber) => {
@@ -219,6 +223,7 @@ export class MockArtworkRepository implements ArtworkRepository {
       (a) =>
         a.publication.state === 'published' &&
         !hidden.has(a.id) &&
+        !this.isBlocked(childId, a.childId) &&
         (!query.category || a.category === query.category) &&
         (!q || a.title.toLowerCase().includes(q)),
     );
@@ -278,6 +283,56 @@ export class MockArtworkRepository implements ArtworkRepository {
     this.hidden.set(childId, set);
   }
 
+  async reportArtist(id: string, reason: ReportReasonId): Promise<ApiReportResult> {
+    const artwork = this.published(id);
+    if (artwork.childId === this.child().childId) throw new ArtworkError('own-artwork');
+    this.artistReports.push({ artworkId: id, reason });
+    await this.hideArtist(id);
+    return { created: true, hidden: true };
+  }
+
+  async hideArtist(id: string): Promise<void> {
+    const { parentId, childId } = this.child();
+    const artwork = this.published(id);
+    if (artwork.childId === childId) throw new ArtworkError('own-artwork');
+    if (this.isBlocked(childId, artwork.childId)) return;
+    this.blocks.push({
+      id: `block-${++this.seq}`,
+      parentId,
+      childId,
+      artistChildId: artwork.childId,
+      at: new Date().toISOString(),
+    });
+  }
+
+  async blockedArtists(): Promise<ApiBlockedArtist[]> {
+    this.fail();
+    const parentId = this.parent();
+    return this.blocks
+      .filter((b) => b.parentId === parentId)
+      .map((b) => {
+        const artist = this.items.find((a) => a.childId === b.artistChildId)?.artist;
+        return {
+          id: b.id,
+          childId: b.childId,
+          artist: { nickname: artist?.nickname ?? '', avatarId: artist?.avatarId ?? 'boy-1' },
+          blockedAt: b.at,
+        };
+      });
+  }
+
+  async unblockArtist(blockId: string): Promise<void> {
+    this.fail();
+    const parentId = this.parent();
+    const index = this.blocks.findIndex((b) => b.id === blockId && b.parentId === parentId);
+    if (index < 0) throw new ArtworkError('not-found');
+    this.blocks.splice(index, 1);
+  }
+
+  private isBlocked(viewerChildId: string, artistChildId: string): boolean {
+    return this.blocks.some((b) => b.childId === viewerChildId && b.artistChildId === artistChildId);
+  }
+
   async fetchImage(audience: ArtworkAudience, id: string, variant: ArtworkImageVariant): Promise<Blob> {
     this.imageRequests.push(`${audience}:${variant}:${id}`);
     if (audience === 'child') this.mine(id);
@@ -295,8 +350,16 @@ export class MockArtworkRepository implements ArtworkRepository {
    * Test helper: a published artwork of another family's child, as if it had been uploaded and
    * approved there.
    */
-  seedPublished(input: { title: string; nickname?: string; total?: number; publishedAt?: string }): string {
-    const artwork = this.create(`other-parent-${this.seq}`, `other-child-${this.seq}`, {
+  seedPublished(input: {
+    title: string;
+    nickname?: string;
+    total?: number;
+    publishedAt?: string;
+    /** Same value = same artist (child) of the same other family. */
+    artist?: string;
+  }): string {
+    const key = input.artist ?? String(this.seq);
+    const artwork = this.create(`other-parent-${key}`, `other-child-${key}`, {
       title: input.title,
       description: '',
       category: 'drawing',
@@ -390,6 +453,9 @@ export class MockArtworkRepository implements ArtworkRepository {
     this.fail();
     const artwork = this.items.find((a) => a.id === id && a.publication.state === 'published');
     if (!artwork) throw new ArtworkError('not-found');
+    // Like the server: an artist the viewing child hid is not shared with them.
+    const viewer = this.auth.mode() === 'child' ? this.auth.activeChild()?.id : undefined;
+    if (viewer && this.isBlocked(viewer, artwork.childId)) throw new ArtworkError('not-found');
     return artwork;
   }
 

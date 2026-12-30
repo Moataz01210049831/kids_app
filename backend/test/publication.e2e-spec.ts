@@ -693,6 +693,125 @@ describe('Publication, Explore, reactions and reports (e2e)', () => {
       await requestPublication(fam.kids[0], art.id).expect(200);
     });
 
+    it('hiding an artist hides all their artworks from that child only; only the parent can lift it', async () => {
+      const artist = await family(['رسّام']);
+      const viewer = await family(['ليلى', 'آدم']);
+      const outsider = await family(['غريب']);
+      const first = await published(artist, 'أولى');
+      const second = await published(artist, 'ثانية');
+      const otherArt = await published(outsider, 'غيرها');
+
+      await call('post', `/explore/artworks/${first.id}/hide-artist`, artist.kids[0]).expect(403);
+      await call('post', `/explore/artworks/${first.id}/hide-artist`, viewer.kids[0]).expect(204);
+      await call('post', `/explore/artworks/${second.id}/hide-artist`, viewer.kids[0]).expect(404); // already hidden
+
+      const ids = await feedIds(viewer.kids[0], '?limit=50');
+      expect(ids).not.toContain(first.id);
+      expect(ids).not.toContain(second.id);
+      expect(ids).toContain(otherArt.id);
+      // Enforced on every route, not only the feed.
+      await call('get', `/explore/artworks/${second.id}`, viewer.kids[0]).expect(404);
+      await call('get', `/explore/artworks/${second.id}/thumbnail`, viewer.kids[0]).expect(404);
+      await call('put', `/explore/artworks/${second.id}/reactions/love`, viewer.kids[0]).expect(404);
+      await call('post', `/explore/artworks/${second.id}/report`, viewer.kids[0], { reason: 'other' }).expect(404);
+      // The sibling and everyone else still see the artist.
+      expect(await feedIds(viewer.kids[1], '?limit=50')).toContain(second.id);
+      expect(await feedIds(outsider.kids[0], '?limit=50')).toContain(second.id);
+
+      // A child can't read or lift blocks; another parent can't see or lift them.
+      await call('get', '/blocked-artists', viewer.kids[0]).expect(403);
+      expect((await call('get', '/blocked-artists', outsider.parent).expect(200)).body).toEqual([]);
+      const list = (await call('get', '/blocked-artists', viewer.parent).expect(200)).body as {
+        id: string;
+        childId: string;
+        artist: object;
+      }[];
+      expect(list).toHaveLength(1);
+      expect(list[0]).toMatchObject({ childId: viewer.childIds[0], artist: { nickname: 'رسّام', avatarId: 'girl-1' } });
+      // Nothing that identifies the artist's family.
+      expect(JSON.stringify(list)).not.toContain(artist.childIds[0]);
+      expect(JSON.stringify(list)).not.toContain(artist.parentId);
+      await call('delete', `/blocked-artists/${list[0].id}`, outsider.parent).expect(404);
+      await call('delete', `/blocked-artists/${list[0].id}`, viewer.kids[0]).expect(403);
+
+      await call('delete', `/blocked-artists/${list[0].id}`, viewer.parent).expect(204);
+      await call('delete', `/blocked-artists/${list[0].id}`, viewer.parent).expect(404);
+      expect(await feedIds(viewer.kids[0], '?limit=50')).toContain(second.id);
+      await call('get', `/explore/artworks/${second.id}`, viewer.kids[0]).expect(200);
+    });
+
+    it('reporting an artist: one report per child, hides the artist, shares the daily limit, reaches the operator', async () => {
+      const artist = await family(['فنانة']);
+      const viewer = await family(['مريم']);
+      const art = await published(artist, 'لوحة');
+      const later = await published(artist, 'لوحة أخرى');
+
+      await call('post', `/explore/artworks/${art.id}/report-artist`, viewer.kids[0], { reason: 'nope' }).expect(400);
+      await call('post', `/explore/artworks/${art.id}/report-artist`, artist.kids[0], { reason: 'other' }).expect(403);
+      const first = (
+        await call('post', `/explore/artworks/${art.id}/report-artist`, viewer.kids[0], { reason: 'scary' }).expect(200)
+      ).body;
+      expect(first).toEqual({ created: true, hidden: true });
+      const ids = await feedIds(viewer.kids[0], '?limit=50');
+      expect(ids).not.toContain(art.id);
+      expect(ids).not.toContain(later.id);
+      // Hidden now, so a second report from this child can't reach it.
+      await call('post', `/explore/artworks/${later.id}/report-artist`, viewer.kids[0], { reason: 'other' }).expect(
+        404,
+      );
+      // Not acted on automatically: still shared with everyone else.
+      const other = await family(['زياد']);
+      expect(await feedIds(other.kids[0], '?limit=50')).toContain(art.id);
+
+      const list = (await operator('get', '/reports/artists').expect(200)).body as {
+        artistNickname: string;
+        reports: number;
+        reasons: object;
+        reportedFromArtworkIds: string[];
+        sharedArtworkIds: string[];
+      }[];
+      const entry = list.find((r) => r.reportedFromArtworkIds.includes(art.id));
+      expect(entry).toMatchObject({ artistNickname: 'فنانة', reports: 1, reasons: { scary: 1 } });
+      expect(entry!.sharedArtworkIds).toEqual(expect.arrayContaining([art.id, later.id]));
+      expect(JSON.stringify(list)).not.toContain(artist.childIds[0]);
+      expect(JSON.stringify(list)).not.toContain(artist.parentId);
+      await operator('get', '/reports/artists', 'wrong-key-wrong-key-wrong-key').expect(404);
+      // The existing removal works on the artist's artworks.
+      await operator('post', `/artworks/${later.id}/remove`).expect(200);
+      expect(await feedIds(other.kids[0], '?limit=50')).not.toContain(later.id);
+
+      // Artwork and artist reports share one daily allowance.
+      const busy = await family(['كثير']);
+      await reports.insertMany(
+        Array.from({ length: 9 }, () => ({
+          artworkId: new Types.ObjectId(),
+          reporterChildId: new Types.ObjectId(busy.childIds[0]),
+          reporterParentId: new Types.ObjectId(busy.parentId),
+          reason: 'other',
+        })),
+      );
+      await call('post', `/explore/artworks/${art.id}/report-artist`, busy.kids[0], { reason: 'other' }).expect(200);
+      const more = await published(other, 'زيادة');
+      const limited = await call('post', `/explore/artworks/${more.id}/report`, busy.kids[0], {
+        reason: 'other',
+      }).expect(429);
+      expect(limited.body.code).toBe('report_rate_limited');
+    });
+
+    it('deleting a child removes the artist blocks and artist reports by or about them', async () => {
+      const artist = await family(['يمحى']);
+      const viewer = await family(['باقي']);
+      const art = await published(artist);
+      await call('post', `/explore/artworks/${art.id}/report-artist`, viewer.kids[0], { reason: 'other' }).expect(200);
+      expect((await call('get', '/blocked-artists', viewer.parent).expect(200)).body).toHaveLength(1);
+      await call('delete', `/children/${artist.childIds[0]}`, artist.parent).expect(204);
+      expect((await call('get', '/blocked-artists', viewer.parent).expect(200)).body).toEqual([]);
+      const reported = (await operator('get', '/reports/artists').expect(200)).body as {
+        reportedFromArtworkIds: string[];
+      }[];
+      expect(reported.some((r) => r.reportedFromArtworkIds.includes(art.id))).toBe(false);
+    });
+
     it('a pending artwork removed by the operator cannot be approved by a stale decision', async () => {
       const fam = await family();
       const art = await uploadArt(fam.kids[0]);

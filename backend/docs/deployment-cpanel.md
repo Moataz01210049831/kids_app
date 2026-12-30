@@ -412,7 +412,12 @@ itself, so a deactivated or deleted child's artworks disappear at once (`404`).
 | child | `PUT` / `DELETE /explore/artworks/:id/reactions/:type` | `love, colors, star, artist, wow, keep-going` |
 | child | `POST /explore/artworks/:id/report` | `{reason}`: `inappropriate, personal_info, scary, not_artwork, other`. Also hides it for that child. 10 per day |
 | child | `POST` / `DELETE /explore/artworks/:id/hide` | "don't show me this" (500 per child) |
+| child | `POST /explore/artworks/:id/report-artist` | `{reason}` (same reasons): reports the artist of this artwork. One per child and artist; also hides all their artworks for that child. Shares the 10 per day with artwork reports |
+| child | `POST /explore/artworks/:id/hide-artist` | "hide all artworks from this artist" (200 artists per child). The child can't undo it |
+| parent | `GET /blocked-artists` | artists the parent's children hid: block id, childId, nickname, avatar (never the artist's id) |
+| parent | `DELETE /blocked-artists/:id` | show that artist to the child again (parent Settings in the app) |
 | operator | `GET /operator/reports?limit=50` | most-reported first |
+| operator | `GET /operator/reports/artists?limit=50` | reported artists: nickname, reasons, `reportedFromArtworkIds` and `sharedArtworkIds` (their artworks in Explore now) |
 | operator | `GET /operator/artworks/:id/image` | look at a reported image |
 | operator | `POST /operator/artworks/:id/remove` | emergency removal: unpublished and blocked |
 | operator | `POST /operator/artworks/:id/restore` | lifts the block (stays unpublished) |
@@ -446,8 +451,11 @@ minutes → `429 invite_code_throttled` (in memory, per process).
 Without the variable, or with a wrong key, the operator endpoints answer `404` (as if they did not exist).
 They are not in Swagger and are limited to 30 requests per minute.
 
-**Routine**: check `GET /operator/reports` daily during the beta. For anything unsafe, `remove` first
-(immediate), then look closer. Tell the family when appropriate.
+**Routine**: check `GET /operator/reports` **and** `GET /operator/reports/artists` daily. For anything
+unsafe, `remove` first (immediate), then look closer. For a reported artist, look at each id in
+`sharedArtworkIds` with `/operator/artworks/:id/image` and `remove` the ones that break the rules. Tell
+the family when appropriate. Reports are never acted on automatically; artist blocks only change what
+the reporting child sees.
 
 ### Migration (automatic, at startup)
 
@@ -457,7 +465,8 @@ No manual step. At the first start of the new version:
   the reserved Phase 4 fields (`visibility`, `parentApproval`, `moderation`) are removed. It is
   idempotent and runs only for artworks without a publication state.
 - New collections and indexes are created: `artwork_reactions` (unique per artwork + child + type),
-  `artwork_reports` (one per artwork + child), `artwork_hides`, plus partial indexes on published
+  `artwork_reports` (one per artwork + child), `artwork_hides`, `artist_blocks` (one per child +
+  artist) and `artist_reports` (one per child + artist), plus partial indexes on published
   artworks for the Explore sorts.
 - Nothing becomes public by itself: no artwork is published without a new request and approval.
 
@@ -580,6 +589,52 @@ not in spam). Without `SMTP_HOST` the app still starts; password recovery answer
 3. Set the email variables, restart, run the email test above.
 4. The legal documents are now version `2026-12-23`: existing accounts accept them once in the app.
    Upload the regenerated `legal/site` files if you publish them.
+
+## Public legal pages (Google Play privacy policy URL)
+
+Google Play needs a public URL for the privacy policy (store listing and Data safety). The pages are
+static HTML generated from `legal/ar` and `legal/en` (`npm run legal:build`, in the app folder); they
+have no scripts, no external files and no tracking. They are not served by the API.
+
+1. On your computer, in the app folder: `npm run legal:build`, then make a zip of the **contents** of
+   `legal/site` (the files `index.html`, `privacy.html`, `terms.html`, `child-safety.html`,
+   `community-guidelines.html` and the `en` folder), not of the folder itself.
+2. cPanel → **File Manager** → `public_html` → **+ Folder** → `creativity-world`. Do not use the
+   `creativity-api` folder or the Node.js app folder.
+3. Open `public_html/creativity-world` → **Upload** → the zip → back in File Manager, right-click the zip
+   → **Extract** → delete the zip.
+4. Check in a private browser window:
+   - `https://moatazhelwa.com/creativity-world/privacy.html` (Arabic) and
+     `https://moatazhelwa.com/creativity-world/en/privacy.html` (English) show the policy with the date
+     of the last update;
+   - the same for `terms.html`, `child-safety.html` and `community-guidelines.html`;
+   - the address bar shows the padlock (HTTPS).
+5. Google Play Console:
+   - **Privacy policy** (App content → Privacy policy, and the store listing):
+     `https://moatazhelwa.com/creativity-world/privacy.html`.
+   - **Account deletion URL** (App content → Data safety → Data deletion):
+     `https://moatazhelwa.com/creativity-api/v1/web/account/delete`.
+   - **Child safety standards** (App content, for apps with user content):
+     `https://moatazhelwa.com/creativity-world/child-safety.html`.
+
+**Updating**: after any change in `legal/`, run `npm run legal:build` and upload the changed files again
+(overwrite). The app has its own copy of the documents, built in at `npm run build`, so a policy change
+also needs a new app release to show inside the app. A new `version` in `legal/legal.config.json`
+asks every family to accept again; a new `effectiveDate` only changes the date shown.
+
+### Deploying the artist reporting and hiding update
+
+1. Back up first (*Backups and restore*). No migration: the collections `artist_blocks` and
+   `artist_reports` and their indexes are created at startup; nothing existing changes.
+2. Upload the new build (`npm run package` → `release/creativity-api.zip`), no new dependency, then
+   `npm install --omit=dev` and **Restart**.
+3. Verify (no data is changed):
+   - `GET /health/ready` → ok;
+   - `GET /blocked-artists` without a token → 401;
+   - Postman (phase5 collection, operator key as the current value) → **Reported artists** → 200 `[]`;
+     with a wrong key → 404.
+4. Upload the regenerated legal pages (above).
+5. Rollback: the previous zip. The two new collections are ignored by the old version; they can stay.
 
 ## Coloring World: template library
 

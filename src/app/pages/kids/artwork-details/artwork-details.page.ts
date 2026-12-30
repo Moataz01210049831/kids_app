@@ -248,36 +248,79 @@ export class ArtworkDetailsPage {
     });
   }
 
+  /** The report menu: this artwork, or its artist. */
   protected async report(): Promise<void> {
     const art = this.artwork();
     if (!art || this.busy()) return;
-    let picked: ReportReasonId | null = null;
+    const target = await this.pick<'artwork' | 'artist'>('عن ماذا تريد الإبلاغ؟', [
+      { text: 'الإبلاغ عن هذه الرسمة', icon: 'image-outline', value: 'artwork' },
+      { text: 'الإبلاغ عن هذا الفنان', icon: 'person-outline', value: 'artist' },
+    ]);
+    if (!target) return;
+    const reason = await this.pickReason(
+      target === 'artwork' ? 'لماذا تريد الإبلاغ عن هذه الرسمة؟' : 'لماذا تريد الإبلاغ عن هذا الفنان؟',
+    );
+    if (!reason) return;
+    await this.run(async () => {
+      if (target === 'artwork') {
+        await this.explore.report(art.id, reason);
+        await this.toast('شكرًا لك! أخفينا الرسمة عنك، وسنراجعها.', 'success');
+      } else {
+        await this.explore.reportArtist(art.id, reason);
+        await this.toast('شكرًا لك! أخفينا رسومات هذا الفنان عنك، وسنراجع البلاغ.', 'success');
+      }
+      await this.router.navigateByUrl(APP_ROUTES.explore);
+    });
+  }
+
+  /** The hide menu: this artwork, or every artwork of its artist. */
+  protected async hide(): Promise<void> {
+    const art = this.artwork();
+    if (!art || this.busy()) return;
+    const target = await this.pick<'artwork' | 'artist'>('ماذا تريد أن تخفي؟', [
+      { text: 'إخفاء هذه الرسمة', icon: 'eye-off-outline', value: 'artwork' },
+      { text: 'إخفاء كل رسومات هذا الفنان', icon: 'person-remove-outline', value: 'artist' },
+    ]);
+    if (!target) return;
+    if (target === 'artist') {
+      const ok = await this.confirm(
+        'إخفاء كل رسومات هذا الفنان',
+        'لن ترى أي رسمة من هذا الفنان في الاستكشاف. يستطيع ولي أمرك إظهارها مرة أخرى من الإعدادات.',
+        'إخفاء',
+      );
+      if (!ok) return;
+    }
+    await this.run(async () => {
+      if (target === 'artwork') {
+        await this.explore.hide(art.id);
+        await this.toast('لن تظهر لك هذه الرسمة بعد الآن', 'success');
+      } else {
+        await this.explore.hideArtist(art.id);
+        await this.toast('لن تظهر لك رسومات هذا الفنان بعد الآن', 'success');
+      }
+      await this.router.navigateByUrl(APP_ROUTES.explore);
+    });
+  }
+
+  private async pickReason(header: string): Promise<ReportReasonId | null> {
+    return this.pick(
+      header,
+      REPORT_REASONS.map((r) => ({ text: r.label, value: r.id })),
+    );
+  }
+
+  private async pick<T>(header: string, options: { text: string; icon?: string; value: T }[]): Promise<T | null> {
+    let picked: T | null = null;
     const sheet = await this.sheets.create({
-      header: 'لماذا تريد الإبلاغ عن هذه الرسمة؟',
+      header,
       buttons: [
-        ...REPORT_REASONS.map((r) => ({ text: r.label, handler: () => void (picked = r.id) })),
+        ...options.map((o) => ({ text: o.text, icon: o.icon, handler: () => void (picked = o.value) })),
         { text: 'إلغاء', role: 'cancel', icon: 'close' },
       ],
     });
     await sheet.present();
     await sheet.onDidDismiss();
-    const reason = picked as ReportReasonId | null;
-    if (!reason) return;
-    await this.run(async () => {
-      await this.explore.report(art.id, reason);
-      await this.toast('شكرًا لك! أخفينا الرسمة عنك، وسنراجعها.', 'success');
-      await this.router.navigateByUrl(APP_ROUTES.explore);
-    });
-  }
-
-  protected async hide(): Promise<void> {
-    const art = this.artwork();
-    if (!art || this.busy()) return;
-    await this.run(async () => {
-      await this.explore.hide(art.id);
-      await this.toast('لن تظهر لك هذه الرسمة بعد الآن', 'success');
-      await this.router.navigateByUrl(APP_ROUTES.explore);
-    });
+    return picked;
   }
 
   // ---------- helpers ----------

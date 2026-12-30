@@ -62,6 +62,8 @@ export class ExploreService {
     if (options.q) filter.title = { $regex: escapeRegex(options.q), $options: 'i' };
     const hidden = await this.social.hiddenIds(viewer.childId);
     if (hidden.length > 0) filter._id = { $nin: hidden };
+    const blocked = await this.social.blockedArtistIds(viewer.childId);
+    if (blocked.length > 0) filter.childId = { $nin: blocked };
     if (options.cursor) filter.$or = afterCursor(sort, decodeCursor(sort, options.cursor));
 
     const order: Record<string, 1 | -1> =
@@ -114,9 +116,9 @@ export class ExploreService {
     return this.artworksService.openStored(await this.shared(viewer, artworkId), variant);
   }
 
-  /** 404 unless the artwork is shared right now (and not hidden by this child). */
+  /** 404 unless the artwork is shared right now and its artist is not blocked by this child. */
   private async shared(viewer: ChildPrincipal, artworkId: string): Promise<SharedArtwork> {
-    const artwork = await this.social.findShared(artworkId);
+    const artwork = await this.social.findShared(artworkId, viewer);
     if (!artwork) throw artworkNotFound();
     return artwork;
   }

@@ -25,6 +25,7 @@ import type {
   ApiExploreReactions,
   ApiPublicationEvent,
   ApiPublicationSummary,
+  ApiBlockedArtist,
   ApiReportResult,
 } from './artwork-api.types';
 
@@ -34,6 +35,8 @@ const PUBLICATION_CONFLICTS: Record<string, ArtworkError['code']> = {
   stale_decision: 'stale-decision',
   publication_blocked: 'blocked',
   child_inactive: 'child-unavailable',
+  hide_limit_reached: 'hide-limit',
+  block_limit_reached: 'hide-limit',
 };
 
 interface ErrorFields {
@@ -238,6 +241,22 @@ export class RestArtworkRepository implements ArtworkRepository {
 
   async hide(id: string): Promise<void> {
     await this.call(this.http.post<void>(`${this.exploreUrl(id)}/hide`, null));
+  }
+
+  reportArtist(id: string, reason: ReportReasonId): Promise<ApiReportResult> {
+    return this.call(this.http.post<ApiReportResult>(`${this.exploreUrl(id)}/report-artist`, { reason }));
+  }
+
+  async hideArtist(id: string): Promise<void> {
+    await this.call(this.http.post<void>(`${this.exploreUrl(id)}/hide-artist`, null));
+  }
+
+  blockedArtists(): Promise<ApiBlockedArtist[]> {
+    return this.call(this.http.get<ApiBlockedArtist[]>(`${this.api}/blocked-artists`));
+  }
+
+  async unblockArtist(blockId: string): Promise<void> {
+    await this.call(this.http.delete<void>(`${this.api}/blocked-artists/${encodeURIComponent(blockId)}`));
   }
 
   fetchImage(audience: ArtworkAudience, id: string, variant: ArtworkImageVariant): Promise<Blob> {

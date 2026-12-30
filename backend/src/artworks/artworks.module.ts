@@ -11,6 +11,10 @@ import { NodeEnv } from '../config/env.validation';
 import { UsersModule } from '../users/users.module';
 
 import {
+  ArtistBlock,
+  ArtistBlockSchema,
+  ArtistReport,
+  ArtistReportSchema,
   Artwork,
   ArtworkHide,
   ArtworkHideSchema,
@@ -25,7 +29,7 @@ import {
 import { ArtworksSweeper } from './artworks-sweeper.service';
 import { ChildArtworksController, ParentArtworksController } from './artworks.controller';
 import { ArtworksService, PROCESSING_QUEUE } from './artworks.service';
-import { ExploreController } from './explore/explore.controller';
+import { ExploreController, ParentBlockedArtistsController } from './explore/explore.controller';
 import { ExploreService } from './explore/explore.service';
 import { DEFAULT_IMAGE_LIMITS, IMAGE_LIMITS, ImageProcessor } from './images/image-processor';
 import { ProcessingQueue } from './images/processing-queue';
@@ -57,6 +61,8 @@ export function resolveStoragePath(config: AppConfigService): string {
       { name: ArtworkReaction.name, schema: ArtworkReactionSchema },
       { name: ArtworkReport.name, schema: ArtworkReportSchema },
       { name: ArtworkHide.name, schema: ArtworkHideSchema },
+      { name: ArtistBlock.name, schema: ArtistBlockSchema },
+      { name: ArtistReport.name, schema: ArtistReportSchema },
     ]),
     // No storage option = multer's memory storage: no temp files to clean, and the size limit stops
     // reading as soon as it is passed.
@@ -79,6 +85,7 @@ export function resolveStoragePath(config: AppConfigService): string {
     ChildArtworksController,
     ParentArtworksController,
     ExploreController,
+    ParentBlockedArtistsController,
     OperatorController,
   ],
   providers: [

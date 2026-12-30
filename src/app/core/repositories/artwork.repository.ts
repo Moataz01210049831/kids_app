@@ -10,6 +10,7 @@ import type {
   ApiExploreReactions,
   ApiPublicationEvent,
   ApiPublicationSummary,
+  ApiBlockedArtist,
   ApiReportResult,
 } from '../artworks/artwork-api.types';
 import type {
@@ -92,6 +93,8 @@ export type ArtworkErrorCode =
   /** Too many publication requests in the last hour. */
   | 'rate-limited'
   | 'report-limit'
+  /** Explore: too many hidden artworks or artists. */
+  | 'hide-limit'
   | 'own-artwork'
   | 'unknown';
 
@@ -140,6 +143,14 @@ export interface ArtworkRepository {
   unreact(id: string, reaction: ReactionId): Promise<ApiExploreReactions>;
   report(id: string, reason: ReportReasonId): Promise<ApiReportResult>;
   hide(id: string): Promise<void>;
+  /** Reports the artist of this artwork; all their artworks are hidden from this child too. */
+  reportArtist(id: string, reason: ReportReasonId): Promise<ApiReportResult>;
+  /** Hides every artwork of this artwork's artist from this child (only the parent can undo it). */
+  hideArtist(id: string): Promise<void>;
+
+  /** Parent: the artists their children hid, and showing one again. */
+  blockedArtists(): Promise<ApiBlockedArtist[]>;
+  unblockArtist(blockId: string): Promise<void>;
 
   /** The image bytes, fetched with the session's token (never a URL carrying a token). */
   fetchImage(audience: ArtworkAudience, id: string, variant: ArtworkImageVariant): Promise<Blob>;

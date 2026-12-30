@@ -339,6 +339,18 @@ export class ReportResultDto {
   @ApiProperty({ description: 'Reported artworks are also hidden from the reporter' }) hidden: boolean;
 }
 
+export class BlockedArtistNameDto {
+  @ApiProperty() nickname: string;
+  @ApiProperty() avatarId: string;
+}
+
+export class BlockedArtistDto {
+  @ApiProperty({ description: 'Id of the block (not of the artist)' }) id: string;
+  @ApiProperty({ description: 'Your child who hid this artist' }) childId: string;
+  @ApiProperty({ type: BlockedArtistNameDto }) artist: BlockedArtistNameDto;
+  @ApiProperty() blockedAt: string;
+}
+
 // ---------- Operator ----------
 
 export class OperatorRemoveDto {

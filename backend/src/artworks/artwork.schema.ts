@@ -299,6 +299,53 @@ export const ArtworkHideSchema = SchemaFactory.createForClass(ArtworkHide);
 ArtworkHideSchema.index({ childId: 1, artworkId: 1 }, { unique: true, name: 'one_per_child' });
 ArtworkHideSchema.index({ artworkId: 1 }, { name: 'by_artwork' });
 
+/**
+ * An artist a child chose not to see: none of that artist's artworks appear for this child any more.
+ * Only the viewer's parent can lift it (parent settings). The artist is never told.
+ */
+@Schema({ collection: 'artist_blocks', versionKey: false, timestamps: { createdAt: true, updatedAt: false } })
+export class ArtistBlock {
+  @Prop({ type: SchemaTypes.ObjectId, required: true })
+  childId: Types.ObjectId;
+
+  @Prop({ type: SchemaTypes.ObjectId, required: true })
+  parentId: Types.ObjectId;
+
+  @Prop({ type: SchemaTypes.ObjectId, required: true })
+  blockedChildId: Types.ObjectId;
+
+  createdAt: Date;
+}
+export const ArtistBlockSchema = SchemaFactory.createForClass(ArtistBlock);
+ArtistBlockSchema.index({ childId: 1, blockedChildId: 1 }, { unique: true, name: 'one_per_artist' });
+ArtistBlockSchema.index({ parentId: 1, createdAt: -1 }, { name: 'by_parent' });
+ArtistBlockSchema.index({ blockedChildId: 1 }, { name: 'by_artist' });
+
+/** A child's report of an artist (from one of their artworks). One per child and artist. */
+@Schema({ collection: 'artist_reports', versionKey: false, timestamps: { createdAt: true, updatedAt: false } })
+export class ArtistReport {
+  @Prop({ type: SchemaTypes.ObjectId, required: true })
+  artistChildId: Types.ObjectId;
+
+  /** The artwork the report was sent from (context for the operator). */
+  @Prop({ type: SchemaTypes.ObjectId, required: true })
+  artworkId: Types.ObjectId;
+
+  @Prop({ type: SchemaTypes.ObjectId, required: true })
+  reporterChildId: Types.ObjectId;
+
+  @Prop({ type: SchemaTypes.ObjectId, required: true })
+  reporterParentId: Types.ObjectId;
+
+  @Prop({ type: String, required: true, enum: REPORT_REASONS })
+  reason: ReportReason;
+
+  createdAt: Date;
+}
+export const ArtistReportSchema = SchemaFactory.createForClass(ArtistReport);
+ArtistReportSchema.index({ artistChildId: 1, reporterChildId: 1 }, { unique: true, name: 'one_per_reporter' });
+ArtistReportSchema.index({ reporterChildId: 1, createdAt: -1 }, { name: 'by_reporter' });
+
 /** Single-document counters (the global storage total). */
 @Schema({ collection: 'counters', versionKey: false })
 export class Counter {

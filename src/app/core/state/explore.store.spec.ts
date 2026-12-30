@@ -91,6 +91,37 @@ describe('ExploreStore', () => {
     expect(store.items('explore').map((a) => a.id)).not.toContain(sun);
   });
 
+  it('hiding an artist drops all their artworks from every feed, for this child only', async () => {
+    const { store, repo, children, second, sea, sun } = await setup();
+    const first = repo.seedPublished({ title: 'قمر', artist: 'x', publishedAt: '2026-03-01T00:00:00.000Z' });
+    const again = repo.seedPublished({ title: 'نجمة', artist: 'x', publishedAt: '2026-03-02T00:00:00.000Z' });
+    await store.load('explore', { sort: 'recent' });
+    await store.load('home', { sort: 'popular' });
+    await store.hideArtist(first);
+    for (const key of ['explore', 'home'] as const) {
+      const ids = store.items(key).map((a) => a.id);
+      expect(ids).not.toContain(first);
+      expect(ids).not.toContain(again);
+      expect(ids).toEqual(expect.arrayContaining([sea, sun]));
+    }
+    await expect(store.details(again)).rejects.toMatchObject({ code: 'not-found' });
+    // The sibling still sees the artist.
+    await children.select(second.id);
+    TestBed.tick();
+    await store.load('explore', { sort: 'recent' });
+    expect(store.items('explore').map((a) => a.id)).toContain(again);
+  });
+
+  it('reporting an artist records the report and hides the artist', async () => {
+    const { store, repo } = await setup();
+    const first = repo.seedPublished({ title: 'قمر', artist: 'y' });
+    const again = repo.seedPublished({ title: 'نجمة', artist: 'y' });
+    await store.load('explore', { sort: 'recent' });
+    await store.reportArtist(first, 'inappropriate');
+    expect(repo.artistReports).toEqual([{ artworkId: first, reason: 'inappropriate' }]);
+    expect(store.items('explore').map((a) => a.id)).not.toContain(again);
+  });
+
   it('updates the counts after a reaction and refuses reactions to a removed artwork', async () => {
     const { store, repo, sea } = await setup();
     await store.load('explore', { sort: 'recent' });

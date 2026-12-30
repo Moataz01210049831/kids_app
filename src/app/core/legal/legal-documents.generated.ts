@@ -99,7 +99,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
             [
               {
                 t: 'text',
-                v: 'التشجيعات الجاهزة التي يرسلها الطفل (مثل «رائع!»)، والبلاغات، والرسومات التي اختار إخفاءها.',
+                v: 'التشجيعات الجاهزة التي يرسلها الطفل (مثل «رائع!»)، وبلاغاته عن رسومات أو فنانين، والرسومات التي اختار إخفاءها، والفنانون الذين اختار إخفاء كل رسوماتهم. لا يعرف الفنان أن أحداً أبلغ عنه أو أخفاه. يرى ولي الأمر قائمة الفنانين المخفيين في الإعدادات ويستطيع إظهارهم مرة أخرى.',
               },
             ],
           ],
@@ -286,7 +286,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
             [
               {
                 t: 'text',
-                v: 'يمكن لولي الأمر حذف أي رسمة أو ملف طفل في أي وقت من منطقة ولي الأمر، فتُحذف الرسومات وصورها وتشجيعاتها وبلاغاتها من الخادم فوراً.',
+                v: 'يمكن لولي الأمر حذف أي رسمة أو ملف طفل في أي وقت من منطقة ولي الأمر، فتُحذف الرسومات وصورها وتشجيعاتها وبلاغاتها من الخادم فوراً. وعند حذف ملف طفل تُحذف أيضاً البلاغات وقوائم الإخفاء التي أنشأها أو التي تخصه.',
               },
             ],
             [{ t: 'text', v: 'يمكنك حذف الحساب بالكامل في أي وقت بطريقتين، وكلتاهما تحتاج كلمة مرور الحساب:' }],
@@ -300,7 +300,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
             [
               {
                 t: 'text',
-                v: 'يتم الحذف فوراً ويشمل: الحساب، وكل ملفات الأطفال، وكل الرسومات وصورها، والتشجيعات والبلاغات والإخفاءات المرتبطة بهم، وتسجيل الدخول على كل الأجهزة. تختفي رسومات الطفل المنشورة من «استكشاف» فوراً، وتُحدَّث أعداد التشجيعات على رسومات الآخرين.',
+                v: 'يتم الحذف فوراً ويشمل: الحساب، وكل ملفات الأطفال، وكل الرسومات وصورها، والتشجيعات والبلاغات والإخفاءات (للرسومات والفنانين) المرتبطة بهم، وتسجيل الدخول على كل الأجهزة. تختفي رسومات الطفل المنشورة من «استكشاف» فوراً، وتُحدَّث أعداد التشجيعات على رسومات الآخرين.',
               },
             ],
             [
@@ -454,7 +454,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
             [
               {
                 t: 'text',
-                v: 'Ready-made encouragements the child sends (such as "Amazing!"), reports, and artwork the child chose to hide.',
+                v: 'Ready-made encouragements the child sends (such as "Amazing!"), the child\'s reports of artworks or artists, artwork the child chose to hide, and artists whose artwork the child chose to hide. The artist is never told that someone reported or hid them. The parent sees the list of hidden artists in Settings and can show them again.',
               },
             ],
           ],
@@ -670,7 +670,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
             [
               {
                 t: 'text',
-                v: 'The parent can delete any artwork or child profile at any time from the parent area; the artwork, its pictures, encouragements and reports are deleted from the server immediately.',
+                v: 'The parent can delete any artwork or child profile at any time from the parent area; the artwork, its pictures, encouragements and reports are deleted from the server immediately. Deleting a child profile also deletes the reports and hide lists the child made or that concern the child.',
               },
             ],
             [
@@ -689,7 +689,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
             [
               {
                 t: 'text',
-                v: "Deletion is immediate and covers: the account, every child profile, all artwork and its pictures, the encouragements, reports and hides linked to them, and the sign-in on every device. The child's published artwork disappears from Explore right away, and encouragement counts on other children's artwork are updated.",
+                v: "Deletion is immediate and covers: the account, every child profile, all artwork and its pictures, the encouragements, reports and hides (of artworks and artists) linked to them, and the sign-in on every device. The child's published artwork disappears from Explore right away, and encouragement counts on other children's artwork are updated.",
               },
             ],
             [
@@ -836,7 +836,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
             [
               {
                 t: 'text',
-                v: 'يمكن لأي مستخدم الإبلاغ عن رسمة أو إخفاؤها. نراجع البلاغات ونتعامل معها في أسرع وقت، وعادةً خلال 24 ساعة.',
+                v: 'يمكن لأي مستخدم الإبلاغ عن رسمة أو عن فنان، وإخفاء رسمة أو كل رسومات فنان. نراجع البلاغات ونتعامل معها في أسرع وقت، وعادةً خلال 24 ساعة.',
               },
             ],
             [
@@ -994,7 +994,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
             [
               {
                 t: 'text',
-                v: 'Any user can report or hide an artwork. We review reports and act on them quickly, usually within 24 hours.',
+                v: 'Any user can report an artwork or an artist, and hide an artwork or every artwork of an artist. We review reports and act on them quickly, usually within 24 hours.',
               },
             ],
             [
@@ -1120,14 +1120,19 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
           type: 'ul',
           items: [
             [{ t: 'text', v: 'شجّع أصدقاءك بالتشجيعات الجاهزة مثل «رائع!» و«مبدع!».' }],
-            [{ t: 'text', v: 'إذا رأيت رسمة لا تعجبك، يمكنك إخفاؤها ببساطة.' }],
+            [{ t: 'text', v: 'إذا رأيت رسمة لا تعجبك، يمكنك إخفاؤها ببساطة، أو إخفاء كل رسومات صاحبها.' }],
           ],
         },
         { type: 'h2', text: 'إذا رأيت شيئاً غير مناسب' },
         {
           type: 'ul',
           items: [
-            [{ t: 'text', v: 'اضغط على «إبلاغ» تحت الرسمة واختر السبب. لن يعرف صاحب الرسمة أنك أبلغت.' }],
+            [
+              {
+                t: 'text',
+                v: 'اضغط على «إبلاغ» تحت الرسمة، واختر الإبلاغ عن الرسمة أو عن الفنان، ثم اختر السبب. لن يعرف صاحب الرسمة أنك أبلغت.',
+              },
+            ],
             [{ t: 'text', v: 'أخبر ولي أمرك أو شخصاً بالغاً تثق به.' }],
           ],
         },
@@ -1214,7 +1219,12 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
                 v: 'Cheer your friends on with the ready-made encouragements such as "Amazing!" and "Creative!".',
               },
             ],
-            [{ t: 'text', v: "If you see a drawing you don't like, you can simply hide it." }],
+            [
+              {
+                t: 'text',
+                v: "If you see a drawing you don't like, you can simply hide it, or hide every drawing by that artist.",
+              },
+            ],
           ],
         },
         { type: 'h2', text: 'If you see something wrong' },
@@ -1224,7 +1234,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
             [
               {
                 t: 'text',
-                v: 'Tap "Report" under the drawing and choose a reason. The artist will not know you reported it.',
+                v: 'Tap "Report" under the drawing, choose to report the drawing or the artist, then choose a reason. The artist will not know you reported it.',
               },
             ],
             [{ t: 'text', v: 'Tell your parent or another adult you trust.' }],
@@ -1292,7 +1302,10 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
             ],
             [
               { t: 'b', v: 'الإبلاغ والإخفاء:' },
-              { t: 'text', v: ' يستطيع كل طفل الإبلاغ عن أي رسمة أو إخفاءها بضغطة واحدة.' },
+              {
+                t: 'text',
+                v: ' يستطيع كل طفل الإبلاغ عن أي رسمة أو عن صاحبها، وإخفاء رسمة واحدة أو كل رسومات فنان معيّن. الإبلاغ عن فنان يخفي رسوماته عن الطفل أيضاً، ولا يستطيع إظهارها مرة أخرى إلا ولي الأمر من الإعدادات.',
+              },
             ],
             [
               { t: 'b', v: 'حسابات بإشراف بالغ:' },
@@ -1326,7 +1339,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
           content: [
             {
               t: 'text',
-              v: 'استخدم زر «إبلاغ» تحت الرسمة داخل التطبيق. إذا كان طفل في خطر مباشر، تواصل فوراً مع الشرطة أو خط نجدة الطفل في بلدك.',
+              v: 'استخدم زر «إبلاغ» تحت الرسمة داخل التطبيق، واختر «الإبلاغ عن هذه الرسمة» أو «الإبلاغ عن هذا الفنان». إذا كان طفل في خطر مباشر، تواصل فوراً مع الشرطة أو خط نجدة الطفل في بلدك.',
             },
           ],
         },
@@ -1375,7 +1388,10 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
             ],
             [
               { t: 'b', v: 'Reporting and hiding:' },
-              { t: 'text', v: ' every child can report or hide any artwork with one tap.' },
+              {
+                t: 'text',
+                v: ' every child can report any artwork or its artist, and hide one artwork or every artwork of an artist. Reporting an artist also hides their artwork from the child; only the parent can show it again, from Settings.',
+              },
             ],
             [
               { t: 'b', v: 'Adult-managed accounts:' },
@@ -1412,7 +1428,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
           content: [
             {
               t: 'text',
-              v: 'Use the "Report" button under the artwork in the app. If a child is in immediate danger, contact the police or your local child helpline right away.',
+              v: 'Use the "Report" button under the artwork in the app and choose "Report this artwork" or "Report this artist". If a child is in immediate danger, contact the police or your local child helpline right away.',
             },
           ],
         },

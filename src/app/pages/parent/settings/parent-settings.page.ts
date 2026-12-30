@@ -1,11 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, resource, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AlertController, IonContent, IonIcon, NavController, ToastController } from '@ionic/angular';
 
 import { ColoringDraftsStore } from '../../../coloring/state/coloring-drafts.store';
 import { DELETE_DRAFTS_INPUT, wantsDraftsDeleted } from '../../../coloring/state/sign-out-options';
+import { artworkErrorMessage } from '../../../core/artworks/artwork-error-messages';
 import { APP_ROUTES, legalRoute } from '../../../core/constants/app-brand';
+import { avatarById } from '../../../core/constants/catalog';
 import { LEGAL_DOC_IDS, LEGAL_DOCUMENTS } from '../../../core/legal/legal-documents.generated';
+import type { AvatarId } from '../../../core/models';
+import { ARTWORK_REPOSITORY } from '../../../core/repositories/artwork.repository';
+import { ChildrenStore } from '../../../core/state/children.store';
 import { SessionStore } from '../../../core/state/session.store';
 import { ButtonComponent, PageHeaderComponent, ParentModeService } from '../../../shared';
 
@@ -37,6 +42,8 @@ export class ParentSettingsPage {
   private readonly nav = inject(NavController);
   private readonly toasts = inject(ToastController);
   protected readonly parentMode = inject(ParentModeService);
+  private readonly artworks = inject(ARTWORK_REPOSITORY);
+  private readonly children = inject(ChildrenStore);
 
   protected readonly dashboardRoute = APP_ROUTES.parentDashboard;
   protected readonly deleteAccountRoute = APP_ROUTES.deleteAccount;
@@ -47,6 +54,45 @@ export class ParentSettingsPage {
     title: LEGAL_DOCUMENTS[id].ar.title,
   }));
   protected readonly account = computed(() => this.session.parent());
+
+  /** Artists the children hid in Explore; only the parent can show them again. */
+  protected readonly blocked = resource({
+    loader: async () => {
+      const [list] = await Promise.all([this.artworks.blockedArtists(), this.children.loadChildren().catch(() => [])]);
+      return list;
+    },
+  });
+  protected readonly blockedRows = computed(() => {
+    if (!this.blocked.hasValue()) return [];
+    const names = new Map(this.children.children().map((c) => [c.id, c.nickname]));
+    return this.blocked.value().map((b) => ({
+      id: b.id,
+      nickname: b.artist.nickname,
+      avatar: avatarById(b.artist.avatarId as AvatarId),
+      childName: names.get(b.childId) ?? '',
+    }));
+  });
+  protected readonly unblocking = signal<string | null>(null);
+
+  protected async unblock(id: string, nickname: string): Promise<void> {
+    if (this.unblocking()) return;
+    this.unblocking.set(id);
+    try {
+      await this.artworks.unblockArtist(id);
+      this.blocked.update((list) => list?.filter((b) => b.id !== id));
+      await this.showToast(`ستظهر رسومات «${nickname}» مرة أخرى`);
+    } catch (error) {
+      await this.showToast(artworkErrorMessage(error));
+      this.blocked.reload();
+    } finally {
+      this.unblocking.set(null);
+    }
+  }
+
+  private async showToast(message: string): Promise<void> {
+    const toast = await this.toasts.create({ message, duration: 2500, position: 'bottom' });
+    await toast.present();
+  }
 
   protected async signOut(): Promise<void> {
     const alert = await this.alerts.create({

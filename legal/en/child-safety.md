@@ -8,7 +8,7 @@
 - **Parent approval:** no artwork is shown to any other user before a parent explicitly approves it.
 - **Pseudonyms:** a child appears only with a nickname and a built-in avatar, never with an age, a personal photo or identifying details.
 - **Picture protection:** we remove location and device data from every picture, and pictures are never public links on the internet.
-- **Reporting and hiding:** every child can report or hide any artwork with one tap.
+- **Reporting and hiding:** every child can report any artwork or its artist, and hide one artwork or every artwork of an artist. Reporting an artist also hides their artwork from the child; only the parent can show it again, from Settings.
 - **Adult-managed accounts:** accounts are created and managed by an adult, and the parent area is password protected.
 
 ## How we handle reports
@@ -20,4 +20,4 @@
 
 ## If something worries you
 
-Use the "Report" button under the artwork in the app. If a child is in immediate danger, contact the police or your local child helpline right away.
+Use the "Report" button under the artwork in the app and choose "Report this artwork" or "Report this artist". If a child is in immediate danger, contact the police or your local child helpline right away.

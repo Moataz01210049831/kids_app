@@ -23,11 +23,12 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 
-import type { ChildPrincipal } from '../../auth/auth.types';
-import { CurrentChild, Roles } from '../../auth/decorators';
+import type { AccountPrincipal, ChildPrincipal } from '../../auth/auth.types';
+import { CurrentAccount, CurrentChild, Roles } from '../../auth/decorators';
 import type { ReactionType } from '../artwork.schema';
 import { artworkNotFound } from '../artworks.service';
 import {
+  BlockedArtistDto,
   ExploreArtworkDto,
   ExplorePageDto,
   ExploreQuery,
@@ -135,9 +136,37 @@ export class ExploreController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Not shown in this child’s feed any more' })
   async hide(@CurrentChild() child: ChildPrincipal, @Param('id') id: string): Promise<void> {
-    const artwork = await this.social.findShared(id);
+    const artwork = await this.social.findShared(id, child);
     if (!artwork) throw artworkNotFound();
     await this.social.hide(child, artwork._id);
+  }
+
+  @Post(':id/report-artist')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: MINUTE } })
+  @ApiOkResponse({
+    type: ReportResultDto,
+    description: 'Reports the artist of this artwork; all their artworks are hidden from the reporter',
+  })
+  @ApiForbiddenResponse({ description: 'own_artwork' })
+  @ApiNotFoundResponse({ description: 'artwork_not_found' })
+  async reportArtist(
+    @CurrentChild() child: ChildPrincipal,
+    @Param('id') id: string,
+    @Body() body: ReportDto,
+  ): Promise<ReportResultDto> {
+    return (await this.social.reportArtist(child, id, body.reason)) ?? Promise.reject(artworkNotFound());
+  }
+
+  /** Only the parent can lift this (parent settings): a child can't undo it by accident. */
+  @Post(':id/hide-artist')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle({ default: { limit: 30, ttl: MINUTE } })
+  @ApiNoContentResponse({ description: 'No artwork of this artist is shown to this child any more' })
+  @ApiForbiddenResponse({ description: 'own_artwork' })
+  @ApiNotFoundResponse({ description: 'artwork_not_found' })
+  async hideArtist(@CurrentChild() child: ChildPrincipal, @Param('id') id: string): Promise<void> {
+    if (!(await this.social.blockArtist(child, id))) throw artworkNotFound();
   }
 
   @Delete(':id/hide')
@@ -145,5 +174,27 @@ export class ExploreController {
   @ApiNoContentResponse()
   async unhide(@CurrentChild() child: ChildPrincipal, @Param('id') id: string): Promise<void> {
     await this.social.unhide(child, id);
+  }
+}
+
+/** The parent's list of artists their children hid, and lifting one (unlocked parent token). */
+@ApiTags('explore (parent)')
+@ApiBearerAuth()
+@Controller('blocked-artists')
+export class ParentBlockedArtistsController {
+  constructor(private readonly social: ArtworkSocialService) {}
+
+  @Get()
+  @ApiOkResponse({ type: BlockedArtistDto, isArray: true })
+  list(@CurrentAccount() account: AccountPrincipal): Promise<BlockedArtistDto[]> {
+    return this.social.blocksForParent(account.userId);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse({ description: 'The child sees this artist in Explore again' })
+  @ApiNotFoundResponse({ description: 'block_not_found' })
+  async remove(@CurrentAccount() account: AccountPrincipal, @Param('id') id: string): Promise<void> {
+    await this.social.unblockForParent(account.userId, id);
   }
 }

@@ -119,3 +119,54 @@
   font-size: 14px;
   line-height: 1.6;
 }
+
+.blocked {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blocked__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.blocked__avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.blocked__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  color: t.$color-text;
+  font-size: 15px;
+
+  small {
+    color: t.$color-text-muted;
+    font-size: 12px;
+  }
+}
+
+.blocked__show {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1.5px solid t.$color-primary;
+  border-radius: 999px;
+  background: transparent;
+  color: t.$color-primary-dark;
+  font: inherit;
+  font-weight: t.$font-weight-bold;
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}

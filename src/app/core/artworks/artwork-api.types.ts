@@ -95,4 +95,14 @@ export interface ApiReportResult {
   hidden: boolean;
 }
 
+/** An artist one of the parent's children hid (never the artist's id). */
+export interface ApiBlockedArtist {
+  /** Id of the block itself. */
+  id: string;
+  /** The parent's own child who hid the artist. */
+  childId: string;
+  artist: { nickname: string; avatarId: string };
+  blockedAt: string;
+}
+
 export type { ReportReasonId };

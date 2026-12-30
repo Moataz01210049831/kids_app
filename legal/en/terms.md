@@ -24,7 +24,7 @@ Posting, or trying to post, anything that breaks the Community Guidelines is not
 
 ## Moderation
 
-- Any user can report or hide an artwork. We review reports and act on them quickly, usually within 24 hours.
+- Any user can report an artwork or an artist, and hide an artwork or every artwork of an artist. We review reports and act on them quickly, usually within 24 hours.
 - We may remove content that breaks the rules without notice, stop sharing for a child profile, or suspend or close an account for serious or repeated violations.
 - Any content that puts a child's safety at risk is removed immediately and reported to the competent authorities (see the [Child Safety Standards](legal:child-safety)).
 

@@ -35,6 +35,43 @@
         </nav>
       </section>
 
+      <section class="panel" aria-labelledby="blocked-title">
+        <h2 id="blocked-title" class="panel__title">الفنانون المخفيون</h2>
+        <p class="device-text">
+          عندما يختار طفلك «إخفاء كل رسومات هذا الفنان» أو يبلّغ عن فنان، لا تظهر له رسوماته في الاستكشاف. يمكنك إظهارها
+          مرة أخرى من هنا.
+        </p>
+        @if (blocked.isLoading() && !blocked.hasValue()) {
+        <p class="device-text">نحمّل القائمة...</p>
+        } @else if (blocked.error()) {
+        <app-button variant="outline" icon="refresh" (pressed)="blocked.reload()">إعادة المحاولة</app-button>
+        } @else if (blockedRows().length === 0) {
+        <p class="device-text">لا يوجد فنانون مخفيون.</p>
+        } @else {
+        <ul class="blocked">
+          @for (row of blockedRows(); track row.id) {
+          <li class="blocked__row">
+            <img class="blocked__avatar" [src]="row.avatar.src" alt="" [style.background]="row.avatar.tint" />
+            <span class="blocked__text">
+              <strong>{{ row.nickname }}</strong>
+              @if (row.childName) {
+              <small>أخفاه {{ row.childName }}</small>
+              }
+            </span>
+            <button
+              type="button"
+              class="blocked__show"
+              [disabled]="unblocking() !== null"
+              (click)="unblock(row.id, row.nickname)"
+            >
+              إظهار
+            </button>
+          </li>
+          }
+        </ul>
+        }
+      </section>
+
       <section class="panel" aria-labelledby="device-title">
         <h2 id="device-title" class="panel__title">هذا الجهاز</h2>
         <p class="device-text">

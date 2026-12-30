@@ -36,6 +36,10 @@
     {
       "key": "contentVersion",
       "value": "1"
+    },
+    {
+      "key": "blockId",
+      "value": ""
     }
   ],
   "item": [
@@ -733,6 +737,130 @@
           }
         },
         {
+          "name": "Report the artist",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherChildToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/explore/artworks/{{artworkId}}/report-artist",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "explore",
+                "artworks",
+                "{{artworkId}}",
+                "report-artist"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"personal_info\"\n}"
+            },
+            "description": "Same reasons. One per child and artist; also hides all of that artist's artworks for this child (only the parent can lift it). Shares the 10-per-day limit with artwork reports."
+          }
+        },
+        {
+          "name": "Hide all artworks of the artist",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherChildToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/explore/artworks/{{artworkId}}/hide-artist",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "explore",
+                "artworks",
+                "{{artworkId}}",
+                "hide-artist"
+              ]
+            },
+            "description": "204. Only the parent can lift it: GET/DELETE /blocked-artists."
+          }
+        },
+        {
+          "name": "Parent: hidden artists",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{parentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/blocked-artists",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "blocked-artists"
+              ]
+            },
+            "description": "Artists the parent's children hid: block id, childId, artist nickname + avatar (never the artist's id)."
+          }
+        },
+        {
+          "name": "Parent: show an artist again",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{parentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/blocked-artists/{{blockId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "blocked-artists",
+                "{{blockId}}"
+              ]
+            },
+            "description": "204; 404 block_not_found if it is not one of yours."
+          }
+        },
+        {
           "name": "Hide",
           "request": {
             "method": "POST",
@@ -825,6 +953,39 @@
               ]
             },
             "description": "404 when the key is wrong or OPERATOR_KEY_HASH is unset."
+          }
+        },
+        {
+          "name": "Reported artists",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "X-Operator-Key",
+                "value": "{{operatorKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/operator/reports/artists?limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "operator",
+                "reports",
+                "artists"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "Most-reported artists: nickname, reasons, reportedFromArtworkIds and sharedArtworkIds. Review each with View image and act with Emergency removal."
           }
         },
         {

@@ -50,6 +50,12 @@ export class OperatorController {
     return this.social.reportedArtworks(query.limit ?? 50);
   }
 
+  /** Reported artists, with their shared artworks to review and remove with the routes below. */
+  @Get('reports/artists')
+  artistReports(@Query() query: OperatorReportsQuery) {
+    return this.social.reportedArtists(query.limit ?? 50);
+  }
+
   @Get('artworks/:id/image')
   @Header('Cache-Control', 'private, no-store')
   async image(@Param('id') id: string): Promise<StreamableFile> {

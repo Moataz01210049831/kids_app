@@ -24,11 +24,11 @@
 ## Be kind
 
 - Cheer your friends on with the ready-made encouragements such as "Amazing!" and "Creative!".
-- If you see a drawing you don't like, you can simply hide it.
+- If you see a drawing you don't like, you can simply hide it, or hide every drawing by that artist.
 
 ## If you see something wrong
 
-- Tap "Report" under the drawing and choose a reason. The artist will not know you reported it.
+- Tap "Report" under the drawing, choose to report the drawing or the artist, then choose a reason. The artist will not know you reported it.
 - Tell your parent or another adult you trust.
 
 ## The parent's role

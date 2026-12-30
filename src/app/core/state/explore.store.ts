@@ -226,6 +226,30 @@ export class ExploreStore {
     this.markGone(scope, id, ++this.seq);
   }
 
+  /** Reports the artist of this artwork: none of their artworks are shown to this child any more. */
+  async reportArtist(id: string, reason: ReportReasonId): Promise<void> {
+    const scope = this.requireScope();
+    await this.repo.reportArtist(id, reason);
+    await this.afterArtistHidden(scope, id);
+  }
+
+  /** "Hide all artworks from this artist" (only the parent can show them again). */
+  async hideArtist(id: string): Promise<void> {
+    const scope = this.requireScope();
+    await this.repo.hideArtist(id);
+    await this.afterArtistHidden(scope, id);
+  }
+
+  /**
+   * The feeds don't know who drew what (no artist ids reach the app), so the lists already shown are
+   * reloaded: the server leaves the hidden artist out of them.
+   */
+  private async afterArtistHidden(scope: string, id: string): Promise<void> {
+    this.markGone(scope, id, ++this.seq);
+    this.apply(scope, (state) => ({ ...state, details: {} }));
+    await this.revalidate(true).catch(() => undefined);
+  }
+
   // ---------- helpers ----------
 
   private markGone(scope: string, id: string, seq: number): void {

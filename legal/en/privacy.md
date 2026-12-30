@@ -31,7 +31,7 @@ The app is run by an independent developer.
 
 - Pictures of the artwork the child adds, with a title and category. We **automatically remove** location (GPS) and camera/device data (EXIF) from every picture before storing it.
 - Publication status (private, waiting for parent approval, published) and the history of the parent's decisions.
-- Ready-made encouragements the child sends (such as "Amazing!"), reports, and artwork the child chose to hide.
+- Ready-made encouragements the child sends (such as "Amazing!"), the child's reports of artworks or artists, artwork the child chose to hide, and artists whose artwork the child chose to hide. The artist is never told that someone reported or hid them. The parent sees the list of hidden artists in Settings and can show them again.
 
 **Limited technical data:**
 
@@ -94,11 +94,11 @@ No system is perfectly secure, but we take reasonable measures to protect data a
 ## Retention and deletion
 
 - We keep data while the account exists.
-- The parent can delete any artwork or child profile at any time from the parent area; the artwork, its pictures, encouragements and reports are deleted from the server immediately.
+- The parent can delete any artwork or child profile at any time from the parent area; the artwork, its pictures, encouragements and reports are deleted from the server immediately. Deleting a child profile also deletes the reports and hide lists the child made or that concern the child.
 - You can delete the whole account at any time in two ways, both with the account password:
   - In the app: parent area → Settings → Delete account.
   - On the account deletion web page, without the app, with your email and password. If you forgot the password, set a new one on the password recovery page first, then delete the account.
-- Deletion is immediate and covers: the account, every child profile, all artwork and its pictures, the encouragements, reports and hides linked to them, and the sign-in on every device. The child's published artwork disappears from Explore right away, and encouragement counts on other children's artwork are updated.
+- Deletion is immediate and covers: the account, every child profile, all artwork and its pictures, the encouragements, reports and hides (of artworks and artists) linked to them, and the sign-in on every device. The child's published artwork disappears from Explore right away, and encouragement counts on other children's artwork are updated.
 - If deletion is interrupted for any reason (such as a server failure), the account can no longer be signed in to, and the deletion is completed automatically.
 - We send a confirmation to the account's email after deletion. The same email can be used to create a new account afterwards.
 - Coloring drafts stay on the device only and have their own retention and deletion options (see "Coloring World" above).
