@@ -45,6 +45,20 @@ The app is run by an independent developer.
 - To take a picture, the app opens the device's own camera app. It does not request the camera permission.
 - To choose a picture, the app uses the Android system photo picker, so it only receives the picture you choose. It does not request access to your photo library.
 
+## Coloring World: drafts kept on the device
+
+- **Coloring pictures** are prepared by the app team and kept on our server; they are not personal data. The app keeps a copy on the device so coloring works offline.
+- **Coloring drafts** (the colors a child has added to a picture not finished yet) are saved automatically **on this device only**, in the app's private storage. They are **not sent to our server**, no other user can see them, and they are not included in Android backups.
+- Each draft belongs to the account and the child profile that made it, and only that child profile sees it, on that device.
+- **Retention:** up to 20 drafts per child. A draft not changed for 120 days is deleted automatically.
+- **Deletion:**
+  - The child can delete any draft from "Continue coloring".
+  - Parent area → Settings → "Delete coloring drafts from this device".
+  - When signing out, you can choose "Delete coloring drafts from this device". If you do not, the drafts stay so the child can continue after signing in again.
+  - Deleting a child profile or the account in the app on this device deletes their drafts from it at once. If a child profile is deleted on another device, its drafts are removed from this device the next time the app is opened online.
+  - Uninstalling the app or clearing its data in Android settings deletes all drafts.
+- **A limit to know:** if the account is deleted on another device or on the web deletion page, our server cannot reach other devices. Drafts on any other device stay there (they cannot be opened, because the account no longer exists) until they are deleted automatically after 120 days, or until you uninstall the app or clear its data.
+
 ## Why we use data
 
 - To run the app: accounts, child profiles, saving and showing artwork.
@@ -87,6 +101,7 @@ No system is perfectly secure, but we take reasonable measures to protect data a
 - Deletion is immediate and covers: the account, every child profile, all artwork and its pictures, the encouragements, reports and hides linked to them, and the sign-in on every device. The child's published artwork disappears from Explore right away, and encouragement counts on other children's artwork are updated.
 - If deletion is interrupted for any reason (such as a server failure), the account can no longer be signed in to, and the deletion is completed automatically.
 - We send a confirmation to the account's email after deletion. The same email can be used to create a new account afterwards.
+- Coloring drafts stay on the device only and have their own retention and deletion options (see "Coloring World" above).
 - Copies may remain in backups for up to 30 days before they are deleted. Our hosting provider may also keep its own backups for a limited time under its policy.
 - Technical logs are deleted regularly.
 

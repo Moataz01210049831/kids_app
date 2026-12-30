@@ -6,7 +6,7 @@ export type LegalDocId = 'privacy' | 'terms' | 'community-guidelines' | 'child-s
 /** The version a parent accepts (the server checks the same value). */
 export const LEGAL_VERSION = '2026-12-23';
 
-export const LEGAL_EFFECTIVE_DATE = { ar: '23 ديسمبر 2026', en: 'December 23, 2026' };
+export const LEGAL_EFFECTIVE_DATE = { ar: '30 ديسمبر 2026', en: 'December 30, 2026' };
 
 export const LEGAL_DOC_IDS: readonly LegalDocId[] = ['privacy', 'terms', 'community-guidelines', 'child-safety'];
 
@@ -140,6 +140,60 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
             ],
           ],
         },
+        { type: 'h2', text: 'عالم الألوان: المسودات المحفوظة على الجهاز' },
+        {
+          type: 'ul',
+          items: [
+            [
+              { t: 'b', v: 'الرسومات الجاهزة للتلوين' },
+              {
+                t: 'text',
+                v: ' يضعها فريق التطبيق على الخادم، وليست بيانات شخصية. يحفظ التطبيق نسخة منها على الجهاز ليعمل التلوين دون إنترنت.',
+              },
+            ],
+            [
+              { t: 'b', v: 'مسودات التلوين' },
+              { t: 'text', v: ' (الألوان التي يضعها الطفل على رسمة لم يُنهِها) تُحفظ تلقائياً ' },
+              { t: 'b', v: 'على هذا الجهاز فقط' },
+              { t: 'text', v: '، داخل مساحة التطبيق الخاصة. ' },
+              { t: 'b', v: 'لا تُرسل إلى الخادم' },
+              { t: 'text', v: '، ولا يراها أي مستخدم آخر، ولا تدخل في النسخ الاحتياطية لنظام Android.' },
+            ],
+            [
+              {
+                t: 'text',
+                v: 'كل مسودة مرتبطة بالحساب وبملف الطفل الذي أنشأها، ولا تظهر إلا لملف الطفل نفسه على الجهاز نفسه.',
+              },
+            ],
+            [
+              { t: 'b', v: 'مدة الاحتفاظ:' },
+              { t: 'text', v: ' حتى 20 مسودة لكل طفل. تُحذف تلقائياً كل مسودة لم يُعدَّل عليها لمدة 120 يوماً.' },
+            ],
+            [{ t: 'b', v: 'الحذف:' }],
+            [{ t: 'text', v: 'يحذف الطفل أي مسودة من قسم «أكمل التلوين».' }],
+            [{ t: 'text', v: 'من منطقة ولي الأمر ← الإعدادات ← «مسح مسودات التلوين من هذا الجهاز».' }],
+            [
+              {
+                t: 'text',
+                v: 'عند تسجيل الخروج يمكن اختيار «احذف مسودات التلوين من هذا الجهاز». إذا لم تختره تبقى المسودات لتكملها عند الدخول مرة أخرى.',
+              },
+            ],
+            [
+              {
+                t: 'text',
+                v: 'حذف ملف طفل أو حذف الحساب من التطبيق على هذا الجهاز يحذف مسوداتهم منه فوراً. إذا حُذف ملف طفل من جهاز آخر، تُحذف مسوداته من هذا الجهاز عند فتح التطبيق متصلاً بالإنترنت.',
+              },
+            ],
+            [{ t: 'text', v: 'إلغاء تثبيت التطبيق أو مسح بياناته من إعدادات Android يحذف كل المسودات.' }],
+            [
+              { t: 'b', v: 'حدّ يجب معرفته:' },
+              {
+                t: 'text',
+                v: ' إذا حُذف الحساب من جهاز آخر أو من صفحة الحذف على الويب، لا يستطيع الخادم الوصول إلى الأجهزة الأخرى، فتبقى المسودات على أي جهاز آخر (ولا يمكن فتحها لأن الحساب لم يعد موجوداً) حتى تُحذف تلقائياً بعد 120 يوماً، أو حتى تحذفها يدوياً بإلغاء تثبيت التطبيق أو مسح بياناته.',
+              },
+            ],
+          ],
+        },
         { type: 'h2', text: 'لماذا نستخدم البيانات' },
         {
           type: 'ul',
@@ -259,6 +313,12 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
               {
                 t: 'text',
                 v: 'نرسل رسالة تأكيد إلى بريد الحساب بعد الحذف. بعد الحذف يمكن إنشاء حساب جديد بالبريد نفسه.',
+              },
+            ],
+            [
+              {
+                t: 'text',
+                v: 'مسودات التلوين محفوظة على الجهاز فقط، ولها مدة احتفاظ وطرق حذف خاصة (انظر «عالم الألوان» أعلاه).',
               },
             ],
             [
@@ -445,6 +505,66 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
             ],
           ],
         },
+        { type: 'h2', text: 'Coloring World: drafts kept on the device' },
+        {
+          type: 'ul',
+          items: [
+            [
+              { t: 'b', v: 'Coloring pictures' },
+              {
+                t: 'text',
+                v: ' are prepared by the app team and kept on our server; they are not personal data. The app keeps a copy on the device so coloring works offline.',
+              },
+            ],
+            [
+              { t: 'b', v: 'Coloring drafts' },
+              {
+                t: 'text',
+                v: ' (the colors a child has added to a picture not finished yet) are saved automatically ',
+              },
+              { t: 'b', v: 'on this device only' },
+              { t: 'text', v: ", in the app's private storage. They are " },
+              { t: 'b', v: 'not sent to our server' },
+              { t: 'text', v: ', no other user can see them, and they are not included in Android backups.' },
+            ],
+            [
+              {
+                t: 'text',
+                v: 'Each draft belongs to the account and the child profile that made it, and only that child profile sees it, on that device.',
+              },
+            ],
+            [
+              { t: 'b', v: 'Retention:' },
+              {
+                t: 'text',
+                v: ' up to 20 drafts per child. A draft not changed for 120 days is deleted automatically.',
+              },
+            ],
+            [{ t: 'b', v: 'Deletion:' }],
+            [{ t: 'text', v: 'The child can delete any draft from "Continue coloring".' }],
+            [{ t: 'text', v: 'Parent area → Settings → "Delete coloring drafts from this device".' }],
+            [
+              {
+                t: 'text',
+                v: 'When signing out, you can choose "Delete coloring drafts from this device". If you do not, the drafts stay so the child can continue after signing in again.',
+              },
+            ],
+            [
+              {
+                t: 'text',
+                v: 'Deleting a child profile or the account in the app on this device deletes their drafts from it at once. If a child profile is deleted on another device, its drafts are removed from this device the next time the app is opened online.',
+              },
+            ],
+            [{ t: 'text', v: 'Uninstalling the app or clearing its data in Android settings deletes all drafts.' }],
+            [
+              { t: 'b', v: 'A limit to know:' },
+              {
+                t: 'text',
+                v: ' if the account is deleted on another device or on the web deletion page, our server cannot reach other devices. Drafts on any other device stay there (they cannot be opened, because the account no longer exists) until they are deleted automatically after 120 days, or until you uninstall the app or clear its data.',
+              },
+            ],
+          ],
+        },
         { type: 'h2', text: 'Why we use data' },
         {
           type: 'ul',
@@ -582,6 +702,12 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, Record<'ar' | 'en', LegalDocume
               {
                 t: 'text',
                 v: "We send a confirmation to the account's email after deletion. The same email can be used to create a new account afterwards.",
+              },
+            ],
+            [
+              {
+                t: 'text',
+                v: 'Coloring drafts stay on the device only and have their own retention and deletion options (see "Coloring World" above).',
               },
             ],
             [
